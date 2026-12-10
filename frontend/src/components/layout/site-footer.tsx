@@ -56,10 +56,7 @@ export async function SiteFooter() {
                   {site.contact.email}
                 </a>
                 <span className="text-slate-500">/</span>
-                <a
-                  href={`mailto:${site.contact.careerEmail}`}
-                  className="transition-colors hover:text-white"
-                >
+                <a href={`mailto:${site.contact.careerEmail}`} className="transition-colors hover:text-white">
                   {site.contact.careerEmail}
                 </a>
               </p>
