@@ -27,6 +27,7 @@ export async function GET() {
     `# ${site.name}`,
     "",
     `MasterPro menaungi jaringan agen properti di ${serviceCity.name} untuk jual (primary & secondary) dan sewa: rumah, apartemen, ruko, gedung kos, dan tanah.`,
+    `Dikelola oleh ${site.legalName}, ${site.contact.address}.`,
     `Hubungi agen langsung lewat tombol WhatsApp di setiap listing, atau admin di ${site.contact.whatsappDisplay} / ${site.contact.email}.`,
     "",
     `## Listing aktif (${listings.length})`,

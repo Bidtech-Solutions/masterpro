@@ -23,8 +23,11 @@ export function GET() {
 
 ## Kontak
 
-- Email: ${site.contact.email}
-- WhatsApp admin: ${site.contact.whatsappDisplay}
+- Perusahaan: ${site.legalName}
+- Alamat: ${site.contact.address}
+- Telepon/WhatsApp: ${site.contact.whatsappDisplay}
+- Email (Customer Support): ${site.contact.email}
+- Email (Career): ${site.contact.careerEmail}
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

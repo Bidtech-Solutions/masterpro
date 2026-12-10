@@ -57,7 +57,7 @@
     "privacyPolicy": "Privacy Policy",
     "termsConditions": "Terms & Conditions",
     "contactOffice": "Contact Office",
-    "copyright": "© {year} MasterPro Real Estate. All rights reserved.",
+    "copyright": "© {year} {company}. All rights reserved.",
     "social": "MasterPro on {name}",
     "popularAreas": "Popular Areas in {city}"
   },

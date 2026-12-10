@@ -78,6 +78,7 @@ export function organizationJsonLd() {
     "@context": "https://schema.org",
     "@type": ["Organization", "RealEstateAgent"],
     name: site.name,
+    legalName: site.legalName,
     url: site.url,
     logo: new URL(site.logo, site.url).toString(),
     image: new URL(site.ogImage, site.url).toString(),
