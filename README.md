@@ -1,12 +1,13 @@
 
 # MasterPro Real Estate
 
-Website katalog properti **masterpro.co.id** (publik, `/id` & `/en`) dan **Dashboard MasterPro** (`/dashboard`, admin & agen). Dikerjakan oleh tim Bidtech.
+Website katalog properti **masterpro.co.id** (publik, `/id` & `/en`) serta landing program agen dan **Dashboard MasterPro** di **agen.masterpro.co.id** (`/dashboard`, admin & agen). Dikerjakan oleh tim Bidtech.
 
 |          |                                                                                |
 | -------- | ------------------------------------------------------------------------------ |
-| Frontend | Next.js 16 (App Router, ISR, next-intl), Tailwind CSS 4 — `frontend/`       |
-| Backend  | Go 1.26, Gin, GORM, PostgreSQL 17, RustFS (S3) — `backend/`                 |
+| Website  | Next.js 16 (App Router, ISR, next-intl), Tailwind CSS 4 — `masterpro-web/`  |
+| Dashboard | Next.js 16 (landing agen + dashboard, Indonesia saja) — `masterpro-dashboard/` |
+| Backend  | Go 1.26, Gin, GORM, PostgreSQL 17, RustFS (S3) — `masterpro-backend/`        |
 | Infra    | Docker Compose, Traefik v3.7, GitHub Actions → GHCR → VPS `/opt/masterpro` |
 
 **Wajib dibaca sebelum menulis kode:** [`AGENTS.md`](./AGENTS.md) (aturan kolaborasi, juga untuk AI agent) → [`docs/PRD.md`](./docs/PRD.md) → [`docs/API.md`](./docs/API.md) → [`docs/DESIGN.md`](./docs/DESIGN.md). Struktur folder & kontrak API bersifat **baku**; perubahan wajib *docs-first*.
@@ -15,38 +16,41 @@ Website katalog properti **masterpro.co.id** (publik, `/id` & `/en`) dan **Dashb
 
 ## Mulai cepat (lokal)
 
-Prasyarat: Docker Desktop / Docker Engine + Compose v2. Port **80** harus bebas.
+Untuk setup pertama, siapkan Docker Desktop atau Docker Engine dengan Compose v2 dan pastikan port **80** bebas.
 
 ```bash
 cp .env.example .env
 docker compose up -d --build
 
-docker compose exec backend go run ./cmd/seed        # admin: admin@masterpro.local / AdminLokal123
+docker compose exec backend go run ./cmd/seed        # admin dari SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD
 docker compose exec backend go run ./cmd/seed demo   # opsional: agen demo + 7 listing berfoto
 ```
+
+Login admin awal memakai `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env`. Password 8–72 karakter harus memuat huruf besar, huruf kecil, angka, dan simbol. Jika menjalankan seed demo, akun agen lokalnya `budi.santoso@masterpro.co.id` dengan password `AgenDemo123!`.
 
 | URL                            | Isi                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------- |
 | http://localhost/id            | Website (Beranda) — `/en` untuk bahasa Inggris                                     |
-| http://localhost/dashboard     | Dashboard (login admin di atas, atau `agen.demo@masterpro.local` / `AgenDemo123`) |
-| http://localhost/api/v1/health | Health API                                                                            |
+| http://agen.localhost          | Landing program agen                                                                   |
+| http://agen.localhost/dashboard | Dashboard admin dan agen. `http://localhost/dashboard` dialihkan 301 ke sini |
+| http://localhost/api/v1/health | Health API (juga di `http://agen.localhost/api/v1/health`)                           |
 | http://media.localhost         | Media RustFS (lewat Traefik)                                                          |
 | http://localhost:9001          | Console RustFS (`S3_ACCESS_KEY` / `S3_SECRET_KEY`)                                |
 | http://localhost:8081          | Dashboard Traefik                                                                     |
 | `127.0.0.1:5432`             | PostgreSQL (`masterpro` + `masterpro_test`)                                       |
 
-Frontend & backend berjalan dengan hot reload (`next dev`, `air`). Setelah mengubah `package.json`/`go.mod`: `docker compose up -d --build frontend backend`.
+Web, dashboard, dan backend berjalan dengan hot reload (`next dev`, `air`). Setelah mengubah `package.json`/`go.mod`: `docker compose up -d --build web dashboard backend`.
 
-> `*.localhost` otomatis mengarah ke 127.0.0.1 di Chrome, Edge, Firefox, dan curl. Bila browser Anda tidak, tambahkan `127.0.0.1 media.localhost` ke file hosts.
+> `*.localhost` otomatis mengarah ke 127.0.0.1 di Chrome, Edge, Firefox, dan curl. Bila browser Anda tidak, tambahkan `127.0.0.1 media.localhost agen.localhost` ke file hosts.
 
 ## Perintah harian
 
 ```bash
-# frontend/
+# masterpro-web/ dan masterpro-dashboard/ (masing-masing)
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test && pnpm format:check
 
-# backend/
+# masterpro-backend/
 make lint            # gofmt + go vet + golangci-lint
 make test            # unit test
 make test-integration   # unit + integrasi ke Postgres lokal (DB masterpro_test dikosongkan)
@@ -55,17 +59,16 @@ make migrate-new name=add_xxx
 
 CI menjalankan perintah yang sama; PR tidak bisa di-merge bila merah.
 
-## Status scaffold (28 Okt 2026)
+## Status pengerjaan lokal
 
-| Area            | Sudah                                                                                                                                                                                                                        | Berikutnya (ID kebutuhan)                                                                                                                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend fondasi | config, migrasi (skema + 38 provinsi & 514 kab/kota), router, middleware (request id, log, recovery, CORS, CSRF, auth, RBAC, rate limit, body limit), envelope & kode error, storage RustFS, revalidasi ISR, audit log, seed | —                                                                                                                                                                            |
-| Backend modul   | `auth` (login/refresh/logout/me, rotasi & reuse detection, lockout), `reference`, `GET /public/properties`                                                                                                             | detail/serupa/event/sitemap publik, `account`, `user`, `agent`, properti dashboard + foto (`imaging`), `report` Excel, `dashboard` — lihat `doc.go` tiap modul |
-| Website         | layout, header/footer, i18n `/id` `/en`, **Beranda sesuai desain Stitch**, katalog dasar + paginasi, Daftar Agen (komisi), 404, robots, sitemap, llms.txt, llms-full.txt, security.txt                             | filter & pencarian katalog (WEB-P-01..07), halaman detail (WEB-D-*), konten Daftar Agen (WEB-A-02..06)                                                                        |
-| Dashboard       | login (+ refresh senyap), guard sesi, shell sidebar, logout                                                                                                                                                                  | semua halaman modul (PRP-*, AGT-*, USR-*, ACC-*)                                                                                                                          |
-| Infra           | Dockerfile dev & produksi, compose lokal & produksi + Traefik, workflow CI/CD                                                                                                                                                | VPS produksi (lihat PRD §19 R-01)                                                                                                                                            |
+- **Website publik:** beranda, katalog, dan detail properti dalam bahasa Indonesia dan Inggris.
+- **Dashboard:** manajemen properti dan akun agen, penempatan serta koreksi leader, dan ekspor Excel properti untuk admin.
+- **B1–B5:** konfirmasi penjualan, pembagian komisi, saldo dan riwayat komisi, jaringan leader, serta pencatatan pembayaran dengan nomor bukti.
+- **B6:** agen bisa mengunduh invoice komisi sendiri dari menu **Invoice**. Admin bisa mengunduh semua invoice. PDF memakai data pembayaran yang sudah dicatat dan identitas sementara MasterPro Real Estate. Nama dan alamat dapat diatur lewat `INVOICE_COMPANY_NAME` dan `INVOICE_COMPANY_ADDRESS`.
+- **B7:** admin memeriksa pratinjau pada profil agen, mengisi alasan, lalu mengonfirmasi pengeluaran permanen. Akun dikunci dan sesi dicabut. Listing, member, dan saldo yang terdampak dialihkan ke perusahaan.
+- **B8–B9:** laporan komisi perusahaan dan simulator komisi masuk tahap berikutnya.
 
-Item yang masih menunggu konten/keputusan klien ditandai **[KONFIRMASI KLIEN]** di kode & PRD (kontak di `frontend/src/config/site.ts`, logo partner di `frontend/public/partners/` masih placeholder, logo MasterPro masih PNG hasil olahan).
+Rincian kebutuhan dan keputusan klien ada di [PRD MasterPro](./docs/PRD.md). Konfigurasi situs ada di `masterpro-web/src/config/site.ts` dan `masterpro-dashboard/src/config/site.ts`.
 
 ---
 
@@ -93,6 +96,7 @@ Isi di **GitHub → repo → Settings → Secrets and variables → Actions**. D
 | Nama             | Nilai                     |
 | ---------------- | ------------------------- |
 | `DOMAIN`       | `masterpro.co.id`       |
+| `DASHBOARD_DOMAIN` | `agen.masterpro.co.id` |
 | `MEDIA_DOMAIN` | `media.masterpro.co.id` |
 
 Catatan penting:
@@ -105,14 +109,17 @@ Catatan penting:
 
 1. VPS tujuan harus sudah menjalankan Traefik (saat ini container `Traefik-Proxy` di network `traefik-network`, entrypoint `websecure`, certresolver `letsencrypt`). Stack MasterPro **tidak membawa Traefik sendiri**; ia bergabung ke Traefik itu. Bila nama-nama tersebut berbeda, ubah di `docker-compose.prod.yml` (network, `entrypoints`, `tls.certresolver`).
 2. Sebagai root: buat user `deploy` (grup `docker`) lalu `install -d -m 750 -o deploy -g deploy /opt/masterpro`.
-3. DNS `A` untuk `masterpro.co.id`, `www`, dan `media` → IP VPS. Ketiganya harus sudah mengarah ke VPS saat pertama deploy, karena sertifikat Let's Encrypt diminta untuk semuanya. Traefik memakai TLS challenge, jadi bila memakai Cloudflare, set awan **abu-abu (DNS only)** sampai sertifikat terbit, lalu boleh dinyalakan.
+3. DNS `A` untuk `masterpro.co.id`, `www`, `agen`, dan `media` → IP VPS. Ketiganya harus sudah mengarah ke VPS saat pertama deploy, karena sertifikat Let's Encrypt diminta untuk semuanya. Traefik memakai TLS challenge, jadi bila memakai Cloudflare, set awan **abu-abu (DNS only)** sampai sertifikat terbit, lalu boleh dinyalakan.
 4. Isi semua Secrets & Variables di atas, lalu merge ke `main` → workflow **MasterPro CI/CD** membangun, mendorong image, dan men-deploy.
 5. Buat admin pertama di VPS:
    ```bash
    cd /opt/masterpro
-   docker compose -f docker-compose.prod.yml exec \
-     -e SEED_ADMIN_NAME="Admin MasterPro" -e SEED_ADMIN_EMAIL=admin@masterpro.co.id -e SEED_ADMIN_PASSWORD='GantiSegera123' \
+   read -rsp "Password admin awal: " seed_admin_password
+   printf '\n'
+   SEED_ADMIN_PASSWORD="$seed_admin_password" docker compose -f docker-compose.prod.yml exec \
+     -e SEED_ADMIN_NAME="Admin MasterPro" -e SEED_ADMIN_EMAIL=admin@masterpro.co.id -e SEED_ADMIN_PASSWORD \
      mp-backend /app/seed
+   unset seed_admin_password
    ```
 
 Rollback: ubah `IMAGE_TAG` di `/opt/masterpro/.env` ke SHA sebelumnya (atau `cp .env.previous .env`) lalu `docker compose -f docker-compose.prod.yml up -d`. Backup & pemantauan: PRD §17.
@@ -121,8 +128,9 @@ Rollback: ubah `IMAGE_TAG` di `/opt/masterpro/.env` ke SHA sebelumnya (atau `cp 
 
 ```
 .github/workflows/masterpro.yml   CI/CD
-frontend/                         Next.js (website + dashboard)
-backend/                          Go API
+masterpro-web/                    Next.js — website katalog (masterpro.co.id)
+masterpro-dashboard/              Next.js — landing program agen + dashboard (agen.masterpro.co.id)
+masterpro-backend/                Go API
 docs/                             PRD, API, DESIGN (+ docs/stitch: referensi desain Stitch)
 docker-compose.yml                stack lokal
 docker-compose.prod.yml           stack produksi (memakai Traefik yang sudah ada di VPS)

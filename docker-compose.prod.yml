@@ -8,7 +8,7 @@
 # (network di bagian `networks`, `entrypoints` dan `tls.certresolver` di label).
 #
 # Nama service diberi awalan `mp-` karena bergabung ke network bersama `traefik-network`:
-# nama generik (backend/frontend/postgres) bisa bentrok dengan project lain di network itu.
+# nama generik (backend/web/postgres) bisa bentrok dengan project lain di network itu.
 # .env dibuat CI dari GitHub Secrets.
 name: masterpro
 
@@ -17,18 +17,19 @@ x-logging: &logging
   options: { max-size: "10m", max-file: "3" }
 
 services:
-  mp-frontend:
-    image: ${IMAGE_REGISTRY}/masterpro-frontend:${IMAGE_TAG}
+  mp-web:
+    image: ${IMAGE_REGISTRY}/masterpro-web:${IMAGE_TAG}
     restart: unless-stopped
     logging: *logging
-    environment:                      # sengaja eksplisit: frontend tidak menerima secret DB/JWT/S3
+    environment:                      # sengaja eksplisit: web tidak menerima secret DB/JWT/S3
       NODE_ENV: production
       INTERNAL_API_URL: ${INTERNAL_API_URL}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
       NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
     volumes:
-      - frontend_cache:/app/.next/cache
+      - web_cache:/app/.next/cache
     networks: [ traefik, internal ]
     depends_on:
       mp-backend: { condition: service_healthy }
@@ -64,6 +65,50 @@ services:
       - traefik.http.routers.mp-web-internal.priority=100
       - traefik.http.routers.mp-web-internal.service=mp-web
       - traefik.http.routers.mp-web-internal.middlewares=mp-deny-public
+      # URL lama masterpro.co.id/dashboard/* -> subdomain agen, 301 permanen (A2, PRD §10.1)
+      - traefik.http.middlewares.mp-old-dash.redirectregex.regex=^https?://(www\.)?${DOMAIN}/dashboard(.*)
+      - traefik.http.middlewares.mp-old-dash.redirectregex.replacement=https://${DASHBOARD_DOMAIN}/dashboard$${2}
+      - traefik.http.middlewares.mp-old-dash.redirectregex.permanent=true
+      - traefik.http.routers.mp-old-dash.rule=(Host(`${DOMAIN}`) || Host(`www.${DOMAIN}`)) && PathPrefix(`/dashboard`)
+      - traefik.http.routers.mp-old-dash.entrypoints=websecure
+      - traefik.http.routers.mp-old-dash.tls.certresolver=letsencrypt
+      - traefik.http.routers.mp-old-dash.priority=80
+      - traefik.http.routers.mp-old-dash.service=mp-web
+      - traefik.http.routers.mp-old-dash.middlewares=mp-old-dash
+
+  mp-dashboard:
+    image: ${IMAGE_REGISTRY}/masterpro-dashboard:${IMAGE_TAG}
+    restart: unless-stopped
+    logging: *logging
+    environment:                      # sengaja eksplisit: dashboard tidak menerima secret DB/JWT/S3
+      NODE_ENV: production
+      NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
+      NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL}
+      NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
+    volumes:
+      - dashboard_cache:/app/.next/cache
+    networks: [ traefik, internal ]
+    depends_on:
+      mp-backend: { condition: service_healthy }
+    deploy:
+      resources: { limits: { memory: 512m } }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-network
+      - traefik.http.services.mp-dash.loadbalancer.server.port=3000
+      - traefik.http.routers.mp-dash.rule=Host(`${DASHBOARD_DOMAIN}`)
+      - traefik.http.routers.mp-dash.entrypoints=websecure
+      - traefik.http.routers.mp-dash.tls.certresolver=letsencrypt
+      - traefik.http.routers.mp-dash.priority=10
+      - traefik.http.routers.mp-dash.service=mp-dash
+      - traefik.http.routers.mp-dash.middlewares=mp-secure-headers,mp-compress
+      # blokir /internal/* (health check) dari publik
+      - traefik.http.routers.mp-dash-internal.rule=Host(`${DASHBOARD_DOMAIN}`) && PathPrefix(`/internal`)
+      - traefik.http.routers.mp-dash-internal.entrypoints=websecure
+      - traefik.http.routers.mp-dash-internal.tls.certresolver=letsencrypt
+      - traefik.http.routers.mp-dash-internal.priority=100
+      - traefik.http.routers.mp-dash-internal.service=mp-dash
+      - traefik.http.routers.mp-dash-internal.middlewares=mp-deny-public
 
   mp-backend:
     image: ${IMAGE_REGISTRY}/masterpro-backend:${IMAGE_TAG}
@@ -95,6 +140,13 @@ services:
       - traefik.http.routers.mp-api.priority=50
       - traefik.http.routers.mp-api.service=mp-api
       - traefik.http.routers.mp-api.middlewares=mp-www-redirect,mp-secure-headers,mp-api-ratelimit
+      # API di host dashboard (same-origin dengan dashboard, PRD §10.1)
+      - traefik.http.routers.mp-dash-api.rule=Host(`${DASHBOARD_DOMAIN}`) && PathPrefix(`/api`)
+      - traefik.http.routers.mp-dash-api.entrypoints=websecure
+      - traefik.http.routers.mp-dash-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.mp-dash-api.priority=50
+      - traefik.http.routers.mp-dash-api.service=mp-api
+      - traefik.http.routers.mp-dash-api.middlewares=mp-secure-headers,mp-api-ratelimit
 
   mp-postgres:
     image: postgres:17-alpine
@@ -165,6 +217,7 @@ networks:
     internal: true
 
 volumes:
-  frontend_cache:
+  web_cache:
+  dashboard_cache:
   postgres_data:
   rustfs_data:

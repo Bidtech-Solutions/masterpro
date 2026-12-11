@@ -10,18 +10,27 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Frontend
-frontend/node_modules/
-frontend/.next/
-frontend/out/
-frontend/coverage/
-frontend/next-env.d.ts
-frontend/*.tsbuildinfo
+# Frontend (web & dashboard)
+masterpro-web/node_modules/
+masterpro-web/.next/
+masterpro-web/out/
+masterpro-web/coverage/
+masterpro-web/next-env.d.ts
+masterpro-web/*.tsbuildinfo
+masterpro-dashboard/node_modules/
+masterpro-dashboard/.next/
+masterpro-dashboard/out/
+masterpro-dashboard/coverage/
+masterpro-dashboard/next-env.d.ts
+masterpro-dashboard/*.tsbuildinfo
 
 # Backend
-backend/tmp/
-backend/coverage.*
-backend/*.test
+masterpro-backend/tmp/
+masterpro-backend/coverage.*
+masterpro-backend/*.test
 
 # Lain-lain
 *.log
+
+# Cache pnpm (jika pnpm dijalankan dari dalam container)
+.pnpm-store/

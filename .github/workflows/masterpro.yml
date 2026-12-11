@@ -1,4 +1,4 @@
-# MasterPro CI/CD (PRD §16). Jalur frontend & backend paralel; deploy hanya dari main.
+# MasterPro CI/CD (PRD §16). Jalur web, dashboard & backend paralel (tiga image); deploy hanya dari main.
 # Daftar Secrets/Variables yang wajib diisi: README.md → "GitHub Secrets & Variables".
 name: MasterPro CI/CD
 
@@ -32,19 +32,38 @@ jobs:
           echo "registry=ghcr.io/${OWNER}" >> "$GITHUB_OUTPUT"
           echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
-  frontend-quality:
+  web-quality:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: frontend } }
+    defaults: { run: { working-directory: masterpro-web } }
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
         with:
-          package_json_file: frontend/package.json
+          package_json_file: masterpro-web/package.json
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: masterpro-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test          # termasuk test kesamaan kunci messages/id.json & en.json
+
+  dashboard-quality:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: masterpro-dashboard } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: masterpro-dashboard/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: masterpro-dashboard/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
@@ -53,7 +72,7 @@ jobs:
 
   backend-quality:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: backend } }
+    defaults: { run: { working-directory: masterpro-backend } }
     services:
       postgres:
         image: postgres:17-alpine
@@ -70,19 +89,19 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          go-version-file: masterpro-backend/go.mod
+          cache-dependency-path: masterpro-backend/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - uses: golangci/golangci-lint-action@v8
         with:
           version: v2.15
-          working-directory: backend
+          working-directory: masterpro-backend
       - run: go test -race -count=1 ./...
 
-  frontend-image:
-    needs: [ meta, frontend-quality ]
+  web-image:
+    needs: [ meta, web-quality ]
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     steps:
@@ -100,18 +119,47 @@ jobs:
         run: echo "id=$(grep -E '^NEXT_PUBLIC_GA_ID=' .env.example | cut -d= -f2- | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
-          context: ./frontend
+          context: ./masterpro-web
           target: runner
           push: ${{ env.SHOULD_PUSH == 'true' }}
           build-args: |
             NEXT_PUBLIC_SITE_URL=https://${{ vars.DOMAIN }}
+            NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
             NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
             NEXT_PUBLIC_GA_ID=${{ steps.ga.outputs.id }}
           tags: |
-            ${{ needs.meta.outputs.registry }}/masterpro-frontend:${{ needs.meta.outputs.tag }}
-            ${{ needs.meta.outputs.registry }}/masterpro-frontend:latest
-          cache-from: type=gha,scope=frontend
-          cache-to: type=gha,scope=frontend,mode=max
+            ${{ needs.meta.outputs.registry }}/masterpro-web:${{ needs.meta.outputs.tag }}
+            ${{ needs.meta.outputs.registry }}/masterpro-web:latest
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  dashboard-image:
+    needs: [ meta, dashboard-quality ]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - if: env.SHOULD_PUSH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./masterpro-dashboard
+          target: runner
+          push: ${{ env.SHOULD_PUSH == 'true' }}
+          build-args: |
+            NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
+            NEXT_PUBLIC_WEB_URL=https://${{ vars.DOMAIN }}
+            NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
+          tags: |
+            ${{ needs.meta.outputs.registry }}/masterpro-dashboard:${{ needs.meta.outputs.tag }}
+            ${{ needs.meta.outputs.registry }}/masterpro-dashboard:latest
+          cache-from: type=gha,scope=dashboard
+          cache-to: type=gha,scope=dashboard,mode=max
 
   backend-image:
     needs: [ meta, backend-quality ]
@@ -128,7 +176,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         with:
-          context: ./backend
+          context: ./masterpro-backend
           target: runner
           push: ${{ env.SHOULD_PUSH == 'true' }}
           build-args: |
@@ -156,7 +204,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [ meta, frontend-image, backend-image, deploy-bundle ]
+    needs: [ meta, web-image, dashboard-image, backend-image, deploy-bundle ]
     runs-on: ubuntu-latest
     environment: production
     permissions: { contents: read, packages: read }
@@ -189,6 +237,7 @@ jobs:
           cat > bundle/.env <<EOF
           COMPOSE_PROJECT_NAME=masterpro
           DOMAIN=${{ vars.DOMAIN }}
+          DASHBOARD_DOMAIN=${{ vars.DASHBOARD_DOMAIN }}
           MEDIA_DOMAIN=${{ vars.MEDIA_DOMAIN }}
           IMAGE_REGISTRY=${{ needs.meta.outputs.registry }}
           IMAGE_TAG=${{ needs.meta.outputs.tag }}
@@ -206,7 +255,7 @@ jobs:
           JWT_ACCESS_TTL=15m
           JWT_REFRESH_TTL=168h
           COOKIE_SECURE=true
-          CORS_ALLOWED_ORIGINS=https://${{ vars.DOMAIN }}
+          CORS_ALLOWED_ORIGINS=https://${{ vars.DOMAIN }},https://${{ vars.DASHBOARD_DOMAIN }}
           TRUSTED_PLATFORM=
           S3_ENDPOINT=mp-rustfs:9000
           S3_USE_SSL=false
@@ -215,9 +264,11 @@ jobs:
           S3_SECRET_KEY=${S3_SECRET_KEY}
           S3_BUCKET=masterpro-media
           MEDIA_PUBLIC_URL=https://${{ vars.MEDIA_DOMAIN }}
-          FRONTEND_INTERNAL_URL=http://mp-frontend:3000
+          WEB_INTERNAL_URL=http://mp-web:3000
           REVALIDATE_SECRET=${REVALIDATE_SECRET}
           NEXT_PUBLIC_SITE_URL=https://${{ vars.DOMAIN }}
+          NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
+          NEXT_PUBLIC_WEB_URL=https://${{ vars.DOMAIN }}
           NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
           INTERNAL_API_URL=http://mp-backend:8080
           EOF
@@ -250,7 +301,7 @@ jobs:
           $DC pull
           docker logout ghcr.io
           $DC up -d --remove-orphans
-          for svc in mp-backend mp-frontend; do
+          for svc in mp-backend mp-web mp-dashboard; do
             status=""
             for i in $(seq 1 36); do
               status=$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q $svc)" 2>/dev/null || true)
@@ -266,7 +317,7 @@ jobs:
         run: |
           ssh vps 'bash -s' <<'EOF'
           cd /opt/masterpro
-          docker compose -f docker-compose.prod.yml exec -T mp-frontend node -e '
+          docker compose -f docker-compose.prod.yml exec -T mp-web node -e '
             fetch("http://127.0.0.1:3000/internal/revalidate", { method: "POST",
               headers: { "content-type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET },
               body: JSON.stringify({ all: true, tags: ["properties:list", "reference"] }) })
@@ -277,3 +328,7 @@ jobs:
         run: |
           curl -fsS --retry 5 --retry-delay 5 https://${{ vars.DOMAIN }}/api/v1/health
           curl -fsS -o /dev/null --retry 5 --retry-delay 5 https://${{ vars.DOMAIN }}/id
+          curl -fsS --retry 5 --retry-delay 5 https://${{ vars.DASHBOARD_DOMAIN }}/api/v1/health
+          curl -fsS -o /dev/null --retry 5 --retry-delay 5 https://${{ vars.DASHBOARD_DOMAIN }}/
+          # URL lama harus dialihkan permanen (301) ke subdomain agen (A2)
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.DOMAIN }}/dashboard/login)" = "301"

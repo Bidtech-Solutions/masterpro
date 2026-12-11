@@ -7,9 +7,9 @@
 | **Tanggal**         | 20 November 2026                                                                         |
 | **Dokumen terkait** | [`PRD.md`](./PRD.md) (v1.0) · [`API.md`](./API.md) · [`DESIGN.md`](./DESIGN.md) · [`../AGENTS.md`](../AGENTS.md) |
 
-> **Status dokumen: DRAFT — BELUM DIIMPLEMENTASI.** Dokumen ini adalah PRD tambahan (sprint berikutnya) di atas [`PRD.md`](./PRD.md) v1.0. Belum ada kode, migrasi, atau kontrak API yang dibuat dari dokumen ini.
+> **Status dokumen: dokumen pendamping baku untuk [`PRD.md`](./PRD.md) v1.1.** Konflik dengan PRD v1.0 (tabel di bawah) sudah diselesaikan di `PRD.md` v1.1 dengan keputusan **PRD Agen menang**; kontrak API-nya ada di [`API.md`](./API.md) §14–§19. Celah antara dokumen ini dan v1.0 yang ditutup penyusun v1.1 tercatat di `PRD.md` §19.3 **[KONFIRMASI TIM]**.
 >
-> **Perbedaan dengan PRD v1.0 yang harus diselesaikan sebelum implementasi** (agen AI: jangan memilih sendiri — berhenti dan tanyakan kepada pengguna, lihat `AGENTS.md` §1):
+> **Perbedaan dengan PRD v1.0 — diselesaikan di `PRD.md` v1.1 (kolom kanan yang berlaku):**
 >
 > | Topik | PRD v1.0 | Dokumen ini |
 > | --- | --- | --- |
@@ -103,9 +103,10 @@ Aturan:
 
 - "Leader" bukan role terpisah: setiap agen yang punya member adalah leader.
 - Perhitungan hanya satu layer: leader hanya menerima dari member langsungnya, bukan dari member milik member-nya.
-- Leader tidak bisa dipindah, kecuali agen tersebut belum punya transaksi apa pun (kasus salah input).
+- Koreksi leader diizinkan apabila agen belum tercatat sebagai agen listing atau closing di transaksi penjualan. Status listing lama **Terjual** dan transaksi member-nya tidak ikut dihitung (A6).
 - Setiap pemilihan dan pemindahan leader wajib lewat dialog konfirmasi admin yang menampilkan nama agen dan nama leader tujuan.
 - Setiap penetapan dan koreksi leader dicatat di log (siapa, kapan, dari siapa ke siapa).
+- Saat migrasi, agen yang sudah ada ditempatkan di bawah perusahaan sampai data sponsor yang valid tersedia. Perubahan berikutnya mengikuti aturan koreksi leader (A6).
 - Fitur kode redeem dari briefing awal **dihapus**; penempatan member sepenuhnya oleh admin.
 
 ## Skema komisi
@@ -153,7 +154,7 @@ Setiap baris berjumlah Rp30 jt.
 Aturan implementasi:
 
 - Simpan snapshot harga, persentase, dan leader setiap sisi di transaksi, agar perubahan kebijakan atau status agen tidak mengubah riwayat.
-- Hitung dalam rupiah bulat; referral dan sharing dihitung dulu, pendapatan bersih perusahaan = sisa, agar tidak ada selisih pembulatan.
+- Hitung dalam rupiah bulat; referral dan sharing dihitung dulu, pendapatan bersih perusahaan = sisa, agar tidak ada selisih pembulatan. Ikuti urutan pembulatan ke bawah yang dikonfirmasi di [PRD MasterPro §7.8](./PRD.md#78-skema-komisi-ketetapan-menggantikan-skema-bertingkat-v10).
 - Properti sewa tidak menghasilkan komisi.
 
 ## Sharing profit
@@ -208,6 +209,8 @@ Listing milik agen yang keluar tetap tayang dan diambil alih admin:
 - Data model: simpan `original_listing_agent_id` dan `taken_over_at`, sedangkan `listing_agent_id` menjadi null (admin).
 
 Aksi "keluarkan agen" bersifat permanen, jadi admin wajib melewati dialog konfirmasi yang merangkum jumlah yang akan dialihkan ke perusahaan dan jumlah member yang terdampak.
+
+Saat aksi dikonfirmasi, akun agen langsung dinonaktifkan dan semua sesi login dicabut.
 
 ## Listing, visibilitas & penjualan
 

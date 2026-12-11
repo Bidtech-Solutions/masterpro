@@ -1,6 +1,6 @@
 # DESIGN.md — Design System & Prompt Desain MasterPro
 
-> Sumber kebenaran visual untuk website katalog dan dashboard MasterPro. Token di sini diterjemahkan 1:1 ke `frontend/src/styles/globals.css`. Bagian 10 berisi prompt siap pakai untuk AI design generator (Google Stitch, dsb.).
+> Sumber kebenaran visual untuk website katalog dan dashboard MasterPro. Token di sini diterjemahkan 1:1 ke `src/styles/globals.css` di `masterpro-web/` dan `masterpro-dashboard/` (token kedua file sama; `masterpro-dashboard` menambah animasi khusus landing). Bagian 10 berisi prompt siap pakai untuk AI design generator (Google Stitch, dsb.).
 >
 > Konteks produk: [`PRD.md`](./PRD.md). Kontrak data: [`API.md`](./API.md).
 >
@@ -14,15 +14,15 @@
 |---|---|---|
 | Font aksen | **Playfair Display** italic (500/600) untuk 1–3 kata penekanan di heading: "Master-nya Properti", "Terbaru", "Kami". Maksimal satu aksen per heading; tidak untuk body/tombol. | `--font-accent`, komponen `SectionHeading` prop `accent` |
 | Header | Tinggi 80 px, putih, shadow tipis. Menu: Beranda · Properti (Daftar Agen disembunyikan, PRD §5.5; aktif: teks `blue-600` bold + garis bawah 2 px). Kanan: pill ID/EN + tombol primary **Masuk** (ikon login) ke dashboard. | `components/layout/site-header.tsx` |
-| Hero | Foto full-bleed + overlay gradien `navy-950/90 → navy-900/75 → blue-700/40` (kiri→kanan) dan `navy-950/95` dari bawah. Judul putih, aksen `sky-300`. Tidak memakai pita dekoratif. | `components/home/hero-search.tsx`, foto `public/images/hero.jpg` |
-| Kotak pencarian | Kartu putih radius 24 px. Tiga field ber-label overline uppercase `slate-500`: **Lokasi** (ikon pin), **Tipe Properti** (ikon gedung), **Rentang Harga** (ikon uang); field latar `slate-50`, border `slate-200`, fokus border `blue-600`. Tombol primary **Cari Properti** (ikon cari). Tanpa tab Beli/Sewa & chip kategori. | sda |
+| Hero | Foto full-bleed + overlay gradien `navy-950/90 → navy-900/75 → blue-700/40` (kiri→kanan) dan `navy-950/95` dari bawah. Judul putih, aksen `sky-300`. Tidak memakai pita dekoratif. Tinggi minimum `62svh − 5rem` (header 80 px dikurangi), isi dipusatkan vertikal; tidak lagi setinggi layar penuh agar section di bawahnya sudah terlihat di layar pertama. | `components/home/hero-search.tsx`, foto `public/images/hero.jpg` |
+| Kotak pencarian | Kartu putih radius 24 px. Empat field ber-label overline uppercase `slate-500`: **Nama Properti** (isian teks, ikon rumah), **Lokasi** (ikon pin), **Tipe Properti** (ikon gedung), **Rentang Harga** (ikon uang); field latar `slate-50`, border `slate-200`, fokus border `blue-600`. Tombol primary **hanya ikon cari** (persegi 42×42 px, radius `xl`, setinggi field; label *Cari Properti* tetap sebagai `aria-label` dan tooltip). Tanpa tab Beli/Sewa & chip kategori. | sda |
 | Heading section | Plus Jakarta Sans 800 `navy-900` + kata aksen Playfair italic `blue-600`. Kanan: tombol pill "Lihat Semua →" (`blue-50`, teks `blue-700`, hover `blue-600` putih) + tombol panah bulat 40 px. | `components/common/section-heading.tsx` |
 | Kartu ringkas (Beranda) | Radius 16 px, border `slate-200/80`, shadow `card` → `card-hover`; foto 4:3 zoom 1.05 saat hover; **harga `blue-600`** Plus Jakarta 800 dalam format lengkap (`Rp 1.450.000.000`, sewa + "/tahun"); judul 18 px bold `navy-900` (hover `blue-600`); lokasi `slate-500` + ikon pin; garis `slate-100`; dua tombol sama lebar: **Detail →** (secondary) dan **Hubungi Agen** (WhatsApp). 3 kartu terlihat di desktop. | `components/property/property-card.tsx` (`variant="compact"`) |
 | Kartu katalog | Varian `full` = kartu ringkas + badge (Dijual/Disewa, Primary/Secondary) di kiri atas foto, jumlah foto di kanan atas, dan baris ikon spesifikasi (§6.3) di atas tombol. | `variant="full"` |
 | Mitra | Judul "Mitra *Kami*" di tengah, marquee logo grayscale → berwarna saat hover, fade tepi, 28 dtk per putaran. | `components/home/partner-marquee.tsx` |
 | CTA Populer | Banner gradien brand radius 24 px, lingkaran dekoratif putih transparan, foto arsitektur samar (mask gradien) di sisi kanan, tombol putih teks `navy-950`. | `components/home/popular-cta.tsx` |
 | Footer | `navy-950`; 4 kolom (Brand · Tipe Properti · Kota Populer · Perusahaan), ikon kontak `sky-400`, judul kolom 20 px putih bold. | `components/layout/site-footer.tsx` |
-| Ikon | Desain Stitch memakai Material Symbols; implementasi **tetap lucide-react** (padanan: `location_on`→`MapPin`, `apartment`→`Building2`, `payments`→`Banknote`, `search`→`Search`, `login`→`LogIn`, `chat`→`MessageCircle`, `arrow_forward`→`ArrowRight`). | — |
+| Ikon | Desain Stitch memakai Material Symbols; implementasi **tetap lucide-react** (padanan: `location_on`→`MapPin`, `apartment`→`Building2`, `payments`→`Banknote`, `search`→`Search`, `home`→`House`, `login`→`LogIn`, `chat`→`MessageCircle`, `arrow_forward`→`ArrowRight`). | — |
 | Tombol WhatsApp | Stitch memakai teks putih di `#25D366` (kontras 2:1, gagal WCAG AA). **Ditetapkan** teks `#063B1D` (kontras 6,4:1). | token `whatsapp-foreground` |
 | Latar halaman | Stitch `surface #FAF8FF`; ditetapkan `#FFFFFF` untuk section utama dan `blue-50` untuk section selang-seling (perbedaan tidak terlihat, menjaga token tetap sederhana). | — |
 
@@ -55,7 +55,7 @@ Turunan desain dari logo:
 
 - Area bebas minimum = tinggi huruf "M" di sekeliling logo.
 - Ukuran minimum: logo lengkap 120 px lebar; di bawah itu pakai **logo-mark** (pin saja) — mis. favicon, avatar default.
-- Aset resmi tersimpan di `frontend/public/images/masterpro/`:
+- Aset resmi tersimpan di `public/images/masterpro/` pada `masterpro-web/` dan `masterpro-dashboard/`:
   - **Header latar terang**: `Maspro-03.png` (simbol pin biru + `"MASTER"` hitam & `"PRO"` biru navy).
   - **Latar gelap (horizontal)**: `Maspro-08.png` (simbol pin biru + wordmark `"MASTER PRO REAL ESTATE"` putih).
   - **Varian lainnya**: `Maspro-01.png` / `Maspro-02.png` (`"PRO"` biru terang), `Maspro-04.png` (horizontal navy), `Maspro-07.png` (vertikal latar gelap), dan `Profil.png` (square 1:1).
@@ -206,7 +206,7 @@ Tinggi: `sm 36` · `md 44` (default, area sentuh) · `lg 52` (hero). Radius `md`
 ### 6.2 Input & Pencarian
 
 - Input tinggi 44 px, radius `md`, border `slate-300`, fokus border + ring `blue-600`, label di atas (bukan placeholder sebagai label), pesan error merah 12 px di bawah.
-- **Kotak pencarian hero**: kartu putih radius `xl`, bayangan `popover`, tab *Beli / Sewa* (pill) di atas; baris: Kata kunci (ikon cari) · Tipe properti (select) · Lokasi (kombobox dengan ikon pin) · tombol Primary *Cari* lebar. Mobile: field bertumpuk, tombol penuh.
+- **Kotak pencarian hero**: kartu putih radius `xl`, bayangan `popover`, tanpa tab Beli/Sewa (§0). Satu baris di layar lebar (≥ `lg`): Nama properti (input teks, ikon rumah) · Lokasi (select kecamatan, ikon pin) · Tipe properti (select) · Rentang harga (select) · tombol Primary **ikon cari saja** 42×42 px. Layar sedang (`md`): dua kolom, tombol selebar penuh. Mobile: field bertumpuk, tombol penuh. Nama dan kecamatan dikirim sebagai satu kata kunci `q` (API.md §7.1).
 - **Bar pencarian katalog**: versi horizontal ringkas, sticky di bawah header saat scroll.
 
 ### 6.3 Kartu Properti
@@ -230,7 +230,7 @@ Sewa: harga + "/bulan" atau "/tahun" lebih kecil `slate-500`. Kos: tampilkan jum
 ### 6.4 Detail Properti
 
 - **Galeri**: grid 2 kolom — kiri 1 foto besar (rasio 16:10), kanan 2×2 foto kecil; foto ke-5 berisi overlay "+N foto". Radius `lg` pada sudut luar grid. Lightbox latar `navy-950/95%`.
-- **Kartu agen (sticky)**: kartu putih radius `lg`, harga besar di atas, avatar 56 px + nama + kode agen, tombol WhatsApp penuh, tombol Secondary "Bagikan", catatan kecil "Respon cepat via WhatsApp".
+- **Kartu agen (sticky)**: kartu putih radius `lg`, harga besar di atas, avatar 56 px + nama, tombol WhatsApp penuh, tombol Secondary "Bagikan", catatan kecil "Respon cepat via WhatsApp".
 - **Tabel spesifikasi**: 2 kolom label–nilai, zebra `slate-50`, ikon di label.
 - **Kalkulator KPR**: kartu `blue-50`, slider + input angka untuk DP/tenor/bunga, hasil cicilan besar `price-lg` `blue-600`, rincian kecil di bawah, disclaimer `caption`.
 
@@ -248,7 +248,7 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 
 ### 6.8 Dashboard
 
-- **Sidebar** `navy-900`: logo putih di atas, menu ikon+label (Ringkasan, Properti, Agen*, Pengguna*, Akun Saya) — *admin saja; item aktif latar `navy-700` + bar kiri `sky-300`; di bawah: kartu profil kecil + Keluar.
+- **Sidebar** `navy-900`: logo putih di atas, menu ikon+label (Ringkasan, Properti, Komisi, Jaringan, Agen*, Pengguna*, Akun Saya) — *admin saja; item aktif latar `navy-700` + bar kiri `sky-300`; di bawah: kartu profil kecil + Keluar.
 - **Topbar** putih: breadcrumb/judul halaman, tombol aksi utama halaman (mis. "+ Tambah Properti"), avatar menu.
 - **Stat card**: ikon dalam lingkaran `blue-50`, angka besar Plus Jakarta Sans 700, label `slate-500`.
 - **Data table**: header `slate-50` teks `slate-500` caption uppercase; baris 56 px dengan thumbnail 48×36 radius `sm`; hover `blue-50`; kolom aksi (ikon lihat, edit, menu ⋯); toolbar di atas (cari, filter, tombol ekspor); paginasi di bawah; state kosong & skeleton.
@@ -263,7 +263,7 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 
 | Halaman | Urutan blok |
 |---|---|
-| **Beranda** | Header → Hero (foto + pita gradien, judul, subjudul, kotak pencarian, chip kategori) → Dijual Terbaru (judul section + "Lihat semua", carousel kartu, panah) → Disewa Terbaru (latar `blue-50`) → Partner marquee ("Bermitra dengan bank terpercaya") → CTA Populer (banner gradien brand radius `xl`, ilustrasi pin/rumah, tombol putih) → Footer |
+| **Beranda** | Header → Hero (foto + overlay gradien, judul, subjudul, kotak pencarian) → Dijual Terbaru (judul section + "Lihat semua", carousel kartu, panah) → Disewa Terbaru (latar `blue-50`) → Partner marquee ("Bermitra dengan bank terpercaya") → CTA Populer (banner gradien brand radius `xl`, ilustrasi pin/rumah, tombol putih) → Footer |
 | **Properti** | Header → judul + bar pencarian sticky → baris: jumlah hasil, chip filter aktif, dropdown urutan → [sidebar filter 280 px | grid kartu 3 kolom] → paginasi → Footer |
 | **Detail** | Header → breadcrumb → galeri → [kolom kiri: judul+badge+lokasi+kode, chip spesifikasi, deskripsi, tabel spesifikasi, fasilitas, video, peta lokasi satelit (Leaflet + Esri World Imagery, pin di koordinat listing, tombol Buka di Google Maps), kalkulator KPR (hanya listing jual) | kolom kanan sticky: kartu harga + agen + tombol WhatsApp + tombol Bagikan] → Properti serupa → CTA → Footer; mobile: bar bawah sticky harga + WhatsApp |
 | **Daftar Agen** | Header → Hero (judul, subjudul, tombol WhatsApp, ilustrasi agen) → Keuntungan (grid ikon) → Struktur Komisi → Alur Pendaftaran (flowchart) → FAQ → Kontak (kartu WhatsApp/telepon, email, alamat + peta statis, sosmed) → Footer |
@@ -281,6 +281,14 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 | **Agen** | tabel (avatar, kode, nama, email, WA, status, jumlah listing tayang/total, bergabung); halaman tambah agen (kartu Akun + kartu Profil Agen + foto); detail dengan tab Profil / Listing |
 | **Pengguna** | tabel dengan filter peran & status; aksi: edit, reset password (dialog), aktif/nonaktif (dialog) |
 | **Akun Saya** | kartu Profil (avatar uploader, nama, telepon, + WA/bio/area untuk agen) dan kartu Ganti Password |
+
+### 7.3 Landing Program Agen (A3–A4)
+
+Halaman `agen.masterpro.co.id/` memakai palet navy, biru, dan sky MasterPro. Latar setiap bagian membentang hingga tepi layar. Lebar isi dan jarak dari tepi mengikuti `container-page`. Header berlogo putih menyatu dengan hero foto properti senja. Di desktop, judul dan pengantar program berada di kiri, dengan kartu pendaftaran WhatsApp di kanan. Di ponsel, keduanya ditumpuk dan navigasi dilipat ke dalam menu.
+
+Kartu program menjelaskan cara kerja, lisensi, dan jalur in-house. Contoh komisi rumah Rp1 miliar membandingkan peran listing, closing, dan gabungan secara berdampingan. Di bawah contoh komisi ada bagian **Simulator komisi** (B9, `id="simulator"`). Pengunjung mengisi harga jual (diformat ribuan, bawaan Rp1 miliar), memilih siapa yang mengerjakan sisi listing dan closing (Agen atau Perusahaan), dan untuk tiap sisi agen menyatakan apakah agen itu punya leader. Hasil tampil langsung di sebelahnya: komisi kotor, bagian agen, bagian leader (referral dan sharing profit), serta rincian per sisi. Semua angka berasal dari backend dan tidak dihitung di browser; saat menunggu atau gagal, kartu hasil menampilkan status yang jelas dan tidak memuat angka lama sebagai angka baru. Penjelasan jaringan leader disandingkan dengan foto ilustratif kerja agen. Bagian fasilitas dan langkah pendaftaran menutup halaman. Tombol Daftar membuka pesan WhatsApp dengan template yang sudah disediakan.
+
+Teks hero dan kartu daftar muncul berurutan. Isi bagian di bawah hero bergerak naik sedikit saat pertama masuk layar. Gunakan `opacity` dan `translate` selama 250 ms, dengan satu `IntersectionObserver` untuk halaman. Konten langsung terlihat tanpa JavaScript dan mengikuti preferensi mengurangi gerakan.
 
 ---
 
@@ -355,8 +363,8 @@ Design the PROPERTY DETAIL page (desktop) for MasterPro.
 Header as Home. Breadcrumb "Beranda › Properti › Rumah › Rumah Minimalis 2 Lantai di Batam Centre".
 Gallery grid: one large 16:10 photo on the left, a 2×2 grid of smaller photos on the right, the last tile with dark overlay "+8 foto" and a button "Lihat semua foto".
 Two-column layout below:
-LEFT (2/3): badges "Dijual", "Secondary", "Rumah"; title (H1) "Rumah Minimalis 2 Lantai di Batam Centre"; location with pin "Batam Kota, Kota Batam, Kepulauan Riau"; listing code "Kode: MP-000123" and "Tayang 20 Okt 2026". Spec chips with icons: 3 KT, 2 KM, LT 120 m², LB 140 m², SHM, 2.200 VA. Section "Deskripsi" with 3 paragraphs and "Baca selengkapnya". Section "Spesifikasi" as a two-column label–value zebra table (Sertifikat, Daya listrik, Jumlah lantai, Carport, Furnishing, Hadap, Tahun dibangun, Sumber air). Section "Fasilitas" icon grid (Carport, Taman, Keamanan 24 Jam, CCTV, One Gate System, Dekat Sekolah). Section "Lokasi" with a static map card and link "Lihat di Google Maps". Section "Simulasi KPR" in a light-blue card: inputs Harga properti (prefilled Rp 1.250.000.000), Uang muka 20% (slider), Tenor 15 tahun (slider), Bunga 7,5% per tahun; result "Estimasi cicilan per bulan Rp 9.270.000" large in primary blue, with breakdown (Jumlah pinjaman, Total pembayaran, Penghasilan minimum) and small disclaimer.
-RIGHT (1/3, sticky): agent card — price "Rp 1,25 M" large navy with "Bisa nego" tag, agent avatar, name "Budi Santoso", "Agen MasterPro · AG-0007", full-width green WhatsApp button "Hubungi via WhatsApp", secondary button "Bagikan", small note "Biasanya membalas dalam hitungan menit".
+LEFT (2/3): badges "Dijual", "Secondary", "Rumah"; title (H1) "Rumah Minimalis 2 Lantai di Batam Centre"; location with pin "Batam Kota, Kota Batam, Kepulauan Riau"; "Tayang 20 Okt 2026". Spec chips with icons: 3 KT, 2 KM, LT 120 m², LB 140 m², SHM, 2.200 VA. Section "Deskripsi" with 3 paragraphs and "Baca selengkapnya". Section "Spesifikasi" as a two-column label–value zebra table (Sertifikat, Daya listrik, Jumlah lantai, Carport, Furnishing, Hadap, Tahun dibangun, Sumber air). Section "Fasilitas" icon grid (Carport, Taman, Keamanan 24 Jam, CCTV, One Gate System, Dekat Sekolah). Section "Lokasi Properti" as a card with the full address only (street, district, city, province); no map and no Google Maps link. Section "Simulasi KPR" in a light-blue card: inputs Harga properti (prefilled Rp 1.250.000.000), Uang muka 20% (slider), Tenor 15 tahun (slider), Bunga 7,5% per tahun; result "Estimasi cicilan per bulan Rp 9.270.000" large in primary blue, with breakdown (Jumlah pinjaman, Total pembayaran, Penghasilan minimum) and small disclaimer.
+RIGHT (1/3, sticky): agent card — price "Rp 1,25 M" large navy with "Bisa nego" tag, agent avatar, name "Budi Santoso", "Agen MasterPro", full-width green WhatsApp button "Hubungi via WhatsApp", secondary button "Bagikan", small note "Biasanya membalas dalam hitungan menit".
 Then section "Properti Serupa" carousel of 4 cards, then a CTA banner "Ingin menjual atau menyewakan properti Anda? Hubungi MasterPro", then footer.
 ```
 
@@ -403,10 +411,16 @@ Content: greeting "Selamat datang, Siti"; a row of 6 stat cards (Total Listing 1
 Design the "Properti" LIST page of the MasterPro dashboard (Admin view), reusing the sidebar and top bar.
 Top bar title "Properti" with buttons "Ekspor Excel" (secondary, with spreadsheet icon) and "+ Tambah Properti" (primary).
 Status tabs with counts: Semua 124 · Draf 6 · Tayang 88 · Terjual 17 · Tersewa 5 · Nonaktif 8.
-Toolbar: search input "Cari judul, kode, alamat…", filter buttons (Jual/Sewa, Tipe, Kota, Agen, Harga, Tanggal dibuat) and an active filter chip.
-Data table (white card): columns — checkbox-free; Foto (48×36 thumbnail), Kode (MP-000123), Judul (2 lines) with type & location under it in muted text, Jual/Sewa badge, Harga, Agen (avatar + name), Status badge, Dilihat, Klik WA, Diperbarui, and an actions column (eye "Lihat di website", pencil "Edit", ⋯ menu with "Ubah status", "Hapus" in red). 10 realistic rows, row hover in light blue, pagination "1–20 dari 124" with page buttons.
+Toolbar: search input "Cari judul, alamat, atau agen…", filter buttons (Jual/Sewa, Tipe, Kota, Agen, Harga, Tanggal dibuat) and an active filter chip.
+Data table (white card): columns — checkbox-free; Foto (48×36 thumbnail), Judul (2 lines) with type & location under it in muted text, Jual/Sewa badge, Harga, Agen (avatar + name), Status badge, Dilihat, Klik WA, Diperbarui, and an actions column (eye "Lihat di website", pencil "Ubah status", red trash icon "Hapus Listing" for admins). 10 realistic rows, row hover in light blue, pagination "1–20 dari 124" with page buttons.
 Also show, in a second frame, the "Ubah Status" dialog with radio options (Tayang, Terjual, Nonaktif) and a confirmation button, and the delete dialog asking to type the listing code to confirm.
 ```
+
+Untuk agen (A9), tampilkan pilihan **Listing saya** dan **Listing agen lain** di daftar properti. Pada listing agen lain, gunakan badge status tanpa menu serta tautan **Lihat detail**. Di detail dashboard, tampilkan agen penanggung jawab dan kontak pemilik. Di formulir properti, tempatkan kontak pemilik opsional dalam kartu tersendiri dengan keterangan bahwa data ini hanya tampil di dashboard.
+
+Untuk B1, admin membuka **Tandai terjual** dari detail listing jual yang sedang tayang. Formulir meminta agen closing dan tanggal terjual. Pratinjau memperlihatkan harga, komisi kotor, dan penerima tiap sisi sebelum tombol **Konfirmasi penjualan** aktif. Setelah berhasil, detail properti menampilkan rincian transaksi dan status terkunci di Terjual.
+
+Kartu **Ekspor Laporan Excel** pada Ringkasan tampil untuk Admin.
 
 ### Prompt 9 — Dashboard: Form Tambah/Edit Properti
 
@@ -420,14 +434,26 @@ Two-column layout. LEFT (2/3) — stacked white section cards with numbered head
 5 "Fasilitas": checkbox chips with icons.
 6 "Foto": large dashed dropzone "Seret & lepas foto di sini atau pilih file (JPG, PNG, WebP, maks 10 MB, hingga 20 foto)", below a grid of uploaded thumbnails with drag handles, a "Cover" badge on the first, upload progress on one, and a delete icon.
 7 "Video (opsional)": YouTube URL.
-RIGHT (1/3, sticky panel): card "Status: Draf"; agent selector (Admin only) "Agen: Budi Santoso (AG-0007)"; a completeness checklist ("Foto minimal 1", "Sertifikat", "Luas tanah"… with check/empty states); buttons "Simpan Draf" (secondary) and "Tayangkan" (primary). Show an inline validation error example on one field.
+RIGHT (1/3, sticky panel): card "Status: Draf"; agent selector (Admin only) "Agen: Budi Santoso"; a completeness checklist ("Foto minimal 1", "Sertifikat", "Luas tanah"… with check/empty states); buttons "Simpan Draf" (secondary) and "Tayangkan" (primary). Show an inline validation error example on one field.
 ```
 
 ### Prompt 10 — Dashboard: Agen & Pengguna
 
+Untuk A8, daftar agen menampilkan nama leader atau **Perusahaan**, jumlah member langsung, dan filter leader. Untuk B3, halaman **Komisi** menampilkan ringkasan per jenis dan tabel riwayat per transaksi dengan filter jenis, status, dan tanggal terjual. Admin memilih agen sebelum membuka ringkasan.
+
+Untuk B4, menu **Jaringan** membuka ringkasan member langsung, akumulasi omset, saldo sharing profit, serta progres dan sisa omset menuju ambang penarikan Rp100 juta. Tabel member menampilkan nama, status, tanggal bergabung, dan omset member. Agen membuka jaringannya sendiri. Admin memilih agen di halaman Jaringan.
+
+Untuk B5, menu admin **Pembayaran** membuka riwayat dan formulir pencatatan. Admin memilih agen, satu jenis komisi, entri utuh atau nominal sharing profit, tanggal pembayaran, metode, dan catatan. Formulir menampilkan saldo dan syarat sharing sebelum penyimpanan. Riwayat menampilkan agen, jenis, tanggal, nominal, metode, dan nomor bukti.
+
+Untuk B6, menu **Invoice** menampilkan bukti pembayaran yang sudah dicatat. Agen melihat invoice sendiri. Admin melihat seluruh invoice dan dapat memfilter berdasarkan agen. Keduanya dapat memfilter berdasarkan jenis komisi dan tanggal pembayaran serta memilih **Unduh PDF** pada baris invoice. PDF memakai format A4 dengan nomor invoice, identitas perusahaan dan penerima, rincian komisi, dan total pembayaran.
+
+Untuk B8, menu admin **Laporan** membuka laporan komisi perusahaan. Filter: tanggal awal & akhir (default bulan berjalan) dan agen (opsional, "Semua agen"). Bagian **Periode** menampilkan kartu jumlah penjualan, komisi kotor, pendapatan bersih perusahaan, pendapatan sisi perusahaan, dan total pendapatan perusahaan, serta rincian komisi yang dibayarkan (listing & closing, referral, sharing). Bagian **Posisi saat ini** (bertanggal hari ini) menampilkan komisi terutang (agen, referral, total), saldo sharing profit tertahan, dan dana yang dialihkan ke perusahaan karena agen keluar. Nominal dalam format rupiah; tidak ada perhitungan komisi di frontend.
+
+Untuk B7, admin membuka profil agen dan memilih **Pratinjau agen keluar**. Dialog memuat tanggal keluar, dana yang akan dialihkan, daftar member langsung, serta jumlah listing yang akan diambil alih. Setelah memeriksa pratinjau, admin mengisi alasan dan memilih **Keluarkan Agen**. Dialog menjelaskan bahwa tindakan permanen dan mencabut akses login. Profil lalu menampilkan status **Keluar** dan tanggalnya. Listing yang berpindah diberi penanda nama agen asal dan tanggal keluar di dashboard admin.
+
 ```text
 Design two MasterPro dashboard pages, reusing the sidebar and top bar.
-(A) "Agen" list: top bar button "+ Tambah Agen"; search and status filter; table with Foto, Kode Agen, Nama, Email, WhatsApp, Status akun (Aktif/Nonaktif), Listing (e.g. "9 tayang / 14 total"), Bergabung, actions. Plus a second frame "Tambah Agen" form: card "Akun" (Nama lengkap, Email, Telepon, Password awal with generate button) and card "Profil Agen" (Nomor WhatsApp with +62 prefix, Area layanan, Tanggal bergabung, Bio) and an avatar uploader; buttons Batal / Simpan Agen. Plus a third frame "Detail Agen" with profile header (avatar, name, code, WhatsApp, status toggle, "Reset password") and tabs "Profil" and "Listing" (embedded property table).
+(A) "Agen" list: top bar button "+ Tambah Agen"; search and status filter; table with Foto, Nama, Email, WhatsApp, Status akun (Aktif/Nonaktif), Listing (e.g. "9 tayang / 14 total"), Bergabung, actions. Plus a second frame "Tambah Agen" form: card "Akun" (Nama lengkap, Email, Telepon, Password awal with generate button) and card "Profil Agen" (Nomor WhatsApp with +62 prefix, Area layanan, Tanggal bergabung, Bio) and an avatar uploader; buttons Batal / Simpan Agen. Plus a third frame "Detail Agen" with profile header (avatar, name, WhatsApp, status toggle, "Reset password") and tabs "Profil" and "Listing" (embedded property table).
 (B) "Pengguna" (account management): tabs or filter for Peran (Semua, Admin, Agen) and Status; table with Nama, Email, Peran badge, Status, Login terakhir, Dibuat, actions (Edit, Reset password, Nonaktifkan). Show the "Reset Password" dialog (new password + confirm, warning that all sessions will be signed out).
 ```
 
@@ -441,7 +467,7 @@ Design the "Akun Saya" (My Account) page for an Agent user in the MasterPro dash
 
 ## 11. Token CSS (Tailwind v4)
 
-Isi awal `frontend/src/styles/globals.css`:
+Isi awal `src/styles/globals.css` (kedua aplikasi frontend):
 
 ```css
 @import "tailwindcss";
