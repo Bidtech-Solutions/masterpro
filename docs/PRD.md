@@ -284,7 +284,7 @@ Dibuat di backend dengan `excelize`, `GET /api/v1/properties/export` (filter sam
 
 **Sheet 1 — "Daftar Properti"**
 
-- Logo MasterPro (`Maspro-01.png`, di-embed di backend, ±41×34 px) di pojok kiri atas, sel `A1:B3` digabung.
+- Logo MasterPro (`Maspro-01.png`, di-embed di backend, ±92×76 px, muat di kotak logo) di pojok kiri atas, sel `A1:B3` digabung.
 - Baris 1: judul "Laporan Data Properti — MasterPro Real Estate" (bold 14pt, merge `C1:AD1`).
 - Baris 2: "Dibuat: {tanggal jam WIB} oleh {nama admin}" (merge `C2:AD2`). Baris 3: "Filter: {ringkasan filter atau 'Semua'}" (merge `C3:AD3`).
 - Baris 5: header — latar navy `#0D2B6B`, teks putih bold, rata tengah, wrap.

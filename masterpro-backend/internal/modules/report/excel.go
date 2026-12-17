@@ -17,8 +17,8 @@ var logoPNG []byte
 
 // Ukuran logo di sheet (piksel) dan lebar/tinggi asli berkas logo.
 const (
-	logoWidthPx  = 41.0
-	logoHeightPx = 34.0
+	logoWidthPx  = 92.0
+	logoHeightPx = 76.0
 	logoSrcW     = 1048.0
 	logoSrcH     = 863.0
 )
@@ -100,6 +100,8 @@ func (w *excelWriter) AddLogo(sheet, cell string) {
 			ScaleX:          logoWidthPx / logoSrcW,
 			ScaleY:          logoHeightPx / logoSrcH,
 			Positioning:     "oneCell",
+			OffsetX:         6,
+			OffsetY:         4,
 			LockAspectRatio: true,
 		},
 	})
@@ -644,6 +646,7 @@ func GenerateExcel(rows []ExportPropertyRow, stats *SummaryStats, adminName stri
 	w.SetCellValue(sheet2, "B2", fmt.Sprintf("Data per %s", dateStr))
 	w.SetCellStyle(sheet2, "B2", "Z2", metaStyle)
 	w.SetRowHeight(sheet2, 2, 18)
+	w.SetRowHeight(sheet2, 3, 19.5)
 
 	// Section 1: Berdasarkan Status (mulai baris 5, setelah blok logo/judul)
 	w.SetCellValue(sheet2, "A5", "1. Rekapitulasi Berdasarkan Status")
