@@ -65,6 +65,7 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
           <div className="min-w-0 space-y-6 md:space-y-8 lg:col-span-8">
             <PropertySpecs property={p} />
             <PropertyDescription description={p.description} facilities={p.facilities} />
+            {p.developer && <DeveloperInfoCard developer={p.developer} />}
             <PropertyLocation
               address={p.address}
               district={p.location.district}
@@ -140,6 +141,57 @@ interface PropertyLocationProps {
 }
 
 /** Kartu lokasi di detail properti: alamat lengkap saja, tanpa peta (PRD WEB-D-08). */
+const developerFieldKeys = [
+  "developer_name",
+  "project_name",
+  "product_name",
+  "unit_type",
+  "unit_variant",
+  "leasehold_until",
+  "carport_text",
+  "booking_fee_text",
+  "down_payment_text",
+  "promo_text",
+  "promo_period",
+  "installment_estimate",
+  "payment_scheme",
+  "handover_estimate",
+  "units_available",
+  "building_spec",
+  "agent_commission_note",
+] as const;
+
+/** Informasi proyek primary developer; hanya field yang diizinkan publik tampil (PRD §7.11). */
+function DeveloperInfoCard({ developer }: { developer: NonNullable<PropertyDetail["developer"]> }) {
+  const t = useTranslations("propertyDetail");
+  const rows = [
+    ...developerFieldKeys.flatMap((key) => {
+      const value = developer[key];
+      return value ? [{ key, value }] : [];
+    }),
+    ...(developer.kpr_banks.length > 0
+      ? [{ key: "kpr_banks" as const, value: developer.kpr_banks.join(", ") }]
+      : []),
+    ...(developer.cluster_facilities.length > 0
+      ? [{ key: "cluster_facilities" as const, value: developer.cluster_facilities.join(", ") }]
+      : []),
+  ];
+  if (rows.length === 0) return null;
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h2 className="font-display text-h3 font-bold text-navy-900">{t("developerTitle")}</h2>
+      <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        {rows.map(({ key, value }) => (
+          <div key={key}>
+            <dt className="text-xs font-semibold text-slate-500">{t(`developerFields.${key}`)}</dt>
+            <dd className="mt-0.5 text-sm font-medium text-slate-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function PropertyLocation({ address, district, cityName, provinceName }: PropertyLocationProps) {
   const t = useTranslations("propertyDetail");
   const place = [district, cityName, provinceName].filter(Boolean).join(", ");

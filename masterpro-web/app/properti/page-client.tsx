@@ -597,6 +597,11 @@ function PropertyCard({ property: p, variant = "compact", priority, className }:
           </div>
 
           {/* Judul Properti */}
+          {p.availability === "rented" && (
+            <span className="mb-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+              {t("rentedNow")}
+            </span>
+          )}
           <h3 className="mb-2 line-clamp-1 font-display text-base leading-snug font-bold text-slate-900 transition-colors group-hover:text-blue-600 sm:text-lg">
             <Link href={href}>{p.title}</Link>
           </h3>

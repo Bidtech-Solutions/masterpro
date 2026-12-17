@@ -37,6 +37,8 @@ export interface PropertyCard {
   image_count: number;
   agent: { agent_code: string; name: string; whatsapp_number: string };
   published_at: string | null;
+  /** `rented` ditampilkan sebagai label Sedang disewa (PRD §7.2). */
+  availability: "open" | "rented";
 }
 
 export interface PropertyDetailImage {
@@ -64,7 +66,31 @@ export interface PropertyDetailAgent {
 }
 
 /** PropertyDetail (docs/API.md §4.4). */
+/** Data primary developer; hanya field publik yang terisi (PRD §7.11). */
+export interface DeveloperInfo {
+  developer_name: string | null;
+  project_name: string | null;
+  product_name: string | null;
+  unit_type: string | null;
+  unit_variant: string | null;
+  leasehold_until: string | null;
+  carport_text: string | null;
+  booking_fee_text: string | null;
+  down_payment_text: string | null;
+  promo_text: string | null;
+  promo_period: string | null;
+  installment_estimate: string | null;
+  kpr_banks: string[];
+  payment_scheme: string | null;
+  handover_estimate: string | null;
+  units_available: string | null;
+  building_spec: string | null;
+  cluster_facilities: string[];
+  agent_commission_note: string | null;
+}
+
 export interface PropertyDetail extends Omit<PropertyCard, "agent"> {
+  developer: DeveloperInfo | null;
   description: string;
   address: string | null;
   latitude: number | null;
