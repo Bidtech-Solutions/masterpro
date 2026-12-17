@@ -1,12 +1,12 @@
 # MasterPro Real Estate
 
 MasterPro menaungi jaringan agen properti di Kota Batam untuk jual (primary & secondary) dan sewa: rumah, apartemen, ruko, gedung kos, dan tanah.
-Hubungi agen langsung lewat tombol WhatsApp di setiap listing, atau admin di +62 811-7788-990 / info@masterprorealestate.co.id.
+Dikelola oleh PT Persada Properti Indonesia, Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau.
+Hubungi agen langsung lewat tombol WhatsApp di setiap listing, atau admin di +62 812-6602-2918 / cs@masterpro.co.id.
 
 ## Menemukan listing aktif
 
 Daftar listing selalu diperbarui di situs dan tidak disalin ke berkas ini.
 
-- [Katalog properti (Indonesia)](https://masterpro.co.id/id/properti): semua listing aktif dengan filter lokasi, tipe, dan harga
-- [Property catalog (English)](https://masterpro.co.id/en/properties)
+- [Katalog properti](https://masterpro.co.id/properti): semua listing aktif dengan filter lokasi, tipe, dan harga
 - [Sitemap](https://masterpro.co.id/sitemap.xml): seluruh halaman listing
