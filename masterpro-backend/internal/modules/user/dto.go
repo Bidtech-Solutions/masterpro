@@ -65,7 +65,7 @@ type AgentProfile struct {
 	JoinedAt       *string `json:"joined_at"` // YYYY-MM-DD
 }
 
-// ToResponse memetakan model ke DTO. mediaURL = MEDIA_PUBLIC_URL.
+// ToResponse memetakan model ke DTO. mediaURL = prefix URL media.
 func ToResponse(u *models.User, mediaURL string) Response {
 	r := Response{
 		ID:          u.ID.String(),

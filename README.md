@@ -1,7 +1,7 @@
 
 # MasterPro Real Estate
 
-Website katalog properti **masterpro.co.id** (publik, `/id` & `/en`) serta landing program agen dan **Dashboard MasterPro** di **agen.masterpro.co.id** (`/dashboard`, admin & agen). Dikerjakan oleh tim Bidtech.
+Website katalog properti **masterpro.co.id** (publik) serta landing program agen dan **Dashboard MasterPro** di **agen.masterpro.co.id** (`/home`, admin & agen). Dikerjakan oleh tim Bidtech.
 
 |          |                                                                                |
 | -------- | ------------------------------------------------------------------------------ |
@@ -30,18 +30,18 @@ Login admin awal memakai `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env`.
 
 | URL                            | Isi                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------- |
-| http://localhost/id            | Website (Beranda) — `/en` untuk bahasa Inggris                                     |
+| http://localhost               | Website (Beranda)                                                                  |
 | http://agen.localhost          | Landing program agen                                                                   |
-| http://agen.localhost/dashboard | Dashboard admin dan agen. `http://localhost/dashboard` dialihkan 301 ke sini |
+| http://agen.localhost/home | Dashboard admin dan agen. `http://localhost/dashboard` dialihkan 301 ke sini |
 | http://localhost/api/v1/health | Health API (juga di `http://agen.localhost/api/v1/health`)                           |
-| http://media.localhost         | Media RustFS (lewat Traefik)                                                          |
+| http://localhost/media/?      | Media RustFS lewat Traefik, juga tersedia di host dashboard                                                          |
 | http://localhost:9001          | Console RustFS (`S3_ACCESS_KEY` / `S3_SECRET_KEY`)                                |
 | http://localhost:8081          | Dashboard Traefik                                                                     |
 | `127.0.0.1:5432`             | PostgreSQL (`masterpro` + `masterpro_test`)                                       |
 
 Web, dashboard, dan backend berjalan dengan hot reload (`next dev`, `air`). Setelah mengubah `package.json`/`go.mod`: `docker compose up -d --build web dashboard backend`.
 
-> `*.localhost` otomatis mengarah ke 127.0.0.1 di Chrome, Edge, Firefox, dan curl. Bila browser Anda tidak, tambahkan `127.0.0.1 media.localhost agen.localhost` ke file hosts.
+> `*.localhost` otomatis mengarah ke 127.0.0.1 di Chrome, Edge, Firefox, dan curl. Bila browser Anda tidak, tambahkan `127.0.0.1 agen.localhost` ke file hosts.
 
 ## Perintah harian
 
@@ -61,14 +61,14 @@ CI menjalankan perintah yang sama; PR tidak bisa di-merge bila merah.
 
 ## Status pengerjaan lokal
 
-- **Website publik:** beranda, katalog, dan detail properti dalam bahasa Indonesia dan Inggris.
+- **Website publik:** beranda, katalog, dan detail properti dalam bahasa Indonesia.
 - **Dashboard:** manajemen properti dan akun agen, penempatan serta koreksi leader, dan ekspor Excel properti untuk admin.
 - **B1–B5:** konfirmasi penjualan, pembagian komisi, saldo dan riwayat komisi, jaringan leader, serta pencatatan pembayaran dengan nomor bukti.
-- **B6:** agen bisa mengunduh invoice komisi sendiri dari menu **Invoice**. Admin bisa mengunduh semua invoice. PDF memakai data pembayaran yang sudah dicatat dan identitas sementara MasterPro Real Estate. Nama dan alamat dapat diatur lewat `INVOICE_COMPANY_NAME` dan `INVOICE_COMPANY_ADDRESS`.
+- **B6:** agen bisa mengunduh invoice komisi sendiri dari menu **Invoice**. Admin bisa mengunduh semua invoice. PDF memakai data pembayaran yang sudah dicatat dan identitas PT Persada Properti Indonesia (Masterpro), Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau.
 - **B7:** admin memeriksa pratinjau pada profil agen, mengisi alasan, lalu mengonfirmasi pengeluaran permanen. Akun dikunci dan sesi dicabut. Listing, member, dan saldo yang terdampak dialihkan ke perusahaan.
 - **B8–B9:** laporan komisi perusahaan dan simulator komisi masuk tahap berikutnya.
 
-Rincian kebutuhan dan keputusan klien ada di [PRD MasterPro](./docs/PRD.md). Konfigurasi situs ada di `masterpro-web/src/config/site.ts` dan `masterpro-dashboard/src/config/site.ts`.
+Rincian kebutuhan dan keputusan klien ada di [PRD MasterPro](./docs/PRD.md). Konfigurasi situs ada di `masterpro-web/lib/config.ts` dan `masterpro-dashboard/lib/config.ts`.
 
 ---
 
@@ -97,7 +97,6 @@ Isi di **GitHub → repo → Settings → Secrets and variables → Actions**. D
 | ---------------- | ------------------------- |
 | `DOMAIN`       | `masterpro.co.id`       |
 | `DASHBOARD_DOMAIN` | `agen.masterpro.co.id` |
-| `MEDIA_DOMAIN` | `media.masterpro.co.id` |
 
 Catatan penting:
 
@@ -109,7 +108,7 @@ Catatan penting:
 
 1. VPS tujuan harus sudah menjalankan Traefik (saat ini container `Traefik-Proxy` di network `traefik-network`, entrypoint `websecure`, certresolver `letsencrypt`). Stack MasterPro **tidak membawa Traefik sendiri**; ia bergabung ke Traefik itu. Bila nama-nama tersebut berbeda, ubah di `docker-compose.prod.yml` (network, `entrypoints`, `tls.certresolver`).
 2. Sebagai root: buat user `deploy` (grup `docker`) lalu `install -d -m 750 -o deploy -g deploy /opt/masterpro`.
-3. DNS `A` untuk `masterpro.co.id`, `www`, `agen`, dan `media` → IP VPS. Ketiganya harus sudah mengarah ke VPS saat pertama deploy, karena sertifikat Let's Encrypt diminta untuk semuanya. Traefik memakai TLS challenge, jadi bila memakai Cloudflare, set awan **abu-abu (DNS only)** sampai sertifikat terbit, lalu boleh dinyalakan.
+3. DNS `A` untuk `masterpro.co.id`, `www`, dan `agen` → IP VPS. Ketiganya harus sudah mengarah ke VPS saat pertama deploy, karena sertifikat Let's Encrypt diminta untuk semuanya. Traefik memakai TLS challenge, jadi bila memakai Cloudflare, set awan **abu-abu (DNS only)** sampai sertifikat terbit, lalu boleh dinyalakan.
 4. Isi semua Secrets & Variables di atas, lalu merge ke `main` → workflow **MasterPro CI/CD** membangun, mendorong image, dan men-deploy.
 5. Buat admin pertama di VPS:
    ```bash

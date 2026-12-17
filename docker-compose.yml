@@ -1,8 +1,8 @@
 # MasterPro — stack development lokal (PRD §15.4).
 #   cp .env.example .env && docker compose up -d --build
-# Website http://localhost/id · Landing agen http://agen.localhost · Dashboard http://agen.localhost/dashboard
+# Website http://localhost · Landing agen http://agen.localhost · Dashboard http://agen.localhost/home
 # API http://localhost/api/v1/health (dan http://agen.localhost/api/v1/health)
-# Media http://media.localhost · Console RustFS http://localhost:9001 · Dashboard Traefik http://localhost:8081
+# Media http://localhost/media/... · Console RustFS http://localhost:9001 · Dashboard Traefik http://localhost:8081
 name: masterpro
 
 services:
@@ -20,22 +20,16 @@ services:
       - "127.0.0.1:8081:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks:
-      default:
-        # agar container web & dashboard dapat mengambil gambar media.localhost untuk Image Optimization
-        aliases: [media.localhost]
-    labels:
-      - traefik.enable=true
-      - traefik.http.middlewares.mp-media-prefix.addprefix.prefix=/${S3_BUCKET}
 
   web:
     build: { context: ./masterpro-web, target: dev }
+    networks:
+      default:
+        aliases: [mp-web]
     environment:
-      INTERNAL_API_URL: ${INTERNAL_API_URL}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
       NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
-      NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
       NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID:-}
       WATCHPACK_POLLING: "true"
     volumes:
@@ -64,7 +58,6 @@ services:
     environment:
       NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
       NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL}
-      NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
       WATCHPACK_POLLING: "true"
     volumes:
       - ./masterpro-dashboard:/app
@@ -81,6 +74,9 @@ services:
   backend:
     build: { context: ./masterpro-backend, target: dev }
     env_file: .env
+    networks:
+      default:
+        aliases: [mp-backend]
     environment:
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
@@ -143,9 +139,17 @@ services:
       rustfs-perms: { condition: service_completed_successfully }
     labels:
       - traefik.enable=true
-      - traefik.http.routers.mp-media.rule=Host(`media.localhost`)
+      - traefik.http.middlewares.mp-media-strip.stripprefix.prefixes=/media
+      - traefik.http.middlewares.mp-media-bucket.addprefix.prefix=/${S3_BUCKET}
+      - traefik.http.middlewares.mp-media-headers.headers.customrequestheaders.Cookie=
+      - traefik.http.middlewares.mp-media-headers.headers.customrequestheaders.Authorization=
+      - traefik.http.middlewares.mp-media-headers.headers.contenttypenosniff=true
+      - traefik.http.middlewares.mp-media-headers.headers.contentsecuritypolicy=sandbox
+      - traefik.http.routers.mp-media.rule=(Host(`localhost`) || Host(`127.0.0.1`) || Host(`${DASHBOARD_DOMAIN}`)) && (PathPrefix(`/media/properties/`) || PathPrefix(`/media/avatars/`)) && (Method(`GET`) || Method(`HEAD`))
+      - traefik.http.routers.mp-media.priority=50
+      - traefik.http.routers.mp-media.middlewares=mp-media-headers,mp-media-strip,mp-media-bucket
+      - traefik.http.routers.mp-media.service=mp-media
       - traefik.http.routers.mp-media.entrypoints=web
-      - traefik.http.routers.mp-media.middlewares=mp-media-prefix
       - traefik.http.services.mp-media.loadbalancer.server.port=9000
       - traefik.http.services.mp-media.loadbalancer.passhostheader=false
 

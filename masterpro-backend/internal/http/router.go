@@ -81,47 +81,47 @@ func NewRouter(d Deps) (*gin.Engine, error) {
 	reference.RegisterRoutes(public, reference.NewHandler(reference.NewService(reference.NewRepository(d.DB))))
 	commission.RegisterPublicRoutes(public)
 
-	reval := revalidate.New(d.Config.WebInternalURL, d.Config.RevalidateSecret)
+	reval := revalidate.New("http://mp-web:3000", d.Config.RevalidateSecret)
 	siteURL := "http://localhost"
 	if len(d.Config.CORSOrigins) > 0 {
 		siteURL = d.Config.CORSOrigins[0]
 	}
 
-	propertyRepo := property.NewRepository(d.DB, d.Config.MediaPublicURL)
-	propertySvc := property.NewService(propertyRepo, d.Storage, reval, d.Config.MediaPublicURL, siteURL)
+	propertyRepo := property.NewRepository(d.DB, storage.PublicPath)
+	propertySvc := property.NewService(propertyRepo, d.Storage, reval, storage.PublicPath, siteURL)
 	propertyHandler := property.NewHandler(propertySvc)
 
 	property.RegisterPublicRoutes(public, propertyHandler)
 
 	auth.RegisterRoutes(v1,
-		auth.NewHandler(auth.NewService(authRepo, d.Tokens, d.Config.RefreshTTL), d.Config.MediaPublicURL, d.Config.CookieSecure),
+		auth.NewHandler(auth.NewService(authRepo, d.Tokens, d.Config.RefreshTTL), storage.PublicPath, d.Config.CookieSecure),
 		authed,
 	)
 
 	dash := v1.Group("", authed, middleware.NoStore())
 	admin := dash.Group("", middleware.RequireRole(models.RoleAdmin))
 
-	dashboard.RegisterRoutes(dash, dashboard.NewHandler(dashboard.NewService(dashboard.NewRepository(d.DB, d.Config.MediaPublicURL))))
+	dashboard.RegisterRoutes(dash, dashboard.NewHandler(dashboard.NewService(dashboard.NewRepository(d.DB, storage.PublicPath))))
 	property.RegisterDashboardRoutes(dash, admin, propertyHandler)
 	sale.RegisterRoutes(admin, sale.NewService(sale.NewRepository(d.DB), reval))
 	commission.RegisterRoutes(dash, commission.NewService(commission.NewRepository(d.DB)))
 	payoutSvc := payout.NewService(payout.NewRepository(d.DB))
 	payout.RegisterRoutes(dash, admin, payoutSvc)
-	invoice.RegisterRoutes(dash, invoice.NewService(payoutSvc, d.Config.InvoiceCompanyName, d.Config.InvoiceCompanyAddress))
+	invoice.RegisterRoutes(dash, invoice.NewService(payoutSvc))
 
 	agentRepo := agent.NewRepository(d.DB)
-	agentSvc := agent.NewService(agentRepo, d.Storage, d.Config.MediaPublicURL, reval)
+	agentSvc := agent.NewService(agentRepo, d.Storage, storage.PublicPath, reval)
 	agentHandler := agent.NewHandler(agentSvc)
 	agent.RegisterRoutes(dash, admin, agentHandler)
 	leader.RegisterRoutes(dash, admin, leader.NewService(leader.NewRepository(d.DB), agentSvc))
 
 	accountRepo := account.NewRepository(d.DB)
-	accountSvc := account.NewService(accountRepo, d.Storage, d.Config.MediaPublicURL)
+	accountSvc := account.NewService(accountRepo, d.Storage, storage.PublicPath)
 	accountHandler := account.NewHandler(accountSvc)
 	account.RegisterRoutes(dash, accountHandler)
 
 	userRepo := user.NewRepository(d.DB)
-	userSvc := user.NewService(userRepo, d.Config.MediaPublicURL)
+	userSvc := user.NewService(userRepo, storage.PublicPath)
 	userHandler := user.NewHandler(userSvc)
 	user.RegisterRoutes(admin, userHandler)
 

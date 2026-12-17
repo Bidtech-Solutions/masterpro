@@ -1,8 +1,8 @@
 # API.md — Kontrak REST API MasterPro v1.1
 
-> **[KETETAPAN]** Dokumen ini adalah kontrak antara `masterpro-backend/` dan klien-kliennya: `masterpro-web/` dan `masterpro-dashboard/` (sebelum PR A1: `backend/` dan `frontend/`). Endpoint, nama field, tipe, dan kode error **tidak boleh** berubah tanpa PR docs-first yang memperbarui dokumen ini terlebih dahulu. Tipe TypeScript di `src/types/*` kedua aplikasi frontend dan DTO Go di `internal/modules/*/dto.go` wajib mencerminkan dokumen ini.
+> **[KETETAPAN]** Dokumen ini adalah kontrak antara `masterpro-backend/` dan klien-kliennya: `masterpro-web/` dan `masterpro-dashboard/` (sebelum PR A1: `backend/` dan `frontend/`). Endpoint, nama field, tipe, dan kode error **tidak boleh** berubah tanpa PR docs-first yang memperbarui dokumen ini terlebih dahulu. Tipe TypeScript di `types/*` kedua aplikasi frontend dan DTO Go di `internal/modules/*/dto.go` wajib mencerminkan dokumen ini.
 >
-> **v1.1 (1 Des 2026)** menambah endpoint program agen (§14–§18, §7.10) dan mengubah beberapa objek/endpoint v1 (ringkasan di §19). Sumber aturan bisnis: [`PRD.md`](./PRD.md) §7.8–7.10 dan [`PRD-AGEN.md`](./PRD-AGEN.md).
+> **v1.1 (1 Des 2026)** menambah endpoint program agen (§14–§18, §7.10) dan mengubah beberapa objek/endpoint v1 (ringkasan di §19). Sumber aturan bisnis: [`PRD.md`](./PRD.md) §7.8–7.10 dan Lampiran A.
 
 Konteks produk, aturan bisnis, dan skema database: lihat [`PRD.md`](./PRD.md) (§7 aturan bisnis, §13 database).
 
@@ -37,7 +37,7 @@ Konteks produk, aturan bisnis, dan skema database: lihat [`PRD.md`](./PRD.md) (�
 | Item | Ketetapan |
 |---|---|
 | Base URL produksi | `https://masterpro.co.id/api/v1` (dipakai `masterpro-web`) dan `https://agen.masterpro.co.id/api/v1` (dipakai `masterpro-dashboard`, same-origin; backend yang sama, PRD §10.1) |
-| Base URL lokal | `http://localhost/api/v1` dan `http://agen.localhost/api/v1` (via Traefik) · internal Docker: `http://backend:8080/api/v1` |
+| Base URL lokal | `http://localhost/api/v1` dan `http://agen.localhost/api/v1` (via Traefik) · internal Docker: `http://mp-backend:8080/api/v1` |
 | Versi | Prefix path `/api/v1`. Perubahan *breaking* → `/api/v2`. Penambahan field opsional bukan breaking. |
 | Format | `application/json; charset=utf-8`, kecuali upload (`multipart/form-data`) dan ekspor (`.xlsx`). |
 | Penamaan field | `snake_case` |
@@ -55,7 +55,7 @@ Konteks produk, aturan bisnis, dan skema database: lihat [`PRD.md`](./PRD.md) (�
 
 ### 1.1 Pemetaan Query URL Website → API
 
-Website memakai kunci query pendek (PRD §5.0); `masterpro-web/src/lib/api/endpoints.ts` memetakannya:
+Website memakai kunci query pendek (PRD §5.0); `masterpro-web/lib/api-server.ts` memetakannya:
 
 | URL website | Parameter API |
 |---|---|
@@ -93,7 +93,7 @@ Tanpa header → `403 CSRF_HEADER_MISSING`. Endpoint `/public/*` dan `POST /auth
 
 1. Request dashboard mendapat `401` dengan `error.code = "TOKEN_EXPIRED"`.
 2. Klien memanggil `POST /auth/refresh` sekali (request paralel menunggu promise yang sama).
-3. Sukses → ulangi request asli. Gagal (`401 REFRESH_INVALID`) → arahkan ke `/dashboard/login?next=<url>`.
+3. Sukses → ulangi request asli. Gagal (`401 REFRESH_INVALID`) → arahkan ke `/login?next=<url>`.
 
 ### 2.4 Otorisasi
 
@@ -231,7 +231,7 @@ Melebihi batas → `429 RATE_LIMITED` + header `Retry-After` (detik).
 ```json
 {
   "id": "0192f0c4-8b7e-7c3a-9a51-2f6d1e0b9a10",
-  "url": "https://media.masterpro.co.id/properties/0192f0c4-.../0192f0c5-....webp",
+  "url": "/media/properties/0192f0c4-.../0192f0c5-....webp",
   "width": 2400,
   "height": 1600,
   "sort_order": 0,
@@ -239,7 +239,7 @@ Melebihi batas → `429 RATE_LIMITED` + header `Retry-After` (detik).
 }
 ```
 
-`url` = `MEDIA_PUBLIC_URL` + `/` + `object_key`. `width`/`height` dipakai `next/image`.
+`url` = `/media/` + `object_key` dan diakses dari origin website atau dashboard. `width`/`height` dipakai `next/image`.
 
 ### 4.3 PropertyCard (publik, daftar)
 
@@ -265,7 +265,7 @@ Melebihi batas → `429 RATE_LIMITED` + header `Retry-After` (detik).
   "bedrooms": 3,
   "bathrooms": 2,
   "total_rooms": null,
-  "cover_image": { "url": "https://media.masterpro.co.id/properties/.../....webp", "width": 2400, "height": 1600 },
+  "cover_image": { "url": "/media/properties/.../....webp", "width": 2400, "height": 1600 },
   "image_count": 12,
   "agent": { "agent_code": "AG-0007", "name": "Budi Santoso", "whatsapp_number": "6281234567890" },
   "published_at": "2026-10-20T02:00:00Z"
@@ -301,7 +301,7 @@ Semua field `PropertyCard`, ditambah:
   "agent": {                       // memperluas agent dari PropertyCard
     "agent_code": "AG-0007",
     "name": "Budi Santoso",
-    "photo_url": "https://media.masterpro.co.id/avatars/.../....webp",
+    "photo_url": "/media/avatars/.../....webp",
     "whatsapp_number": "6281234567890"
   },
   "updated_at": "2026-10-25T08:30:00Z"
@@ -360,7 +360,7 @@ Semua field `PropertyDetail`, ditambah/diubah:
   "phone": "081234567890",
   "role": "agent",
   "status": "active",
-  "avatar_url": "https://media.masterpro.co.id/avatars/.../....webp",
+  "avatar_url": "/media/avatars/.../....webp",
   "last_login_at": "2026-10-27T01:12:00Z",
   "created_at": "2026-09-01T03:00:00Z",
   "updated_at": "2026-10-27T01:12:00Z",
@@ -1268,7 +1268,7 @@ Admin: semua (filter `agent_id`, `kind`, `from`, `to` pada `paid_at`); agen: han
 
 ### 17.4 `GET /payouts/{id}/invoice.pdf` 🔐
 
-`200` dengan `Content-Type: application/pdf` dan `Content-Disposition: attachment; filename=20261120-003-0127-CLOSING-MASTERPRO.pdf` (karakter `/` pada nomor diganti `-`). PDF dibuat dari data payout saat diminta dan masuk cakupan `Cache-Control: no-store`. Dokumen memuat nomor invoice, tanggal pembayaran, identitas perusahaan (konfigurasi `INVOICE_COMPANY_*`, sementara), data agen, rincian entri atau nominal sharing profit, metode, dan catatan bila ada. Tanggal terbit mengikuti waktu pencatatan WIB. Pajak penghasilan ditunda. Admin dapat mengunduh semua invoice. Payout yang tidak ditemukan menghasilkan `404`. Agen yang meminta invoice milik agen lain juga menerima `404`.
+`200` dengan `Content-Type: application/pdf` dan `Content-Disposition: attachment; filename=20261120-003-0127-CLOSING-MASTERPRO.pdf` (karakter `/` pada nomor diganti `-`). PDF dibuat dari data payout saat diminta dan masuk cakupan `Cache-Control: no-store`. Dokumen memuat nomor invoice, tanggal pembayaran, identitas perusahaan (PT Persada Properti Indonesia (Masterpro), Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau), data agen, rincian entri atau nominal sharing profit, metode, dan catatan bila ada. Tanggal terbit mengikuti waktu pencatatan WIB. Pajak penghasilan ditunda. Admin dapat mengunduh semua invoice. Payout yang tidak ditemukan menghasilkan `404`. Agen yang meminta invoice milik agen lain juga menerima `404`.
 
 ---
 
@@ -1339,5 +1339,5 @@ Karena klien web dan dashboard berada dalam satu monorepo dan dirilis bersama (s
 
 1. Tambahkan ke dokumen ini (ringkasan §5 + detail) di PR yang sama.
 2. Tambahkan DTO di `dto.go`, route di `routes.go` modul terkait, registrasi di `internal/http/router.go`.
-3. Tambahkan tipe di `src/types/*` dan fungsi pemanggil di `src/lib/api/endpoints.ts` pada aplikasi frontend yang memakainya (`masterpro-web` dan/atau `masterpro-dashboard`; sebelum A1: `frontend/`).
+3. Tambahkan tipe di `types/*` dan fungsi pemanggil di `lib/api-server.ts` (web) atau `lib/api.ts` (dashboard) pada aplikasi frontend yang memakainya (`masterpro-web` dan/atau `masterpro-dashboard`; sebelum A1: `frontend/`).
 4. Test service (unit) + test handler untuk kode status utama.

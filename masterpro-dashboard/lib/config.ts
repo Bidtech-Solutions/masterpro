@@ -1,0 +1,195 @@
+// ───── site ─────
+
+/**
+ * Identitas & kontak perusahaan (PRD WEB-G-03).
+ * [KONFIRMASI KLIEN] Semua nilai kontak di bawah masih contoh dari desain Stitch — ganti dengan data resmi.
+ */
+export const site = {
+  name: "MasterPro Real Estate",
+  /** Alamat aplikasi ini (landing agen + dashboard, subdomain agen; PRD §10.1). */
+  url: (process.env.NEXT_PUBLIC_DASHBOARD_URL ?? "http://agen.localhost").replace(/\/$/, ""),
+  /** Alamat website publik (katalog). */
+  webUrl: (process.env.NEXT_PUBLIC_WEB_URL ?? "http://localhost").replace(/\/$/, ""),
+  /** Bahasa bawaan website publik; dipakai membentuk tautan katalog (localePrefix "always"). */
+  webLocale: "id",
+  logo: "/images/masterpro/Maspro-03.png",
+  logoWhite: "/images/masterpro/Maspro-08.png",
+  logoHorizontal: "/images/masterpro/Maspro-02.png",
+  logoVertical: "/images/masterpro/Maspro-03.png",
+  logoVerticalWhite: "/images/masterpro/Maspro-07.png",
+  ogImage: "/brand/og-default.jpg",
+  contact: {
+    address:
+      "Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau",
+    mapsUrl:
+      "https://maps.google.com/?q=Kompleks+Ruko+KBC+Tunas+Batam+Centre+A5+No.+3%2C+Kel.+Belian%2C+Kec.+Batam+Kota%2C+Kota+Batam%2C+Kepulauan+Riau",
+    phone: "+62 812-6602-2918",
+    phoneHref: "tel:+6281266022918",
+    /** Nomor WhatsApp admin, format 62… tanpa "+" (PRD §7.6). */
+    whatsappAdmin: "628117788990",
+    whatsappDisplay: "+62 811-7788-990",
+    email: "info@masterprorealestate.co.id",
+  },
+  social: [
+    { name: "Instagram", href: "https://instagram.com/" },
+    { name: "Facebook", href: "https://facebook.com/" },
+    { name: "LinkedIn", href: "https://linkedin.com/" },
+    { name: "YouTube", href: "https://youtube.com/" },
+  ],
+} as const;
+
+// ───── navigation ─────
+
+/** Menu sidebar dashboard (DESIGN.md §6.8). */
+export const dashboardNav = [
+  { href: "/home", label: "overview", roles: ["admin", "agent"] },
+  { href: "/properties", label: "properties", roles: ["admin", "agent"] },
+  { href: "/commissions", label: "commissions", roles: ["admin", "agent"] },
+  { href: "/network", label: "network", roles: ["admin", "agent"] },
+  { href: "/payouts", label: "payouts", roles: ["admin"] },
+  { href: "/invoices", label: "invoices", roles: ["admin", "agent"] },
+  { href: "/reports", label: "reports", roles: ["admin"] },
+  { href: "/agents", label: "agents", roles: ["admin"] },
+  { href: "/users", label: "users", roles: ["admin"] },
+  { href: "/account", label: "account", roles: ["admin", "agent"] },
+] as const;
+
+/** Tautan "Tipe Properti" di footer landing → katalog di website publik (sama dengan footer website). */
+export const footerPropertyLinks = [
+  { label: "footerHouseForSale", query: { listing: "sale", type: "rumah" } },
+  { label: "footerApartmentForRent", query: { listing: "rent", type: "apartemen" } },
+  { label: "footerShophouse", query: { type: "ruko" } },
+  { label: "footerBoardingHouse", query: { type: "kos" } },
+  { label: "footerLand", query: { type: "tanah" } },
+  { label: "footerNewDevelopment", query: { market: "primary" } },
+] as const;
+
+// ───── locations ─────
+
+/**
+ * Cakupan wilayah MasterPro: khusus Kota Batam, Kepulauan Riau (PRD §4.1).
+ * ID & slug mengikuti data referensi DB (migrasi 000002_seed_reference). Website hanya menampilkan
+ * listing kota ini dan formulir dashboard mengunci provinsi/kota ke sini.
+ */
+
+export interface DistrictOption {
+  value: string;
+  label: string;
+}
+
+export const serviceProvince = {
+  id: 21,
+  name: "Kepulauan Riau",
+  slug: "kepulauan-riau",
+} as const;
+
+export const serviceCity = {
+  id: 2171,
+  name: "Kota Batam",
+  /** Label pendek untuk UI publik. */
+  shortName: "Batam",
+  slug: "kota-batam",
+  /** Titik pusat kota — fallback peta bila listing belum punya koordinat. */
+  center: { lat: 1.1201, lng: 104.053 },
+  defaultPostalCode: "29461",
+  addressPlaceholder: "Contoh: Perumahan Dutamas Blok D No. 18, Batam Centre",
+  districts: [
+    { value: "Batam Kota", label: "Batam Kota (Batam Centre, Sukajadi)" },
+    { value: "Lubuk Baja", label: "Lubuk Baja (Nagoya, Windsor)" },
+    { value: "Batu Ampar", label: "Batu Ampar (Harbour Bay, Jodoh)" },
+    { value: "Bengkong", label: "Bengkong (Golden Prawn, Harapan Indah)" },
+    { value: "Sekupang", label: "Sekupang (Tibang, Tanjung Pinggir)" },
+    { value: "Nongsa", label: "Nongsa (Kabil, Resort, Bandara Hang Nadim)" },
+    { value: "Batu Aji", label: "Batu Aji (Mitra Raya 2, Tanjung Uncang)" },
+    { value: "Sagulung", label: "Sagulung (Tunas Regency, Tembesi)" },
+    { value: "Sei Beduk", label: "Sei Beduk (Muka Kuning, Panbil)" },
+    { value: "Belakang Padang", label: "Belakang Padang (Pulau Sambu)" },
+    { value: "Bulang", label: "Bulang (Pulau Buluh)" },
+    { value: "Galang", label: "Galang (Rempang, Sembulang)" },
+  ] satisfies DistrictOption[],
+} as const;
+
+/** Kecamatan default formulir listing baru. */
+export const defaultDistrict = "Batam Kota";
+
+/** Kecamatan yang ditampilkan di kolom "Area Populer" footer (PRD WEB-G-02). */
+export const popularDistricts = ["Batam Kota", "Lubuk Baja", "Batu Ampar", "Sekupang", "Nongsa"] as const;
+
+// ───── map ─────
+
+/**
+ * Konfigurasi peta satelit (PRD WEB-D-08 & PRP-03).
+ * Tile Esri World Imagery tidak memerlukan API key; atribusi wajib ditampilkan.
+ */
+export const mapConfig = {
+  satelliteTiles: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics",
+  },
+  /** Lapisan label jalan & tempat di atas citra satelit. */
+  labelTiles: {
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  },
+  maxZoom: 19,
+  /** Zoom halaman detail (titik listing). */
+  detailZoom: 17,
+  /** Zoom form dashboard sebelum titik dipilih (seluruh kota terlihat). */
+  pickerZoom: 12,
+  /** Presisi koordinat yang disimpan (~11 cm). */
+  coordinateDecimals: 6,
+} as const;
+
+// ───── commission ─────
+
+/**
+ * Data tampilan skema komisi untuk landing program agen (PRD §7.8, PRD Lampiran A §Landing page, A3).
+ *
+ * PENTING: ini hanya angka untuk ditampilkan (teks & contoh rumah Rp1 M), BUKAN rumus. Perhitungan komisi
+ * sungguhan hanya ada di backend (`internal/modules/commission`, AGENTS.md §2.6); simulator interaktif (B9)
+ * memanggil API, bukan menghitung di sini. Angka contoh mengikuti tabel "Rincian per sisi" PRD Lampiran A.
+ */
+export const commissionRates = {
+  /** Komisi kotor dari harga jual (%). */
+  gross: 3,
+  /** Bagian agen dari sisinya (%). */
+  agent: 80,
+  /** Bagian agen jika hanya sisi listing / hanya sisi closing, dari komisi kotor (%). */
+  listingOfGross: 20,
+  closingOfGross: 60,
+  /** Referral leader dari komisi kotor sisi member (%). */
+  referral: 5,
+  /** Sharing profit leader dari akumulasi omset member (%). */
+  sharing: 1,
+} as const;
+
+/** Batas akumulasi omset member agar sharing profit leader dapat ditarik (rupiah). */
+export const sharingThreshold = 100_000_000;
+
+/** Contoh rumah Rp1 M — hanya untuk tampilan (rupiah utuh). */
+export const commissionExample = {
+  closing: { side: 22_500_000, agent: 18_000_000 },
+  listing: { side: 7_500_000, agent: 6_000_000 },
+  /** Listing dan closing oleh agen yang sama. */
+  agentBoth: 24_000_000,
+  /** Leader dari agen closing pada contoh di atas. */
+  leaderReferral: 1_125_000,
+  leaderSharing: 180_000,
+} as const;
+
+/** Fasilitas dari management fee (kunci = awalan teks di messages namespace "landing"). */
+export const facilityKeys = [
+  "notary",
+  "banking",
+  "transaction",
+  "license",
+  "training",
+  "connections",
+] as const;
+
+/** Pengaturan input simulator komisi (B9). Batas harga hanya untuk formulir; backend memvalidasi ulang. */
+export const simulatorConfig = {
+  defaultPrice: 1_000_000_000,
+  maxPrice: 1_000_000_000_000,
+  /** Jeda sebelum memanggil API saat pengunjung mengetik (ms). */
+  debounceMs: 300,
+} as const;

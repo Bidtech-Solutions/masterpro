@@ -30,12 +30,15 @@ func TestRenderPDFWrapsAcrossPages(t *testing.T) {
 		item.Side, item.SoldAt, item.Amount = "listing", "2026-12-07", 75_000
 	}
 
-	data, err := renderPDF(detail, "MasterPro Real Estate", "")
+	data, err := renderPDF(detail)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
 		t.Fatal("expected a PDF")
+	}
+	if !bytes.Contains(data, []byte(companyMapsURL)) {
+		t.Fatal("expected the company address to link to Google Maps")
 	}
 	if pages := regexp.MustCompile(`/Type[[:space:]]+/Page\b`).FindAll(data, -1); len(pages) < 2 {
 		t.Fatal("expected the invoice to span more than one page")

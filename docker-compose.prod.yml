@@ -23,11 +23,9 @@ services:
     logging: *logging
     environment:                      # sengaja eksplisit: web tidak menerima secret DB/JWT/S3
       NODE_ENV: production
-      INTERNAL_API_URL: ${INTERNAL_API_URL}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
       NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
-      NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
     volumes:
       - web_cache:/app/.next/cache
     networks: [ traefik, internal ]
@@ -84,7 +82,6 @@ services:
       NODE_ENV: production
       NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL}
       NEXT_PUBLIC_WEB_URL: ${NEXT_PUBLIC_WEB_URL}
-      NEXT_PUBLIC_MEDIA_URL: ${NEXT_PUBLIC_MEDIA_URL}
     volumes:
       - dashboard_cache:/app/.next/cache
     networks: [ traefik, internal ]
@@ -102,7 +99,7 @@ services:
       - traefik.http.routers.mp-dash.priority=10
       - traefik.http.routers.mp-dash.service=mp-dash
       - traefik.http.routers.mp-dash.middlewares=mp-secure-headers,mp-compress
-      # blokir /internal/* (health check) dari publik
+      # blokir /internal/* dari publik (jaga-jaga; dashboard tidak punya route internal)
       - traefik.http.routers.mp-dash-internal.rule=Host(`${DASHBOARD_DOMAIN}`) && PathPrefix(`/internal`)
       - traefik.http.routers.mp-dash-internal.entrypoints=websecure
       - traefik.http.routers.mp-dash-internal.tls.certresolver=letsencrypt
@@ -199,14 +196,20 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.middlewares.mp-media-prefix.addprefix.prefix=/${S3_BUCKET}
       - traefik.http.services.mp-media.loadbalancer.server.port=9000
       - traefik.http.services.mp-media.loadbalancer.passhostheader=false
-      - traefik.http.routers.mp-media.rule=Host(`${MEDIA_DOMAIN}`) && (Method(`GET`) || Method(`HEAD`))
+      - traefik.http.middlewares.mp-media-strip.stripprefix.prefixes=/media
+      - traefik.http.middlewares.mp-media-bucket.addprefix.prefix=/${S3_BUCKET}
+      - traefik.http.middlewares.mp-media-headers.headers.customrequestheaders.Cookie=
+      - traefik.http.middlewares.mp-media-headers.headers.customrequestheaders.Authorization=
+      - traefik.http.middlewares.mp-media-headers.headers.contenttypenosniff=true
+      - traefik.http.middlewares.mp-media-headers.headers.contentsecuritypolicy=sandbox
+      - traefik.http.routers.mp-media.rule=(Host(`${DOMAIN}`) || Host(`www.${DOMAIN}`) || Host(`${DASHBOARD_DOMAIN}`)) && (PathPrefix(`/media/properties/`) || PathPrefix(`/media/avatars/`)) && (Method(`GET`) || Method(`HEAD`))
+      - traefik.http.routers.mp-media.priority=50
+      - traefik.http.routers.mp-media.middlewares=mp-www-redirect,mp-media-headers,mp-media-strip,mp-media-bucket
       - traefik.http.routers.mp-media.entrypoints=websecure
       - traefik.http.routers.mp-media.tls.certresolver=letsencrypt
       - traefik.http.routers.mp-media.service=mp-media
-      - traefik.http.routers.mp-media.middlewares=mp-media-prefix,mp-compress
 
 networks:
   traefik:

@@ -29,12 +29,7 @@ type Config struct {
 
 	S3 S3
 
-	MediaPublicURL   string
-	WebInternalURL   string
 	RevalidateSecret string
-
-	InvoiceCompanyName    string
-	InvoiceCompanyAddress string
 }
 
 // DB konfigurasi PostgreSQL.
@@ -67,8 +62,13 @@ func (c Config) IsProduction() bool { return c.Env == "production" }
 // Load membaca env. Mengumpulkan semua error agar mudah diperbaiki sekaligus.
 func Load() (Config, error) {
 	r := &reader{}
+	env := r.str("APP_ENV", "development")
+	defaultCORSOrigins := ""
+	if env == "development" {
+		defaultCORSOrigins = "http://localhost,http://agen.localhost"
+	}
 	c := Config{
-		Env:      r.str("APP_ENV", "development"),
+		Env:      env,
 		Port:     r.int("APP_PORT", 8080),
 		LogLevel: r.str("LOG_LEVEL", "info"),
 		DB: DB{
@@ -79,18 +79,14 @@ func Load() (Config, error) {
 			Password: r.required("DB_PASSWORD"),
 			SSLMode:  r.str("DB_SSLMODE", "disable"),
 		},
-		RunMigrations:         r.bool("RUN_MIGRATIONS", true),
-		JWTSecret:             r.required("JWT_SECRET"),
-		AccessTTL:             r.duration("JWT_ACCESS_TTL", 15*time.Minute),
-		RefreshTTL:            r.duration("JWT_REFRESH_TTL", 168*time.Hour),
-		CookieSecure:          r.bool("COOKIE_SECURE", false),
-		CORSOrigins:           r.list("CORS_ALLOWED_ORIGINS"),
-		TrustedPlatfm:         r.str("TRUSTED_PLATFORM", ""),
-		MediaPublicURL:        strings.TrimRight(r.required("MEDIA_PUBLIC_URL"), "/"),
-		WebInternalURL:        strings.TrimRight(r.str("WEB_INTERNAL_URL", "http://web:3000"), "/"),
-		RevalidateSecret:      r.required("REVALIDATE_SECRET"),
-		InvoiceCompanyName:    r.str("INVOICE_COMPANY_NAME", ""),
-		InvoiceCompanyAddress: r.str("INVOICE_COMPANY_ADDRESS", ""),
+		RunMigrations:    r.bool("RUN_MIGRATIONS", true),
+		JWTSecret:        r.required("JWT_SECRET"),
+		AccessTTL:        r.duration("JWT_ACCESS_TTL", 15*time.Minute),
+		RefreshTTL:       r.duration("JWT_REFRESH_TTL", 168*time.Hour),
+		CookieSecure:     r.bool("COOKIE_SECURE", false),
+		CORSOrigins:      r.list("CORS_ALLOWED_ORIGINS", defaultCORSOrigins),
+		TrustedPlatfm:    r.str("TRUSTED_PLATFORM", ""),
+		RevalidateSecret: r.required("REVALIDATE_SECRET"),
 		S3: S3{
 			Endpoint:  r.str("S3_ENDPOINT", "rustfs:9000"),
 			AccessKey: r.required("S3_ACCESS_KEY"),
@@ -175,9 +171,9 @@ func (r *reader) duration(key string, def time.Duration) time.Duration {
 	return d
 }
 
-func (r *reader) list(key string) []string {
+func (r *reader) list(key, def string) []string {
 	var out []string
-	for _, p := range strings.Split(r.str(key, ""), ",") {
+	for _, p := range strings.Split(r.str(key, def), ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}

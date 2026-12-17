@@ -16,16 +16,11 @@ type payoutReader interface {
 }
 
 type Service struct {
-	payouts        payoutReader
-	companyName    string
-	companyAddress string
+	payouts payoutReader
 }
 
-func NewService(payouts payoutReader, companyName, companyAddress string) *Service {
-	if companyName == "" {
-		companyName = "MasterPro Real Estate"
-	}
-	return &Service{payouts: payouts, companyName: companyName, companyAddress: companyAddress}
+func NewService(payouts payoutReader) *Service {
+	return &Service{payouts: payouts}
 }
 
 func (s *Service) PDF(ctx context.Context, principal middleware.Principal, id uuid.UUID) (data []byte, filename string, err error) {
@@ -33,7 +28,7 @@ func (s *Service) PDF(ctx context.Context, principal middleware.Principal, id uu
 	if err != nil {
 		return nil, "", err
 	}
-	data, err = renderPDF(detail, s.companyName, s.companyAddress)
+	data, err = renderPDF(detail)
 	if err != nil {
 		return nil, "", apperror.Internal(err)
 	}

@@ -58,7 +58,7 @@ type gormRepository struct {
 	mediaURL string
 }
 
-// NewRepository membuat repository GORM. mediaURL = MEDIA_PUBLIC_URL untuk URL gambar.
+// NewRepository membuat repository GORM. mediaURL = prefix URL media untuk URL gambar.
 func NewRepository(db *gorm.DB, mediaURL string) Repository {
 	return &gormRepository{db: db, mediaURL: mediaURL}
 }

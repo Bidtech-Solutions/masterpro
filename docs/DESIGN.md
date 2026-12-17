@@ -1,6 +1,6 @@
 # DESIGN.md — Design System & Prompt Desain MasterPro
 
-> Sumber kebenaran visual untuk website katalog dan dashboard MasterPro. Token di sini diterjemahkan 1:1 ke `src/styles/globals.css` di `masterpro-web/` dan `masterpro-dashboard/` (token kedua file sama; `masterpro-dashboard` menambah animasi khusus landing). Bagian 10 berisi prompt siap pakai untuk AI design generator (Google Stitch, dsb.).
+> Sumber kebenaran visual untuk website katalog dan dashboard MasterPro. Token di sini diterjemahkan 1:1 ke `styles/globals.css` di `masterpro-web/` dan `masterpro-dashboard/` (token kedua file sama; `masterpro-dashboard` menambah animasi khusus landing). Bagian 10 berisi prompt siap pakai untuk AI design generator (Google Stitch, dsb.).
 >
 > Konteks produk: [`PRD.md`](./PRD.md). Kontrak data: [`API.md`](./API.md).
 >
@@ -13,16 +13,16 @@
 | Area | Keputusan | Implementasi |
 |---|---|---|
 | Font aksen | **Playfair Display** italic (500/600) untuk 1–3 kata penekanan di heading: "Master-nya Properti", "Terbaru", "Kami". Maksimal satu aksen per heading; tidak untuk body/tombol. | `--font-accent`, komponen `SectionHeading` prop `accent` |
-| Header | Tinggi 80 px, putih, shadow tipis. Menu: Beranda · Properti (Daftar Agen disembunyikan, PRD §5.5; aktif: teks `blue-600` bold + garis bawah 2 px). Kanan: pill ID/EN + tombol primary **Masuk** (ikon login) ke dashboard. | `components/layout/site-header.tsx` |
+| Header | Tinggi 80 px, putih, shadow tipis. Menu: Beranda · Properti (Daftar Agen disembunyikan, PRD §5.5; aktif: teks `blue-600` bold + garis bawah 2 px). Kanan: tombol primary **Masuk** (ikon login) ke dashboard. | `components/layout/site-header.tsx` |
 | Hero | Foto full-bleed + overlay gradien `navy-950/90 → navy-900/75 → blue-700/40` (kiri→kanan) dan `navy-950/95` dari bawah. Judul putih, aksen `sky-300`. Tidak memakai pita dekoratif. Tinggi minimum `62svh − 5rem` (header 80 px dikurangi), isi dipusatkan vertikal; tidak lagi setinggi layar penuh agar section di bawahnya sudah terlihat di layar pertama. | `components/home/hero-search.tsx`, foto `public/images/hero.jpg` |
 | Kotak pencarian | Kartu putih radius 24 px. Empat field ber-label overline uppercase `slate-500`: **Nama Properti** (isian teks, ikon rumah), **Lokasi** (ikon pin), **Tipe Properti** (ikon gedung), **Rentang Harga** (ikon uang); field latar `slate-50`, border `slate-200`, fokus border `blue-600`. Tombol primary **hanya ikon cari** (persegi 42×42 px, radius `xl`, setinggi field; label *Cari Properti* tetap sebagai `aria-label` dan tooltip). Tanpa tab Beli/Sewa & chip kategori. | sda |
 | Heading section | Plus Jakarta Sans 800 `navy-900` + kata aksen Playfair italic `blue-600`. Kanan: tombol pill "Lihat Semua →" (`blue-50`, teks `blue-700`, hover `blue-600` putih) + tombol panah bulat 40 px. | `components/common/section-heading.tsx` |
 | Kartu ringkas (Beranda) | Radius 16 px, border `slate-200/80`, shadow `card` → `card-hover`; foto 4:3 zoom 1.05 saat hover; **harga `blue-600`** Plus Jakarta 800 dalam format lengkap (`Rp 1.450.000.000`, sewa + "/tahun"); judul 18 px bold `navy-900` (hover `blue-600`); lokasi `slate-500` + ikon pin; garis `slate-100`; dua tombol sama lebar: **Detail →** (secondary) dan **Hubungi Agen** (WhatsApp). 3 kartu terlihat di desktop. | `components/property/property-card.tsx` (`variant="compact"`) |
 | Kartu katalog | Varian `full` = kartu ringkas + badge (Dijual/Disewa, Primary/Secondary) di kiri atas foto, jumlah foto di kanan atas, dan baris ikon spesifikasi (§6.3) di atas tombol. | `variant="full"` |
-| Mitra | Judul "Mitra *Kami*" di tengah, marquee logo grayscale → berwarna saat hover, fade tepi, 28 dtk per putaran. | `components/home/partner-marquee.tsx` |
-| CTA Populer | Banner gradien brand radius 24 px, lingkaran dekoratif putih transparan, foto arsitektur samar (mask gradien) di sisi kanan, tombol putih teks `navy-950`. | `components/home/popular-cta.tsx` |
+| Mitra | Judul "Mitra *Kami*" di tengah, marquee logo grayscale → berwarna saat hover, fade tepi, 28 dtk per putaran. | `app/page.tsx` |
+| CTA Populer | Banner gradien brand radius 24 px, lingkaran dekoratif putih transparan, foto arsitektur samar (mask gradien) di sisi kanan, tombol putih teks `navy-950`. | `app/page.tsx` |
 | Footer | `navy-950`; 4 kolom (Brand · Tipe Properti · Kota Populer · Perusahaan), ikon kontak `sky-400`, judul kolom 20 px putih bold. | `components/layout/site-footer.tsx` |
-| Ikon | Desain Stitch memakai Material Symbols; implementasi **tetap lucide-react** (padanan: `location_on`→`MapPin`, `apartment`→`Building2`, `payments`→`Banknote`, `search`→`Search`, `home`→`House`, `login`→`LogIn`, `chat`→`MessageCircle`, `arrow_forward`→`ArrowRight`). | — |
+| Ikon | Desain Stitch memakai Material Symbols; implementasi memakai **react-icons** (`react-icons/lu` untuk outline, `react-icons/fa6` untuk solid dan merek) (padanan: `location_on`→`MapPin`, `apartment`→`Building2`, `payments`→`Banknote`, `search`→`Search`, `home`→`House`, `login`→`LogIn`, `chat`→`MessageCircle`, `arrow_forward`→`ArrowRight`). | — |
 | Tombol WhatsApp | Stitch memakai teks putih di `#25D366` (kontras 2:1, gagal WCAG AA). **Ditetapkan** teks `#063B1D` (kontras 6,4:1). | token `whatsapp-foreground` |
 | Latar halaman | Stitch `surface #FAF8FF`; ditetapkan `#FFFFFF` untuk section utama dan `blue-50` untuk section selang-seling (perbedaan tidak terlihat, menjaga token tetap sederhana). | — |
 
@@ -180,7 +180,7 @@ Dashboard: sidebar 264 px (collapsible jadi 72 px), topbar 64 px, konten padding
 
 ## 5. Ikon, Foto, Ilustrasi, Gerak
 
-- **Ikon**: `lucide-react`, stroke 1.75, ukuran 16/20/24. Ikon spesifikasi: `BedDouble` (KT), `Bath` (KM), `LandPlot`/`Maximize` (LT), `Ruler`/`Home` (LB), `MapPin` (lokasi), `Car` (carport), `Zap` (listrik), `FileCheck` (sertifikat), `Building2` (apartemen/ruko), `DoorOpen` (kamar kos).
+- **Ikon**: `react-icons/lu` dan `react-icons/fa6`, ukuran mengikuti className, stroke ikon outline 1.75, ukuran 16/20/24. Ikon spesifikasi: `BedDouble` (KT), `Bath` (KM), `LandPlot`/`Maximize` (LT), `Ruler`/`Home` (LB), `MapPin` (lokasi), `Car` (carport), `Zap` (listrik), `FileCheck` (sertifikat), `Building2` (apartemen/ruko), `DoorOpen` (kamar kos).
 - **Foto properti**: rasio kartu 4:3, hero detail 16:10; `object-fit: cover`; placeholder `slate-100` + ikon rumah saat memuat; overlay gradien gelap tipis di bawah hanya bila ada teks di atas foto.
 - **Hero**: foto arsitektur/hunian Indonesia yang terang (siang hari), dengan lengkung pita gradien brand di sisi kanan/bawah sebagai elemen khas.
 - **Ilustrasi** (halaman Daftar Agen, empty state): gaya flat-isometrik sederhana dengan palet brand, garis lembut — bukan 3D berlebihan.
@@ -267,7 +267,7 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 | **Properti** | Header → judul + bar pencarian sticky → baris: jumlah hasil, chip filter aktif, dropdown urutan → [sidebar filter 280 px | grid kartu 3 kolom] → paginasi → Footer |
 | **Detail** | Header → breadcrumb → galeri → [kolom kiri: judul+badge+lokasi+kode, chip spesifikasi, deskripsi, tabel spesifikasi, fasilitas, video, peta lokasi satelit (Leaflet + Esri World Imagery, pin di koordinat listing, tombol Buka di Google Maps), kalkulator KPR (hanya listing jual) | kolom kanan sticky: kartu harga + agen + tombol WhatsApp + tombol Bagikan] → Properti serupa → CTA → Footer; mobile: bar bawah sticky harga + WhatsApp |
 | **Daftar Agen** | Header → Hero (judul, subjudul, tombol WhatsApp, ilustrasi agen) → Keuntungan (grid ikon) → Struktur Komisi → Alur Pendaftaran (flowchart) → FAQ → Kontak (kartu WhatsApp/telepon, email, alamat + peta statis, sosmed) → Footer |
-| **Header** | lihat §0 (80 px, menu Beranda/Properti, pill ID/EN, tombol Masuk) |
+| **Header** | lihat §0 (80 px, menu Beranda/Properti, tombol Masuk) |
 | **Footer** | latar `navy-950`, teks `slate-300`; 4 kolom (brand+alamat+sosmed · Properti · Kota populer · Perusahaan/Bantuan); baris bawah hak cipta + "Masuk Agen" |
 
 ### 7.2 Dashboard
@@ -294,7 +294,7 @@ Teks hero dan kartu daftar muncul berurutan. Isi bagian di bawah hero bergerak n
 
 ## 8. Konten & Nada
 
-- Bahasa Indonesia baku yang hangat, sapaan **"Anda"**. Kalimat pendek dan jelas. Bahasa Inggris untuk `/en` dengan gaya serupa.
+- Bahasa Indonesia baku yang hangat, sapaan **"Anda"**. Kalimat pendek dan jelas.
 - Contoh headline hero: **"Temukan Properti Impian Anda Bersama MasterPro"** — subjudul: *"Ribuan pilihan rumah, apartemen, ruko, kos, dan tanah — dijual maupun disewa — didampingi agen profesional."*
 - Tombol berupa kata kerja: *Cari Properti*, *Hubungi Agen*, *Lihat Semua*, *Tayangkan*, *Simpan Draf*.
 - Angka: `Rp 1,25 M`, `Rp 850 jt`, `Rp 7,5 jt/bulan`, `120 m²`.
@@ -467,7 +467,7 @@ Design the "Akun Saya" (My Account) page for an Agent user in the MasterPro dash
 
 ## 11. Token CSS (Tailwind v4)
 
-Isi awal `src/styles/globals.css` (kedua aplikasi frontend):
+Isi awal `styles/globals.css` (kedua aplikasi frontend):
 
 ```css
 @import "tailwindcss";

@@ -1,0 +1,17 @@
+# MasterPro Real Estate — Program Agen
+
+> Landing program agen MasterPro Real Estate: bergabung sebagai agen properti freelance di bawah lisensi MasterPro di Kota Batam, Kepulauan Riau. Halaman aplikasi dashboard di situs ini hanya untuk agen dan admin terdaftar, serta tidak untuk diindeks.
+
+## Halaman utama
+
+- [Program Agen](https://agen.masterpro.co.id): cara kerja program, skema komisi, jaringan leader, fasilitas, dan cara mendaftar
+- [Website katalog properti](https://masterpro.co.id/id): daftar properti dijual & disewa
+
+## Detail lengkap
+
+- [llms-full.txt](https://agen.masterpro.co.id/llms-full.txt): rincian program agen, komisi, dan cara mendaftar
+
+## Kontak
+
+- Email: info@masterprorealestate.co.id
+- WhatsApp admin: +62 811-7788-990

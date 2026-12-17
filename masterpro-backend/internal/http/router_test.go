@@ -42,9 +42,9 @@ func TestAPIIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, _ := storage.New(storage.Config{Endpoint: "127.0.0.1:1", AccessKey: "x", SecretKey: "x", Bucket: "b", PublicURL: "http://media.localhost"})
+	store, _ := storage.New(storage.Config{Endpoint: "127.0.0.1:1", AccessKey: "x", SecretKey: "x", Bucket: "b", PublicURL: storage.PublicPath})
 	tokens, _ := security.NewTokenIssuer(strings.Repeat("s", 32), 15*time.Minute)
-	cfg := config.Config{Env: "development", RefreshTTL: 168 * time.Hour, MediaPublicURL: "http://media.localhost"}
+	cfg := config.Config{Env: "development", RefreshTTL: 168 * time.Hour}
 	r, err := NewRouter(Deps{Config: cfg, DB: db, Storage: store, Tokens: tokens, Version: "test"})
 	if err != nil {
 		t.Fatal(err)

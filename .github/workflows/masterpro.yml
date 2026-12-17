@@ -49,7 +49,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test          # termasuk test kesamaan kunci messages/id.json & en.json
+      - run: pnpm test
 
   dashboard-quality:
     runs-on: ubuntu-latest
@@ -68,7 +68,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test          # termasuk test kesamaan kunci messages/id.json & en.json
+      - run: pnpm test
 
   backend-quality:
     runs-on: ubuntu-latest
@@ -125,7 +125,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_SITE_URL=https://${{ vars.DOMAIN }}
             NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
-            NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
             NEXT_PUBLIC_GA_ID=${{ steps.ga.outputs.id }}
           tags: |
             ${{ needs.meta.outputs.registry }}/masterpro-web:${{ needs.meta.outputs.tag }}
@@ -154,7 +153,6 @@ jobs:
           build-args: |
             NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
             NEXT_PUBLIC_WEB_URL=https://${{ vars.DOMAIN }}
-            NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
           tags: |
             ${{ needs.meta.outputs.registry }}/masterpro-dashboard:${{ needs.meta.outputs.tag }}
             ${{ needs.meta.outputs.registry }}/masterpro-dashboard:latest
@@ -238,7 +236,6 @@ jobs:
           COMPOSE_PROJECT_NAME=masterpro
           DOMAIN=${{ vars.DOMAIN }}
           DASHBOARD_DOMAIN=${{ vars.DASHBOARD_DOMAIN }}
-          MEDIA_DOMAIN=${{ vars.MEDIA_DOMAIN }}
           IMAGE_REGISTRY=${{ needs.meta.outputs.registry }}
           IMAGE_TAG=${{ needs.meta.outputs.tag }}
           POSTGRES_DB=masterpro
@@ -263,14 +260,10 @@ jobs:
           S3_ACCESS_KEY=${S3_ACCESS_KEY}
           S3_SECRET_KEY=${S3_SECRET_KEY}
           S3_BUCKET=masterpro-media
-          MEDIA_PUBLIC_URL=https://${{ vars.MEDIA_DOMAIN }}
-          WEB_INTERNAL_URL=http://mp-web:3000
           REVALIDATE_SECRET=${REVALIDATE_SECRET}
           NEXT_PUBLIC_SITE_URL=https://${{ vars.DOMAIN }}
           NEXT_PUBLIC_DASHBOARD_URL=https://${{ vars.DASHBOARD_DOMAIN }}
           NEXT_PUBLIC_WEB_URL=https://${{ vars.DOMAIN }}
-          NEXT_PUBLIC_MEDIA_URL=https://${{ vars.MEDIA_DOMAIN }}
-          INTERNAL_API_URL=http://mp-backend:8080
           EOF
 
       - name: Kirim bundle ke /opt/masterpro
@@ -327,7 +320,7 @@ jobs:
       - name: Smoke test
         run: |
           curl -fsS --retry 5 --retry-delay 5 https://${{ vars.DOMAIN }}/api/v1/health
-          curl -fsS -o /dev/null --retry 5 --retry-delay 5 https://${{ vars.DOMAIN }}/id
+          curl -fsS -o /dev/null --retry 5 --retry-delay 5 https://${{ vars.DOMAIN }}/
           curl -fsS --retry 5 --retry-delay 5 https://${{ vars.DASHBOARD_DOMAIN }}/api/v1/health
           curl -fsS -o /dev/null --retry 5 --retry-delay 5 https://${{ vars.DASHBOARD_DOMAIN }}/
           # URL lama harus dialihkan permanen (301) ke subdomain agen (A2)

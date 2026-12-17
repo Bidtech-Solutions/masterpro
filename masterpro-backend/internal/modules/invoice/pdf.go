@@ -13,14 +13,19 @@ import (
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/payout"
 )
 
-const pageMargin = 48
+const (
+	pageMargin     = 48
+	companyName    = "PT Persada Properti Indonesia (Masterpro)"
+	companyAddress = "Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau"
+	companyMapsURL = "https://maps.google.com/?q=Kompleks+Ruko+KBC+Tunas+Batam+Centre+A5+No.+3,+Belian,+Batam+Kota,+Batam"
+)
 
 var (
 	rupiahFormat = message.NewPrinter(language.Indonesian)
 	invoiceWIB   = time.FixedZone("WIB", 7*60*60)
 )
 
-func renderPDF(detail payout.Detail, companyName, companyAddress string) ([]byte, error) {
+func renderPDF(detail payout.Detail) ([]byte, error) {
 	pdf := &gopdf.GoPdf{}
 	pdf.Start(gopdf.Config{PageSize: *gopdf.PageSizeA4})
 	if err := pdf.AddTTFFontData("regular", goregular.TTF); err != nil {
@@ -39,7 +44,9 @@ func renderPDF(detail payout.Detail, companyName, companyAddress string) ([]byte
 	pdf.SetTextColor(37, 48, 73)
 	doc.y += 14
 	doc.text(companyName, "bold", 14)
+	addressY := doc.y
 	doc.text(companyAddress, "regular", 11)
+	pdf.AddExternalLink(companyMapsURL, pageMargin, addressY, gopdf.PageSizeA4.W-2*pageMargin, doc.y-addressY)
 	doc.y += 14
 	doc.row("Penerima", recipientLabel(detail.Agent.Name, detail.Agent.AgentCode))
 	doc.row("Jenis komisi", commissionLabel(detail.Kind))

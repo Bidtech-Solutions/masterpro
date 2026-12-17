@@ -102,7 +102,10 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
-// URL publik untuk object key (MEDIA_PUBLIC_URL + "/" + key).
+// PublicPath adalah prefix URL media pada host website dan dashboard.
+const PublicPath = "/media"
+
+// URL publik untuk object key.
 func (c *Client) URL(key string) string {
 	return URL(c.publicURL, key)
 }

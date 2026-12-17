@@ -64,7 +64,7 @@ func seedDemo(ctx context.Context, cfg config.Config, db *gorm.DB) error {
 	}
 	store, err := storage.New(storage.Config{
 		Endpoint: cfg.S3.Endpoint, AccessKey: cfg.S3.AccessKey, SecretKey: cfg.S3.SecretKey,
-		Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, UseSSL: cfg.S3.UseSSL, PublicURL: cfg.MediaPublicURL,
+		Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, UseSSL: cfg.S3.UseSSL, PublicURL: storage.PublicPath,
 	})
 	if err != nil {
 		return err

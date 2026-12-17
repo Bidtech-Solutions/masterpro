@@ -9,15 +9,15 @@ export default defineConfig([
     rules: {
       "no-console": ["error", { allow: ["warn", "error"] }],
       "@typescript-eslint/no-explicit-any": "error",
-      // Akses API hanya lewat src/lib/api (AGENTS.md §2.5)
+      // Akses API hanya lewat lib/api.ts (AGENTS.md §2.5)
       "no-restricted-globals": [
         "error",
-        { name: "fetch", message: "Gunakan src/lib/api/* untuk memanggil API." },
+        { name: "fetch", message: "Gunakan lib/api.ts untuk memanggil API." },
       ],
     },
   },
   {
-    files: ["src/lib/api/**", "src/app/internal/**", "**/*.test.ts", "src/app/llms*/**"],
+    files: ["lib/api.ts", "app/internal/**", "**/*.test.ts", "app/llms*/**"],
     rules: { "no-restricted-globals": "off" },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**"]),
