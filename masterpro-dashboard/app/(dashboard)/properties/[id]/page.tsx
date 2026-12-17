@@ -1,6 +1,6 @@
 "use client";
 
-import type { PropertyTakeover } from "@/types/property";
+import type { Availability, CommissionScheme, PropertyTakeover, Visibility } from "@/types/property";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { LuArrowLeft, LuExternalLink } from "react-icons/lu";
@@ -10,14 +10,20 @@ import {
   confirmPropertySale,
   getClosingAgents,
   getDashboardProperty,
+  getCommissionDefaults,
   getPropertySale,
   isApiError,
+  listPropertyAudit,
   previewPropertySale,
+  publishProperty,
+  setPropertyAvailability,
+  setPropertyVisibility,
+  updateCommissionScheme,
+  type AuditItem,
   type SaleAgent,
   type SaleDetail,
   type SaleInput,
   type SalePreview,
-  updateOwnerContact,
 } from "@/lib/api";
 import { formatRupiah } from "@/lib/utils";
 import { type AgentOption } from "@/types/agent";
@@ -25,18 +31,35 @@ import { type DashboardPropertyDetail } from "@/types/property";
 
 import NextLink from "next/link";
 import { useParams } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+
+import { AuditTable } from "../../audit/audit-table";
+import { PropertyEditor } from "../property-editor";
+
+const primaryActionClass =
+  "inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60";
+const outlineActionClass =
+  "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60";
+
+type LifecycleAction =
+  { kind: "publish" } | { kind: "visibility"; to: Visibility } | { kind: "availability"; to: Availability };
+
+type Tab = "info" | "commission" | "audit";
 
 export default function PropertyDetailsPage() {
-  const { id } = useParams<{
-    id: string;
-  }>();
+  const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const t = useTranslations("dashboard");
   const [property, setProperty] = useState<DashboardPropertyDetail | null>(null);
   const [failedId, setFailedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("info");
+  const [pending, setPending] = useState<LifecycleAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const listing = property?.id === id ? property : null;
-  const canEdit = user?.role === "admin" || Boolean(user?.agent && listing?.agent?.id === user.agent.id);
+  const isAdmin = user?.role === "admin";
+  const canEdit = isAdmin || Boolean(user?.agent && listing?.agent?.id === user.agent.id);
+  const locked = listing ? listing.availability === "sold" || listing.availability === "inactive" : false;
   useEffect(() => {
     const controller = new AbortController();
     getDashboardProperty(id, controller.signal)
@@ -48,6 +71,65 @@ export default function PropertyDetailsPage() {
       });
     return () => controller.abort();
   }, [id]);
+
+  async function runAction(action: LifecycleAction) {
+    if (!listing) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result =
+        action.kind === "publish"
+          ? await publishProperty(listing.id)
+          : action.kind === "visibility"
+            ? await setPropertyVisibility(listing.id, action.to)
+            : await setPropertyAvailability(listing.id, action.to);
+      setProperty(result);
+      window.dispatchEvent(new CustomEvent("masterpro-summary-refresh"));
+      setPending(null);
+    } catch (err) {
+      setPending(null);
+      setNotice(
+        isApiError(err) && err.code === "PUBLISH_REQUIREMENTS_NOT_MET"
+          ? t("publishRequirementsFailed")
+          : t("lifecycleFailed"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const confirmText = (action: LifecycleAction) =>
+    action.kind === "publish"
+      ? t("confirmPublish")
+      : action.kind === "visibility"
+        ? t(action.to === "public" ? "confirmShow" : "confirmHide")
+        : action.to === "inactive"
+          ? t("confirmDeactivate")
+          : action.to === "rented"
+            ? t("confirmRented")
+            : t("confirmReopen");
+
+  const availabilityLabel = (value: Availability) =>
+    t(
+      value === "open"
+        ? "availabilityOpen"
+        : value === "sold"
+          ? "availabilitySold"
+          : value === "rented"
+            ? "availabilityRented"
+            : "availabilityInactive",
+    );
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "info", label: t("tabInfo") },
+    ...(isAdmin
+      ? [
+          { id: "commission" as const, label: t("tabCommission") },
+          { id: "audit" as const, label: t("tabAudit") },
+        ]
+      : []),
+  ];
+
   return (
     <div className="space-y-5">
       <NextLink
@@ -59,83 +141,178 @@ export default function PropertyDetailsPage() {
       </NextLink>
       {listing ? (
         <>
-          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
-            <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{listing.title}</h1>
-            <p className="text-lg font-semibold text-slate-900">{formatRupiah(listing.price)}</p>
-            <p className="text-sm text-slate-600">
-              {[listing.address, listing.location.district, listing.location.city.name]
-                .filter(Boolean)
-                .join(", ")}
-            </p>
-            <p className="text-sm whitespace-pre-line text-slate-700">{listing.description}</p>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 pt-4">
-              <div>
-                <p className="text-xs font-semibold text-slate-500">{t("listingAgentLabel")}</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
-                  {listing.agent?.name ?? t("companyListingAgent")}
+          <header className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge tone={listing.published ? "info" : "warn"}>
+                    {t(listing.published ? "badgePublished" : "badgeDraft")}
+                  </StatusBadge>
+                  {listing.published && (
+                    <StatusBadge tone={listing.visibility === "public" ? "good" : "muted"}>
+                      {t(listing.visibility === "public" ? "badgeVisible" : "badgeHidden")}
+                    </StatusBadge>
+                  )}
+                  {listing.published && (
+                    <StatusBadge tone={listing.availability === "open" ? "good" : "muted"}>
+                      {availabilityLabel(listing.availability)}
+                    </StatusBadge>
+                  )}
+                </div>
+                <h1 className="font-display text-2xl font-bold break-words text-slate-900 sm:text-3xl">
+                  {listing.title || listing.code}
+                </h1>
+                <p className="text-sm text-slate-600">
+                  {listing.code} · {formatRupiah(listing.price)}
                 </p>
                 <PropertyTakeoverLabel takeover={listing.takeover} />
               </div>
-              {listing.public_url && (
-                <NextLink
-                  href={listing.public_url}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700"
-                >
-                  {t("actionViewWeb")}
-                  <LuExternalLink className="size-4" aria-hidden />
-                </NextLink>
+              {canEdit && listing.published && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {listing.visibility === "hidden" ? (
+                    <button
+                      type="button"
+                      disabled={busy || locked}
+                      onClick={() => setPending({ kind: "visibility", to: "public" })}
+                      className={primaryActionClass}
+                    >
+                      {t("actionShow")}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || locked}
+                      onClick={() => setPending({ kind: "visibility", to: "hidden" })}
+                      className={outlineActionClass}
+                    >
+                      {t("actionHide")}
+                    </button>
+                  )}
+                  {listing.availability === "open" && listing.listing_type === "rent" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPending({ kind: "availability", to: "rented" })}
+                      className={outlineActionClass}
+                    >
+                      {t("actionMarkRented")}
+                    </button>
+                  )}
+                  {listing.availability === "open" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPending({ kind: "availability", to: "inactive" })}
+                      className={outlineActionClass}
+                    >
+                      {t("actionDeactivate")}
+                    </button>
+                  )}
+                  {(listing.availability === "inactive" || listing.availability === "rented") && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPending({ kind: "availability", to: "open" })}
+                      className={outlineActionClass}
+                    >
+                      {t("actionReopen")}
+                    </button>
+                  )}
+                  {listing.public_url && listing.visibility === "public" && (
+                    <a
+                      href={listing.public_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-sky-700"
+                    >
+                      {t("previewLinkWeb")}
+                      <LuExternalLink className="size-4" aria-hidden />
+                    </a>
+                  )}
+                </div>
               )}
             </div>
-          </section>
-          {user?.role === "admin" && (
+            {locked && (
+              <p
+                role="status"
+                className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+              >
+                {t("lockedBanner", { status: availabilityLabel(listing.availability) })}
+              </p>
+            )}
+            {notice && (
+              <p role="alert" className="text-sm text-rose-700">
+                {notice}
+              </p>
+            )}
+          </header>
+          {isAdmin && (
             <PropertySale
               key={listing.id}
               listing={listing}
               onConfirmed={(sale) => {
                 setProperty((current) =>
                   current?.id === listing.id
-                    ? { ...current, status: "sold", price: sale.price_snapshot, sale, public_url: null }
+                    ? {
+                        ...current,
+                        status: "sold",
+                        availability: "sold",
+                        visibility: "hidden",
+                        price: sale.price_snapshot,
+                        sale,
+                        public_url: null,
+                      }
                     : current,
                 );
                 window.dispatchEvent(new CustomEvent("masterpro-summary-refresh"));
               }}
             />
           )}
-          <section
-            aria-labelledby="owner-heading"
-            className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7"
-          >
-            <div>
-              <h2 id="owner-heading" className="font-display text-lg font-bold text-slate-900">
-                {t("ownerContactTitle")}
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">{t("ownerContactDashboard")}</p>
-            </div>
-            {canEdit ? (
-              <OwnerContactForm key={id} listing={listing} />
-            ) : listing.owner_name || listing.owner_phone ? (
-              <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="font-semibold text-slate-700">{t("ownerContactName")}</dt>
-                  <dd className="mt-1">{listing.owner_name ?? t("listingOwnerMissing")}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold text-slate-700">{t("ownerContactPhone")}</dt>
-                  <dd className="mt-1">
-                    {listing.owner_phone ? (
-                      <a href={`tel:${listing.owner_phone}`} className="font-semibold text-sky-700">
-                        {listing.owner_phone}
-                      </a>
-                    ) : (
-                      t("listingOwnerMissing")
-                    )}
-                  </dd>
-                </div>
-              </dl>
+          <div role="tablist" className="flex flex-wrap gap-2 border-b border-slate-200">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold ${
+                  tab === item.id
+                    ? "border-sky-700 text-sky-700"
+                    : "border-transparent text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          {tab === "info" &&
+            (canEdit ? (
+              <PropertyEditor
+                key={listing.id}
+                listing={listing}
+                locked={locked}
+                onSaved={(detail) => setProperty((current) => (current?.id === detail.id ? detail : current))}
+                onPublish={() => setPending({ kind: "publish" })}
+                isPublishing={busy && pending?.kind === "publish"}
+              />
             ) : (
-              <p className="text-sm text-slate-600">{t("ownerContactEmpty")}</p>
-            )}
-          </section>
+              <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+                {listing.description}
+              </p>
+            ))}
+          {tab === "commission" && isAdmin && (
+            <CommissionSchemeTab key={listing.id} listing={listing} locked={locked} />
+          )}
+          {tab === "audit" && isAdmin && <PropertyAuditTab key={listing.id} propertyId={listing.id} />}
+          {pending && (
+            <ConfirmDialog
+              text={confirmText(pending)}
+              busy={busy}
+              onCancel={() => setPending(null)}
+              onConfirm={() => void runAction(pending)}
+            />
+          )}
         </>
       ) : failedId === id ? (
         <p role="alert" className="text-sm text-rose-700">
@@ -150,67 +327,204 @@ export default function PropertyDetailsPage() {
   );
 }
 
-function OwnerContactForm({ listing }: { listing: DashboardPropertyDetail }) {
+function StatusBadge({ tone, children }: { tone: "good" | "info" | "warn" | "muted"; children: ReactNode }) {
+  const palette = {
+    good: "bg-emerald-100 text-emerald-800",
+    info: "bg-sky-100 text-sky-800",
+    warn: "bg-amber-100 text-amber-900",
+    muted: "bg-slate-100 text-slate-700",
+  }[tone];
+  return <span className={`rounded-full px-3 py-1 text-xs font-bold ${palette}`}>{children}</span>;
+}
+
+function ConfirmDialog({
+  text,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  text: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const t = useTranslations("dashboard");
-  const [name, setName] = useState(listing.owner_name ?? "");
-  const [phone, setPhone] = useState(listing.owner_phone ?? "");
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  async function save(event: FormEvent<HTMLFormElement>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="confirm-lifecycle-text"
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+        else onCancel();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl backdrop:bg-slate-900/55"
+    >
+      <p id="confirm-lifecycle-text" className="text-sm text-slate-800">
+        {text}
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button type="button" disabled={busy} onClick={onCancel} className={outlineActionClass}>
+          {t("confirmCancel")}
+        </button>
+        <button type="button" disabled={busy} onClick={onConfirm} className={primaryActionClass}>
+          {t("confirmYes")}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function CommissionSchemeTab({ listing, locked }: { listing: DashboardPropertyDetail; locked: boolean }) {
+  const t = useTranslations("dashboard");
+  const [defaults, setDefaults] = useState<CommissionScheme | null>(null);
+  const initial = listing.commission_scheme;
+  const percent = (bps: number) => String(bps / 100);
+  const [gross, setGross] = useState(initial ? percent(initial.gross_bps) : "");
+  const [listingSide, setListingSide] = useState(initial ? percent(initial.listing_side_bps) : "");
+  const [agent, setAgent] = useState(initial ? percent(initial.agent_bps) : "");
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "invalid" | "failed">("idle");
+  useEffect(() => {
+    const controller = new AbortController();
+    getCommissionDefaults(controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setDefaults(value);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+  // Konversi satuan saja (persen ke basis point); rumus pembagian komisi hanya ada di backend.
+  const toBps = (value: string) => Math.round(Number(value.replace(",", ".")) * 100);
+  const closingSide =
+    Number.isFinite(Number(listingSide.replace(",", "."))) && listingSide !== ""
+      ? String(100 - Number(listingSide.replace(",", ".")))
+      : "";
+  async function save(event: FormEvent) {
     event.preventDefault();
+    const scheme: CommissionScheme = {
+      gross_bps: toBps(gross),
+      listing_side_bps: toBps(listingSide),
+      agent_bps: toBps(agent),
+    };
+    const valid = [scheme.gross_bps, scheme.listing_side_bps, scheme.agent_bps].every(
+      (v) => Number.isInteger(v) && v >= 0 && v <= 10000,
+    );
+    if (!valid || scheme.gross_bps <= 0) {
+      setState("invalid");
+      return;
+    }
     setState("saving");
     try {
-      const result = await updateOwnerContact(listing.id, name, phone);
-      setName(result.owner_name ?? "");
-      setPhone(result.owner_phone ?? "");
+      await updateCommissionScheme(listing.id, scheme);
       setState("saved");
     } catch {
       setState("failed");
     }
   }
+  function reset() {
+    if (!defaults) return;
+    setGross(percent(defaults.gross_bps));
+    setListingSide(percent(defaults.listing_side_bps));
+    setAgent(percent(defaults.agent_bps));
+    setState("idle");
+  }
+  const inputClass =
+    "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-900 disabled:bg-slate-50";
   return (
-    <form onSubmit={save} className="space-y-4">
-      <fieldset disabled={state === "saving"}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-semibold text-slate-700">
-            {t("ownerContactName")}
-            <input
-              type="text"
-              maxLength={120}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-900"
-            />
-          </label>
-          <label className="block text-sm font-semibold text-slate-700">
-            {t("ownerContactPhone")}
-            <input
-              type="tel"
-              maxLength={20}
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-900"
-            />
-          </label>
-        </div>
+    <form onSubmit={save} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+      <div>
+        <h2 className="font-display text-lg font-bold text-slate-900">{t("commissionTitle")}</h2>
+        <p className="mt-1 text-sm text-slate-600">{t("commissionIntro")}</p>
+      </div>
+      <fieldset disabled={locked || state === "saving"} className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm font-semibold text-slate-700">
+          {t("commissionGross")}
+          <input
+            inputMode="decimal"
+            value={gross}
+            onChange={(e) => setGross(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">
+          {t("commissionAgent")}
+          <input
+            inputMode="decimal"
+            value={agent}
+            onChange={(e) => setAgent(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">
+          {t("commissionListingSide")}
+          <input
+            inputMode="decimal"
+            value={listingSide}
+            onChange={(e) => setListingSide(e.target.value)}
+            className={inputClass}
+          />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">
+          {t("commissionClosingSide")}
+          <input value={closingSide} readOnly disabled className={inputClass} />
+        </label>
       </fieldset>
-      <button
-        type="submit"
-        disabled={state === "saving"}
-        className="rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
-      >
-        {t(state === "saving" ? "ownerContactSaving" : "ownerContactSave")}
-      </button>
-      {state === "saved" && (
-        <p role="status" className="text-sm text-emerald-700">
-          {t("ownerContactSaved")}
+      <p className="text-xs text-slate-500">{t("commissionHint")}</p>
+      {locked && (
+        <p role="status" className="text-sm font-medium text-amber-900">
+          {t("lockedBanner", {
+            status: t(listing.availability === "sold" ? "availabilitySold" : "availabilityInactive"),
+          })}
         </p>
       )}
-      {state === "failed" && (
-        <p role="alert" className="text-sm text-rose-700">
-          {t("ownerContactFailed")}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={locked || state === "saving"} className={primaryActionClass}>
+          {t(state === "saving" ? "commissionSaving" : "commissionSave")}
+        </button>
+        <button type="button" disabled={locked || !defaults} onClick={reset} className={outlineActionClass}>
+          {t("commissionReset")}
+        </button>
+        {state === "saved" && (
+          <span role="status" className="text-sm font-semibold text-emerald-700">
+            {t("commissionSaved")}
+          </span>
+        )}
+        {state === "invalid" && (
+          <span role="alert" className="text-sm text-rose-700">
+            {t("commissionInvalid")}
+          </span>
+        )}
+        {state === "failed" && (
+          <span role="alert" className="text-sm text-rose-700">
+            {t("lifecycleFailed")}
+          </span>
+        )}
+      </div>
     </form>
+  );
+}
+
+function PropertyAuditTab({ propertyId }: { propertyId: string }) {
+  const [page, setPage] = useState(1);
+  const [state, setState] = useState<{ items: AuditItem[]; totalPages: number } | "failed" | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    listPropertyAudit(propertyId, { page, per_page: 20 }, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setState({ items: result.items, totalPages: result.totalPages });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState("failed");
+      });
+    return () => controller.abort();
+  }, [propertyId, page]);
+  return (
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+      <AuditTable state={state} page={page} setPage={setPage} showEntity={false} />
+    </section>
   );
 }
 
@@ -338,7 +652,7 @@ function PropertySale({ listing, onConfirmed }: Props) {
   }
   const company = t("companyListingAgent");
   const agentLabel = (agent: SaleAgent | null) => agent?.name ?? company;
-  if (listing.status === "sold") {
+  if (listing.availability === "sold") {
     return (
       <section
         aria-labelledby="sale-heading"
@@ -390,7 +704,7 @@ function PropertySale({ listing, onConfirmed }: Props) {
       </section>
     );
   }
-  if (listing.listing_type !== "sale" || listing.status !== "active") return null;
+  if (listing.listing_type !== "sale" || !listing.published || listing.availability !== "open") return null;
   return (
     <section
       aria-labelledby="sale-heading"

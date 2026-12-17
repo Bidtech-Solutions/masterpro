@@ -5,7 +5,6 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { FaHouse, FaMagnifyingGlass } from "react-icons/fa6";
 import {
-  LuChevronDown,
   LuCircleCheck,
   LuCircleX,
   LuDownload,
@@ -18,58 +17,58 @@ import {
   LuMessageSquare,
   LuPencil,
   LuPlus,
-  LuRocket,
   LuSlidersHorizontal,
   LuTrash2,
   LuX,
 } from "react-icons/lu";
 
-import { serviceCity } from "@/lib/config";
+import { serviceCity, site } from "@/lib/config";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, deleteDashboardProperty, downloadPropertiesExcel, listOtherProperties } from "@/lib/api";
 import { type DashboardProperty, type ListingType, type PropertyStatus } from "@/types/property";
 
 import Image from "next/image";
 import NextLink from "next/link";
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 
-type PropertyMenu = {
-  anchor: HTMLButtonElement;
-  propertyId: string;
-  trigger: "badge" | "edit";
-};
+/** Status tampilan dari tiga sumbu siklus listing (PRD §7.2); `hidden` = Publish, terbuka, tetapi disembunyikan. */
+type DisplayStatus = PropertyStatus | "hidden";
 
-function getStatusOptions(
-  property: DashboardProperty | false | null | undefined,
-  admin: boolean,
-): PropertyStatus[] {
-  if (!property || property.sale) return [];
-  switch (property.status) {
+function displayStatus(
+  property: Pick<DashboardProperty, "published" | "visibility" | "availability">,
+): DisplayStatus {
+  if (!property.published) return "draft";
+  if (property.availability === "sold") return "sold";
+  if (property.availability === "rented") return "rented";
+  if (property.availability === "inactive") return "inactive";
+  return property.visibility === "public" ? "active" : "hidden";
+}
+
+/** Parameter filter server untuk status tampilan (ekspor Excel dan daftar). */
+function statusQuery(status: "all" | DisplayStatus): Record<string, string | undefined> {
+  switch (status) {
     case "draft":
-      return ["draft", "active", "inactive"];
+      return { published: "false" };
     case "active":
-      return property.listing_type === "rent" ? ["active", "rented", "inactive"] : ["active", "inactive"];
-    case "inactive":
-      return ["inactive", "active", "draft"];
-    case "rented":
-      return ["rented", "active", "draft", "inactive"];
+      return { published: "true", visibility: "public", availability: "open" };
+    case "hidden":
+      return { published: "true", visibility: "hidden", availability: "open" };
     case "sold":
-      return admin ? ["sold", "active"] : [];
+    case "rented":
+    case "inactive":
+      return { availability: status };
+    default:
+      return {};
   }
+}
+
+/** Listing yang tampil di website publik (Tayang + Terbuka/Tersewa). */
+function isLive(property: Pick<DashboardProperty, "published" | "visibility" | "availability">): boolean {
+  return (
+    property.published &&
+    property.visibility === "public" &&
+    (property.availability === "open" || property.availability === "rented")
+  );
 }
 
 function getInitials(name: string): string {
@@ -106,7 +105,7 @@ export default function PropertiesDashboardPage() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [cityFilter, setCityFilter] = useState("all");
   const [agentFilter, setAgentFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | PropertyStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | DisplayStatus>("all");
   const [sortOrder, setSortOrder] = useState<"newest" | "price_asc" | "price_desc" | "popular">("newest");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   // Pagination state
@@ -118,20 +117,6 @@ export default function PropertiesDashboardPage() {
     message: string;
     isError?: boolean;
   } | null>(null);
-  const [openMenu, setOpenMenu] = useState<PropertyMenu | null>(null);
-  const closeMenu = useCallback(() => setOpenMenu(null), []);
-  const menuTrigger = (propertyId: string, trigger: PropertyMenu["trigger"]) => {
-    const expanded = openMenu?.propertyId === propertyId && openMenu.trigger === trigger;
-    return {
-      "aria-haspopup": "menu" as const,
-      "aria-expanded": expanded,
-      "aria-controls": expanded ? PropertyMenuId : undefined,
-      onClick: (event: MouseEvent<HTMLButtonElement>) => {
-        const anchor = event.currentTarget;
-        setOpenMenu((current) => (current?.anchor === anchor ? null : { anchor, propertyId, trigger }));
-      },
-    };
-  };
   // Export Excel loading state
   const [isExporting, setIsExporting] = useState(false);
   const handleExportExcel = async () => {
@@ -140,7 +125,7 @@ export default function PropertiesDashboardPage() {
       setToast({ message: "Menyiapkan file spreadsheet Excel...", isError: false });
       await downloadPropertiesExcel({
         q: searchQuery || undefined,
-        status: statusFilter === "all" ? undefined : statusFilter,
+        ...statusQuery(statusFilter),
         listing_type: transactionFilter === "all" ? undefined : transactionFilter,
         property_type: typeFilter === "all" ? undefined : typeFilter,
         city: cityFilter === "all" ? undefined : serviceCity.slug,
@@ -255,7 +240,7 @@ export default function PropertiesDashboardPage() {
       // Agent Filter
       if (agentFilter !== "all" && (p.agent?.id ?? "company") !== agentFilter) return false;
       // Status Filter
-      if (statusFilter !== "all" && p.status !== statusFilter) return false;
+      if (statusFilter !== "all" && displayStatus(p) !== statusFilter) return false;
       return true;
     });
   }, [allProperties, searchQuery, transactionFilter, typeFilter, cityFilter, agentFilter, statusFilter, t]);
@@ -281,35 +266,7 @@ export default function PropertiesDashboardPage() {
   const paginatedProperties = showOthers
     ? (currentOtherResult?.items ?? [])
     : sortedProperties.slice(startIndex, startIndex + perPage);
-  const menuProperty =
-    openMenu && paginatedProperties.find((property) => property.id === openMenu.propertyId);
   const isAdmin = user?.role === "admin";
-  const statusOptions = getStatusOptions(menuProperty, isAdmin);
-  // Status Change handler
-  const handleUpdateStatus = async (propertyId: string, newStatus: PropertyStatus) => {
-    if (openMenu?.propertyId === propertyId) openMenu.anchor.focus({ preventScroll: true });
-    closeMenu();
-    try {
-      // If it's a real property from backend DB
-      const isReal = dbProperties.some((p) => p.id === propertyId);
-      if (isReal) {
-        await apiRequest(`/properties/${propertyId}/status`, {
-          method: "PATCH",
-          body: { status: newStatus },
-        });
-      }
-      // Optimistic update
-      setDbProperties((prev) => prev.map((p) => (p.id === propertyId ? { ...p, status: newStatus } : p)));
-      setToast({ message: t("statusChangedSuccess") });
-      // Notify sidebar badge to refresh counts
-      window.dispatchEvent(new CustomEvent("masterpro-summary-refresh"));
-      setTimeout(() => setToast(null), 3000);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal mengubah status properti";
-      setToast({ message: msg, isError: true });
-      setTimeout(() => setToast(null), 4000);
-    }
-  };
   const handlePropertyDeleted = (propertyId: string) => {
     setDbProperties((prev) => prev.filter((property) => property.id !== propertyId));
     const remainingPages = Math.max(1, Math.ceil((totalCount - 1) / perPage));
@@ -328,7 +285,7 @@ export default function PropertiesDashboardPage() {
     setSortOrder("newest");
     setCurrentPage(1);
   };
-  const getStatusBadgeStyle = (status: PropertyStatus) => {
+  const getStatusBadgeStyle = (status: DisplayStatus) => {
     switch (status) {
       case "active":
         return "bg-emerald-50 text-emerald-700 border-emerald-200/90";
@@ -343,7 +300,7 @@ export default function PropertiesDashboardPage() {
         return "bg-slate-100 text-slate-600 border-slate-200";
     }
   };
-  const getStatusDotColor = (status: PropertyStatus) => {
+  const getStatusDotColor = (status: DisplayStatus) => {
     switch (status) {
       case "active":
         return "bg-emerald-500";
@@ -358,7 +315,7 @@ export default function PropertiesDashboardPage() {
         return "bg-slate-400";
     }
   };
-  const getStatusLabel = (status: PropertyStatus | "all") => {
+  const getStatusLabel = (status: DisplayStatus | "all") => {
     switch (status) {
       case "active":
         return t("statusActive");
@@ -370,6 +327,8 @@ export default function PropertiesDashboardPage() {
         return t("statusRented");
       case "inactive":
         return t("statusInactive");
+      case "hidden":
+        return t("badgeHidden");
       case "all":
       default:
         return t("tabAll");
@@ -404,18 +363,18 @@ export default function PropertiesDashboardPage() {
     agentFilter !== "all" ||
     statusFilter !== "all";
   const statusCounts = useMemo(() => {
-    const counts: Record<PropertyStatus | "all", number> = {
+    const counts: Record<DisplayStatus | "all", number> = {
       all: allProperties.length,
       active: 0,
+      hidden: 0,
       draft: 0,
       sold: 0,
       rented: 0,
       inactive: 0,
     };
     for (const p of allProperties) {
-      if (p.status in counts) {
-        counts[p.status] = (counts[p.status] ?? 0) + 1;
-      }
+      const key = displayStatus(p);
+      counts[key] = (counts[key] ?? 0) + 1;
     }
     return counts;
   }, [allProperties]);
@@ -483,7 +442,6 @@ export default function PropertiesDashboardPage() {
               onClick={() => {
                 if (scope === option) return;
                 resetAllFilters();
-                closeMenu();
                 setOtherResult(null);
                 setScope(option);
               }}
@@ -621,6 +579,26 @@ export default function PropertiesDashboardPage() {
               className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusFilter === "inactive" ? "bg-slate-700 text-white" : "bg-slate-100 text-slate-600"}`}
             >
               {statusCounts.inactive}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter("hidden");
+              setCurrentPage(1);
+            }}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
+              statusFilter === "hidden"
+                ? "bg-slate-600 text-white shadow-xs"
+                : "border border-slate-200/90 bg-white text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <span className="inline-block size-2 rounded-full bg-slate-300" />
+            <span>{t("badgeHidden")}</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusFilter === "hidden" ? "bg-slate-700 text-white" : "bg-slate-100 text-slate-600"}`}
+            >
+              {statusCounts.hidden}
             </span>
           </button>
         </div>
@@ -970,11 +948,10 @@ export default function PropertiesDashboardPage() {
                 {paginatedProperties.map((prop) => {
                   const agentName = prop.agent?.name ?? t("companyListingAgent");
                   const initials = getInitials(agentName);
-                  const canChangeStatus = !showOthers && getStatusOptions(prop, isAdmin).length > 0;
+                  const isDraft = !prop.published;
                   const isSale = prop.listing_type === "sale";
-                  const isDraft = prop.status === "draft";
                   const coverUrl = prop.cover_image?.url;
-                  const publicUrl = prop.public_url || `/id/properties/${prop.slug}`;
+                  const publicUrl = `${site.webUrl}/properti/${prop.slug}`;
                   return (
                     <div
                       key={prop.id}
@@ -999,25 +976,14 @@ export default function PropertiesDashboardPage() {
 
                         {/* Status Badge (Kiri Atas) */}
                         <div className="absolute top-3 left-3 z-10">
-                          {!canChangeStatus ? (
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusBadgeStyle(displayStatus(prop))}`}
+                          >
                             <span
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusBadgeStyle(prop.status)}`}
-                            >
-                              <span className={`size-1.5 rounded-full ${getStatusDotColor(prop.status)}`} />
-                              {getStatusLabel(prop.status)}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              {...menuTrigger(prop.id, "badge")}
-                              aria-label={`${t("actionChangeStatus")} · ${getStatusLabel(prop.status)}`}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-xs backdrop-blur-md transition-all ${getStatusBadgeStyle(prop.status)}`}
-                            >
-                              <span className={`size-1.5 rounded-full ${getStatusDotColor(prop.status)}`} />
-                              <span>{getStatusLabel(prop.status)}</span>
-                              <LuChevronDown className="size-3 opacity-60" aria-hidden />
-                            </button>
-                          )}
+                              className={`size-1.5 rounded-full ${getStatusDotColor(displayStatus(prop))}`}
+                            />
+                            {getStatusLabel(displayStatus(prop))}
+                          </span>
                         </div>
 
                         {/* Tag Transaksi (Kanan Atas) */}
@@ -1104,62 +1070,42 @@ export default function PropertiesDashboardPage() {
 
                           {/* Tombol Aksi Ringkas */}
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <NextLink
-                              href={`/properties/${prop.id}`}
-                              className="rounded-lg px-2 py-1.5 font-semibold text-sky-700 hover:bg-sky-50"
-                            >
-                              {t("listingDetails")}
-                            </NextLink>
-                            {!showOthers &&
-                              (isDraft ? (
-                                <>
-                                  <NextLink
-                                    href="/properties/new"
-                                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50/80 px-2.5 py-1 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+                            {showOthers ? (
+                              <NextLink
+                                href={`/properties/${prop.id}`}
+                                className="rounded-lg px-2 py-1.5 font-semibold text-sky-700 hover:bg-sky-50"
+                              >
+                                {t("listingDetails")}
+                              </NextLink>
+                            ) : (
+                              <>
+                                {isLive(prop) ? (
+                                  <a
+                                    href={publicUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                                    title={t("actionViewWeb")}
                                   >
-                                    <LuPencil className="size-3 text-amber-700" aria-hidden />
-                                    <span>{t("continueEditDraft")}</span>
-                                  </NextLink>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUpdateStatus(prop.id, "active")}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-emerald-700"
+                                    <LuExternalLink className="size-3.5" aria-hidden />
+                                  </a>
+                                ) : (
+                                  <span
+                                    className="cursor-not-allowed rounded-lg p-1.5 text-slate-300"
+                                    title={`${t("actionViewWeb")} (${getStatusLabel(displayStatus(prop))})`}
                                   >
-                                    <LuRocket className="size-3" aria-hidden />
-                                    <span>{t("publishNow")}</span>
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  {prop.status === "active" ? (
-                                    <NextLink
-                                      href={publicUrl}
-                                      target="_blank"
-                                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                                      title={t("actionViewWeb")}
-                                    >
-                                      <LuExternalLink className="size-3.5" aria-hidden />
-                                    </NextLink>
-                                  ) : (
-                                    <span
-                                      className="cursor-not-allowed rounded-lg p-1.5 text-slate-300"
-                                      title={`${t("actionViewWeb")} (${getStatusLabel(prop.status)})`}
-                                    >
-                                      <LuExternalLink className="size-3.5" aria-hidden />
-                                    </span>
-                                  )}
-                                  {canChangeStatus && (
-                                    <button
-                                      type="button"
-                                      {...menuTrigger(prop.id, "edit")}
-                                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                                      title={t("actionChangeStatus")}
-                                    >
-                                      <LuPencil className="size-3.5" aria-hidden />
-                                    </button>
-                                  )}
-                                </>
-                              ))}
+                                    <LuExternalLink className="size-3.5" aria-hidden />
+                                  </span>
+                                )}
+                                <NextLink
+                                  href={`/properties/${prop.id}`}
+                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                                  title={isDraft ? t("continueEditDraft") : t("actionEdit")}
+                                >
+                                  <LuPencil className="size-3.5" aria-hidden />
+                                </NextLink>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1213,11 +1159,11 @@ export default function PropertiesDashboardPage() {
                   paginatedProperties.map((prop) => {
                     const agentName = prop.agent?.name ?? t("companyListingAgent");
                     const initials = getInitials(agentName);
-                    const canChangeStatus = !showOthers && getStatusOptions(prop, isAdmin).length > 0;
+                    const isDraft = !prop.published;
                     const isSale = prop.listing_type === "sale";
                     const isPrimary = prop.market_type === "primary";
                     const coverUrl = prop.cover_image?.url;
-                    const publicUrl = prop.public_url || `/id/properties/${prop.slug}`;
+                    const publicUrl = `${site.webUrl}/properti/${prop.slug}`;
                     return (
                       <tr key={prop.id} className="transition-colors hover:bg-slate-50/70">
                         {/* 1. FOTO */}
@@ -1304,25 +1250,14 @@ export default function PropertiesDashboardPage() {
                         {/* 6. STATUS (Interactive Dropdown Badge) */}
                         <td className="relative px-4 py-3.5 whitespace-nowrap">
                           <div className="relative inline-block text-left">
-                            {!canChangeStatus ? (
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusBadgeStyle(displayStatus(prop))}`}
+                            >
                               <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusBadgeStyle(prop.status)}`}
-                              >
-                                <span className={`size-1.5 rounded-full ${getStatusDotColor(prop.status)}`} />
-                                {getStatusLabel(prop.status)}
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                {...menuTrigger(prop.id, "badge")}
-                                aria-label={`${t("actionChangeStatus")} · ${getStatusLabel(prop.status)}`}
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold shadow-2xs transition-all hover:opacity-90 ${getStatusBadgeStyle(prop.status)}`}
-                              >
-                                <span className={`size-1.5 rounded-full ${getStatusDotColor(prop.status)}`} />
-                                <span>{getStatusLabel(prop.status)}</span>
-                                <LuChevronDown className="size-3 text-slate-400" aria-hidden />
-                              </button>
-                            )}
+                                className={`size-1.5 rounded-full ${getStatusDotColor(displayStatus(prop))}`}
+                              />
+                              {getStatusLabel(displayStatus(prop))}
+                            </span>
                           </div>
                         </td>
 
@@ -1345,44 +1280,40 @@ export default function PropertiesDashboardPage() {
                         {/* 8. AKSI (Web, Edit, More) */}
                         <td className="relative px-4 py-3.5 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1">
-                            <NextLink
-                              href={`/properties/${prop.id}`}
-                              className="rounded-lg px-2 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50"
-                            >
-                              {t("listingDetails")}
-                            </NextLink>
-                            {!showOthers && (
+                            {showOthers ? (
+                              <NextLink
+                                href={`/properties/${prop.id}`}
+                                className="rounded-lg px-2 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-50"
+                              >
+                                {t("listingDetails")}
+                              </NextLink>
+                            ) : (
                               <>
-                                {/* 1. View in Web (hanya aktif jika status active) */}
-                                {prop.status === "active" ? (
-                                  <NextLink
+                                {isLive(prop) ? (
+                                  <a
                                     href={publicUrl}
                                     target="_blank"
+                                    rel="noopener noreferrer"
                                     title={t("actionViewWeb")}
                                     className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
                                   >
                                     <LuExternalLink className="size-3.5" aria-hidden />
-                                  </NextLink>
+                                  </a>
                                 ) : (
                                   <span
-                                    title={`${t("actionViewWeb")} (${getStatusLabel(prop.status)})`}
+                                    title={`${t("actionViewWeb")} (${getStatusLabel(displayStatus(prop))})`}
                                     className="cursor-not-allowed rounded-lg p-1.5 text-slate-300"
                                   >
                                     <LuExternalLink className="size-3.5" aria-hidden />
                                   </span>
                                 )}
-
-                                {/* 2. Ubah status */}
-                                {canChangeStatus && (
-                                  <button
-                                    type="button"
-                                    {...menuTrigger(prop.id, "edit")}
-                                    title={t("actionChangeStatus")}
-                                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                                  >
-                                    <LuPencil className="size-3.5" aria-hidden />
-                                  </button>
-                                )}
+                                <NextLink
+                                  href={`/properties/${prop.id}`}
+                                  title={isDraft ? t("continueEditDraft") : t("actionEdit")}
+                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                                >
+                                  <LuPencil className="size-3.5" aria-hidden />
+                                </NextLink>
 
                                 {isAdmin && (
                                   <PropertyDeleteButton property={prop} onDeleted={handlePropertyDeleted} />
@@ -1447,37 +1378,6 @@ export default function PropertiesDashboardPage() {
           </div>
         </div>
       </div>
-
-      {!showOthers && openMenu && menuProperty && statusOptions.length > 0 && (
-        <PropertyMenuPopover
-          anchor={openMenu.anchor}
-          align={openMenu.trigger === "badge" ? "start" : "end"}
-          label={t("actionChangeStatus")}
-          onClose={closeMenu}
-        >
-          {statusOptions.map((status) => (
-            <button
-              key={status}
-              type="button"
-              role="menuitemradio"
-              aria-checked={status === menuProperty.status}
-              tabIndex={-1}
-              onClick={() => {
-                if (status === menuProperty.status) {
-                  openMenu.anchor.focus({ preventScroll: true });
-                  closeMenu();
-                } else {
-                  void handleUpdateStatus(menuProperty.id, status);
-                }
-              }}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs font-medium transition-colors hover:bg-slate-50 ${status === menuProperty.status ? "bg-sky-50/50 font-bold text-sky-600" : "text-slate-700"}`}
-            >
-              <span className={`size-1.5 rounded-full ${getStatusDotColor(status)}`} />
-              <span>{getStatusLabel(status)}</span>
-            </button>
-          ))}
-        </PropertyMenuPopover>
-      )}
     </div>
   );
 }
@@ -1581,123 +1481,6 @@ function PropertyDeleteButton({ property, onDeleted }: Props) {
         </form>
       </dialog>
     </>
-  );
-}
-
-const PropertyMenuId = "property-listing-menu";
-
-type Alignment = "start" | "end";
-
-function getPropertyMenuPosition(
-  anchor: Pick<DOMRect, "top" | "right" | "bottom" | "left">,
-  menu: {
-    width: number;
-    height: number;
-  },
-  viewport: {
-    width: number;
-    height: number;
-  },
-  align: Alignment,
-) {
-  const gap = 6;
-  const margin = 8;
-  const spaceBelow = viewport.height - anchor.bottom - gap - margin;
-  const spaceAbove = anchor.top - gap - margin;
-  const placeAbove = menu.height > spaceBelow && spaceAbove > spaceBelow;
-  const maxHeight = Math.max(0, placeAbove ? spaceAbove : spaceBelow);
-  const requestedLeft = align === "end" ? anchor.right - menu.width : anchor.left;
-  return {
-    top: placeAbove ? anchor.top - gap - Math.min(menu.height, maxHeight) : anchor.bottom + gap,
-    left: Math.max(margin, Math.min(requestedLeft, viewport.width - menu.width - margin)),
-    maxHeight,
-  };
-}
-
-interface PropertyMenuPopoverProps {
-  anchor: HTMLButtonElement;
-  align: Alignment;
-  label: string;
-  onClose: () => void;
-  children: ReactNode;
-}
-
-function PropertyMenuPopover({ anchor, align, label, onClose, children }: PropertyMenuPopoverProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const menu = menuRef.current;
-    if (!menu) return;
-    const position = () => {
-      menu.style.maxHeight = "";
-      const { top, left, maxHeight } = getPropertyMenuPosition(
-        anchor.getBoundingClientRect(),
-        { width: menu.offsetWidth, height: menu.offsetHeight },
-        { width: document.documentElement.clientWidth, height: window.innerHeight },
-        align,
-      );
-      menu.style.maxHeight = `${maxHeight}px`;
-      menu.style.left = `${left}px`;
-      menu.style.top = `${top}px`;
-      menu.style.visibility = "visible";
-    };
-    function closeOnOutsidePress(event: PointerEvent) {
-      if (event.target instanceof Node && !anchor.contains(event.target) && !menu?.contains(event.target)) {
-        onClose();
-      }
-    }
-    function closeOnScroll(event: Event) {
-      if (!(event.target instanceof Node && menu?.contains(event.target))) {
-        onClose();
-      }
-    }
-    position();
-    const initialItem = menu.querySelector<HTMLButtonElement>('[aria-checked="true"], [role="menuitem"]');
-    (initialItem ?? menu.querySelector("button"))?.focus({ preventScroll: true });
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    window.addEventListener("scroll", closeOnScroll, { capture: true, passive: true });
-    window.addEventListener("resize", position);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      window.removeEventListener("scroll", closeOnScroll, true);
-      window.removeEventListener("resize", position);
-    };
-  }, [anchor, align, onClose]);
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" || event.key === "Tab") {
-      if (event.key === "Escape") event.preventDefault();
-      anchor.focus({ preventScroll: true });
-      onClose();
-      return;
-    }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
-    );
-    if (!buttons.length) return;
-    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    let nextIndex = 0;
-    if (event.key === "End") {
-      nextIndex = buttons.length - 1;
-    } else if (event.key === "ArrowDown") {
-      nextIndex = (currentIndex + 1) % buttons.length;
-    } else if (event.key === "ArrowUp") {
-      nextIndex = currentIndex <= 0 ? buttons.length - 1 : currentIndex - 1;
-    }
-    buttons[nextIndex]?.focus({ preventScroll: true });
-  }
-  return createPortal(
-    <div
-      ref={menuRef}
-      id={PropertyMenuId}
-      role="menu"
-      aria-label={label}
-      onKeyDown={handleKeyDown}
-      className="invisible fixed z-50 w-36 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg ring-1 ring-black/5"
-    >
-      {children}
-    </div>,
-    document.body,
   );
 }
 

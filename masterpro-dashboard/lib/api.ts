@@ -9,7 +9,13 @@ import type {
   Payout,
   PayoutInput,
 } from "@/types/agent";
-import type { DashboardProperty, DashboardPropertyDetail } from "@/types/property";
+import type {
+  Availability,
+  CommissionScheme,
+  DashboardProperty,
+  DashboardPropertyDetail,
+  Visibility,
+} from "@/types/property";
 
 // ───── errors ─────
 
@@ -359,6 +365,117 @@ export function updateOwnerContact(id: string, ownerName: string, ownerPhone: st
     method: "PATCH",
     body: { owner_name: ownerName.trim() || null, owner_phone: ownerPhone.trim() || null },
   });
+}
+
+export type PropertyPatch = Record<string, unknown>;
+
+export function createPropertyDraft(
+  body: { listing_type?: string; market_type?: string; property_type_id?: number } = {},
+) {
+  return apiRequest<DashboardPropertyDetail>("/properties/draft", { method: "POST", body });
+}
+
+export function patchProperty(id: string, body: PropertyPatch, signal?: AbortSignal) {
+  return apiRequest<DashboardPropertyDetail>(`/properties/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body,
+    signal,
+  });
+}
+
+export function publishProperty(id: string) {
+  return apiRequest<DashboardPropertyDetail>(`/properties/${encodeURIComponent(id)}/publish`, {
+    method: "POST",
+  });
+}
+
+export function setPropertyVisibility(id: string, visibility: Visibility) {
+  return apiRequest<DashboardPropertyDetail>(`/properties/${encodeURIComponent(id)}/visibility`, {
+    method: "PATCH",
+    body: { visibility },
+  });
+}
+
+export function setPropertyAvailability(id: string, availability: Availability) {
+  return apiRequest<DashboardPropertyDetail>(`/properties/${encodeURIComponent(id)}/availability`, {
+    method: "PATCH",
+    body: { availability, confirm: true },
+  });
+}
+
+export function getCommissionDefaults(signal?: AbortSignal) {
+  return apiRequest<CommissionScheme>("/commission/defaults", { signal });
+}
+
+export function updateCommissionScheme(id: string, scheme: CommissionScheme) {
+  return apiRequest<CommissionScheme>(`/properties/${encodeURIComponent(id)}/commission-scheme`, {
+    method: "PATCH",
+    body: scheme,
+  });
+}
+
+export function updateFieldPrivacy(id: string, privateFields: string[]) {
+  return apiRequest<DashboardPropertyDetail>(`/properties/${encodeURIComponent(id)}/field-privacy`, {
+    method: "PATCH",
+    body: { private_fields: privateFields },
+  });
+}
+
+export function uploadPropertyImages(id: string, files: File[]) {
+  const form = new FormData();
+  for (const file of files) form.append("files", file);
+  return apiRequest<{ uploaded: unknown[]; failed: { filename: string; code: string; message: string }[] }>(
+    `/properties/${encodeURIComponent(id)}/images`,
+    { method: "POST", body: form },
+  );
+}
+
+export function reorderPropertyImages(id: string, order: string[], coverImageId: string) {
+  return apiRequest<unknown>(`/properties/${encodeURIComponent(id)}/images`, {
+    method: "PATCH",
+    body: { order, cover_image_id: coverImageId },
+  });
+}
+
+export function deletePropertyImage(id: string, imageId: string) {
+  return apiRequest<void>(`/properties/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`, {
+    method: "DELETE",
+  });
+}
+
+// ───── audit trail ─────
+
+export interface AuditItem {
+  id: number;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  entity_label: string | null;
+  actor: { id: string; name: string } | null;
+  changes: unknown;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export async function listAuditLogs(query: RequestOptions["query"], signal: AbortSignal) {
+  const result = await apiRequestEnvelope<AuditItem[]>("/audit-logs", { query, signal });
+  return {
+    items: result?.data ?? [],
+    total: result?.meta?.total ?? 0,
+    totalPages: result?.meta?.total_pages ?? 1,
+  };
+}
+
+export async function listPropertyAudit(id: string, query: RequestOptions["query"], signal: AbortSignal) {
+  const result = await apiRequestEnvelope<AuditItem[]>(`/properties/${encodeURIComponent(id)}/audit`, {
+    query,
+    signal,
+  });
+  return {
+    items: result?.data ?? [],
+    total: result?.meta?.total ?? 0,
+    totalPages: result?.meta?.total_pages ?? 1,
+  };
 }
 
 // ───── reports ─────

@@ -49,6 +49,7 @@ export const dashboardNav = [
   { href: "/payouts", label: "payouts", roles: ["admin"] },
   { href: "/invoices", label: "invoices", roles: ["admin", "agent"] },
   { href: "/reports", label: "reports", roles: ["admin"] },
+  { href: "/audit", label: "audit", roles: ["admin"] },
   { href: "/agents", label: "agents", roles: ["admin"] },
   { href: "/users", label: "users", roles: ["admin"] },
   { href: "/account", label: "account", roles: ["admin", "agent"] },
@@ -192,4 +193,84 @@ export const simulatorConfig = {
   maxPrice: 1_000_000_000_000,
   /** Jeda sebelum memanggil API saat pengunjung mengetik (ms). */
   debounceMs: 300,
+} as const;
+
+// ───── properti v1.2 (PRD §7.11, §7.12) ─────
+
+/** Field yang bisa diatur Publik/Privat (kunci sama dengan backend `privacyKeys`). */
+export const privacyFieldKeys = [
+  "address",
+  "district",
+  "latitude",
+  "longitude",
+  "land_area",
+  "building_area",
+  "bedrooms",
+  "bathrooms",
+  "maid_bedrooms",
+  "floors",
+  "floor_level",
+  "total_rooms",
+  "carports",
+  "garages",
+  "electricity_va",
+  "water_source",
+  "certificate",
+  "furnishing",
+  "facing",
+  "year_built",
+  "video_url",
+  "facilities",
+  "developer_name",
+  "project_name",
+  "product_name",
+  "unit_type",
+  "unit_variant",
+  "leasehold_until",
+  "carport_text",
+  "booking_fee_text",
+  "down_payment_text",
+  "promo_text",
+  "promo_period",
+  "installment_estimate",
+  "kpr_banks",
+  "payment_scheme",
+  "handover_estimate",
+  "units_available",
+  "building_spec",
+  "cluster_facilities",
+  "agent_commission_note",
+] as const;
+
+export type PrivacyFieldKey = (typeof privacyFieldKeys)[number];
+
+/** Aksi audit yang dikenal untuk filter dan label (PRD §7.12). */
+export const auditActions = [
+  "property.created",
+  "property.updated",
+  "property.published",
+  "property.visibility_changed",
+  "property.availability_changed",
+  "property.commission_scheme_changed",
+  "property.field_privacy_changed",
+  "property.delete",
+  "sale.confirmed",
+  "payout.recorded",
+  "agent.exited",
+  "leader.corrected",
+  "user.password_reset",
+] as const;
+
+export type AuditAction = (typeof auditActions)[number];
+
+/** Skema komisi bawaan sistem untuk tampilan awal form (nilai resmi diambil dari GET /commission/defaults). */
+export const propertyTypeIds = {
+  rumah: 1,
+  apartemen: 2,
+  ruko: 3,
+  kos: 4,
+  tanah: 5,
+  soho: 6,
+  gudang: 7,
+  villa: 8,
 } as const;
