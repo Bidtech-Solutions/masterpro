@@ -15,15 +15,40 @@ var (
 	ErrInvalidParticipant = errors.New("agen atau leader pada sisi komisi tidak valid")
 )
 
+// Referral dan sharing adalah kebijakan global jaringan (PRD §7.8); tiga angka lain diatur per properti.
 const (
-	grossPercent       = 3
-	listingSidePercent = 25
-	agentPercent       = 80
-	referralPercent    = 25
-	sharingPercent     = 4
+	referralPercent = 25
+	sharingPercent  = 4
+
+	bpsBase = 10000
 )
 
+// Scheme adalah skema komisi satu properti dalam basis point (300 = 3%). Semua nilai integer agar
+// tidak ada float dalam perhitungan uang (AGENTS.md §2.6).
+type Scheme struct {
+	GrossBps       int64 `json:"gross_bps"`
+	ListingSideBps int64 `json:"listing_side_bps"`
+	AgentBps       int64 `json:"agent_bps"`
+}
+
+// DefaultScheme adalah skema umum sistem: komisi kotor 3%, sisi listing 25%, bagian agen 80%.
+var DefaultScheme = Scheme{GrossBps: 300, ListingSideBps: 2500, AgentBps: 8000}
+
+// ErrInvalidScheme dikembalikan bila skema di luar rentang.
+var ErrInvalidScheme = errors.New("skema komisi tidak valid")
+
+// Validate memastikan skema berada dalam rentang yang diizinkan.
+func (s Scheme) Validate() error {
+	if s.GrossBps <= 0 || s.GrossBps > bpsBase || s.ListingSideBps < 0 || s.ListingSideBps > bpsBase || s.AgentBps < 0 || s.AgentBps > bpsBase {
+		return ErrInvalidScheme
+	}
+	return nil
+}
+
 type Rates struct {
+	GrossBps           int64 `json:"gross_bps"`
+	ListingSideBps     int64 `json:"listing_side_bps"`
+	AgentBps           int64 `json:"agent_bps"`
 	GrossPercent       int64 `json:"gross_percent"`
 	ListingSidePercent int64 `json:"listing_side_percent"`
 	ClosingSidePercent int64 `json:"closing_side_percent"`
@@ -67,6 +92,8 @@ type Participant struct {
 
 // Input memakai nil untuk sisi yang dikerjakan perusahaan.
 type Input struct {
+	// Scheme kosong (nol) berarti DefaultScheme.
+	Scheme      Scheme
 	Price       int64
 	ListingType models.ListingType
 	Listing     *Participant
@@ -110,6 +137,13 @@ func Calculate(input Input) (Result, error) {
 	if input.Price <= 0 {
 		return Result{}, ErrInvalidPrice
 	}
+	scheme := input.Scheme
+	if scheme == (Scheme{}) {
+		scheme = DefaultScheme
+	}
+	if err := scheme.Validate(); err != nil {
+		return Result{}, err
+	}
 	if !validParticipant(input.Listing) {
 		return Result{}, fmt.Errorf("%w: listing", ErrInvalidParticipant)
 	}
@@ -121,23 +155,26 @@ func Calculate(input Input) (Result, error) {
 	if listing != nil && listing.Status == models.AgentExited {
 		listing = nil
 	}
-	gross := floorPercent(input.Price, grossPercent)
-	listingAmount := floorPercent(gross, listingSidePercent)
+	gross := floorBps(input.Price, scheme.GrossBps)
+	listingAmount := floorBps(gross, scheme.ListingSideBps)
 
 	return Result{
 		Rates: Rates{
-			GrossPercent:       grossPercent,
-			ListingSidePercent: listingSidePercent,
-			ClosingSidePercent: 100 - listingSidePercent,
-			AgentPercent:       agentPercent,
+			GrossBps:           scheme.GrossBps,
+			ListingSideBps:     scheme.ListingSideBps,
+			AgentBps:           scheme.AgentBps,
+			GrossPercent:       scheme.GrossBps / 100,
+			ListingSidePercent: scheme.ListingSideBps / 100,
+			ClosingSidePercent: (bpsBase - scheme.ListingSideBps) / 100,
+			AgentPercent:       scheme.AgentBps / 100,
 			CompanyPercent:     100 - referralPercent - sharingPercent,
 			ReferralPercent:    referralPercent,
 			SharingPercent:     sharingPercent,
 		},
 		GrossCommission: gross,
 		Sides: [2]SideResult{
-			calculateSide(ListingSide, listingAmount, listing),
-			calculateSide(ClosingSide, gross-listingAmount, input.Closing),
+			calculateSide(ListingSide, listingAmount, listing, scheme.AgentBps),
+			calculateSide(ClosingSide, gross-listingAmount, input.Closing, scheme.AgentBps),
 		},
 	}, nil
 }
@@ -146,7 +183,7 @@ func validParticipant(participant *Participant) bool {
 	return participant == nil || (participant.AgentID != uuid.Nil && participant.AgentID != participant.LeaderID)
 }
 
-func calculateSide(side Side, amount int64, participant *Participant) SideResult {
+func calculateSide(side Side, amount int64, participant *Participant, agentBps int64) SideResult {
 	result := SideResult{
 		Side:     side,
 		WorkedBy: CompanyBeneficiary,
@@ -159,7 +196,7 @@ func calculateSide(side Side, amount int64, participant *Participant) SideResult
 	}
 
 	result.WorkedBy = AgentBeneficiary
-	agentAmount := floorPercent(amount, agentPercent)
+	agentAmount := floorBps(amount, agentBps)
 	fee := amount - agentAmount
 	result.addEntry(AgentCommission, agentAmount, participant.AgentID)
 
@@ -192,6 +229,11 @@ func (side *SideResult) addEntry(kind Kind, amount int64, agentID uuid.UUID) {
 		AgentID:     agentID,
 		Amount:      amount,
 	})
+}
+
+// floorBps menghitung floor(amount × bps / 10000) tanpa overflow dan tanpa float.
+func floorBps(amount, bps int64) int64 {
+	return (amount/bpsBase)*bps + (amount%bpsBase)*bps/bpsBase
 }
 
 // floorPercent memisahkan bagian bulat dan sisa agar berlaku untuk harga BIGINT

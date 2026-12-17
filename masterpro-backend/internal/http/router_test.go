@@ -85,8 +85,8 @@ func TestAPIIntegration(t *testing.T) {
 		w := do("GET", "/api/v1/public/property-types?listing_type=rent", "", nil, false)
 		var body struct{ Data []map[string]any }
 		_ = json.Unmarshal(w.Body.Bytes(), &body)
-		if w.Code != 200 || len(body.Data) != 3 {
-			t.Fatalf("tipe sewa harus 3: %d %s", w.Code, w.Body.String())
+		if w.Code != 200 || len(body.Data) != 6 {
+			t.Fatalf("tipe sewa harus 6 (rumah, apartemen, ruko, soho, gudang, villa): %d %s", w.Code, w.Body.String())
 		}
 		expect(do("GET", "/api/v1/public/property-types?listing_type=x", "", nil, false), 422, "VALIDATION_ERROR")
 		expect(do("GET", "/api/v1/tidak-ada", "", nil, false), 404, "NOT_FOUND")
@@ -96,7 +96,7 @@ func TestAPIIntegration(t *testing.T) {
 		base := "/api/v1/public/commission/simulate"
 		example := do("GET", base+"?price=1000000000", "", nil, false)
 		expect(example, 200, `"gross_commission":30000000`)
-		expect(example, 200, `"rates":{"gross_percent":3,"listing_side_percent":25,"closing_side_percent":75,"agent_percent":80,"company_percent":71,"referral_percent":25,"sharing_percent":4}`)
+		expect(example, 200, `"rates":{"gross_bps":300,"listing_side_bps":2500,"agent_bps":8000,"gross_percent":3,"listing_side_percent":25,"closing_side_percent":75,"agent_percent":80,"company_percent":71,"referral_percent":25,"sharing_percent":4}`)
 		expect(example, 200, `{"side":"closing","amount":22500000,"worked_by":"agent","agent":18000000,"company_net":3195000,"company_side":0,"referral":1125000,"sharing":180000}`)
 		expect(example, 200, `"totals":{"agent":24000000,"company":4260000,"referral":1500000,"sharing":240000}`)
 		if !strings.Contains(example.Header().Get("Cache-Control"), "public") {
@@ -121,10 +121,15 @@ func TestAPIIntegration(t *testing.T) {
 		}
 		mk := func(code, title string, status models.PropertyStatus, price int64) {
 			area := 120.0
+			published, visibility := &now, models.VisibilityPublic
+			if status == models.StatusDraft {
+				published, visibility = nil, models.VisibilityHidden
+			}
 			p := models.Property{ID: uuid.Must(uuid.NewV7()), Code: code, Slug: code, ListingAgentID: &agent.ID, CreatedBy: agentUser.ID,
-				ListingType: models.ListingSale, MarketType: models.MarketSecondary, PropertyTypeID: 1, Status: status,
+				ListingType: models.ListingSale, MarketType: models.MarketSecondary, PropertyTypeID: 1,
+				Visibility: visibility, Availability: models.AvailabilityOpen,
 				Title: title, Description: "Deskripsi", Price: price, ProvinceID: 21, CityID: 2171, LandArea: &area,
-				PublishedAt: &now, CreatedAt: now, UpdatedAt: now}
+				PublishedAt: published, CreatedAt: now, UpdatedAt: now}
 			if err := db.Omit("Agent", "PropertyType", "Province", "City", "Images", "Facilities").Create(&p).Error; err != nil {
 				t.Fatal(err)
 			}
@@ -254,7 +259,7 @@ func TestAPIIntegration(t *testing.T) {
 
 		expect(do("GET", draftPath, "", viewerCookies, false), 404, "NOT_FOUND")
 		expect(do("PATCH", activePath, contact, viewerCookies, true), 404, "NOT_FOUND")
-		expect(do("PATCH", activePath+"/status", `{"status":"inactive"}`, viewerCookies, true), 404, "NOT_FOUND")
+		expect(do("PATCH", activePath+"/availability", `{"availability":"inactive","confirm":true}`, viewerCookies, true), 404, "NOT_FOUND")
 		id := uuid.New().String()
 		reorder := `{"order":["` + id + `"],"cover_image_id":"` + id + `"}`
 		expect(do("PATCH", activePath+"/images", reorder, viewerCookies, true), 404, "NOT_FOUND")
@@ -292,7 +297,7 @@ func TestAPIIntegration(t *testing.T) {
 		if export.Code != http.StatusOK || !strings.HasPrefix(export.Header().Get("Content-Type"), "application/vnd.openxmlformats") {
 			t.Fatalf("ekspor listing perusahaan gagal: %d %s", export.Code, export.Header().Get("Content-Type"))
 		}
-		if err := db.Model(&models.Property{}).Where("id = ?", company.Data.ID).Update("status", models.StatusActive).Error; err != nil {
+		if err := db.Model(&models.Property{}).Where("id = ?", company.Data.ID).Updates(map[string]any{"published_at": now, "visibility": models.VisibilityPublic}).Error; err != nil {
 			t.Fatal(err)
 		}
 		expect(do("GET", base+"?scope=others", "", viewerCookies, false), 200, `"total":1`)
@@ -352,7 +357,7 @@ func TestAPIIntegration(t *testing.T) {
 			t.Fatalf("diharapkan satu audit koreksi, count=%d err=%v", auditCount, err)
 		}
 
-		if err := db.Model(&models.Property{}).Where("code = ?", "MP-090001").Update("status", models.StatusSold).Error; err != nil {
+		if err := db.Model(&models.Property{}).Where("code = ?", "MP-090001").Updates(map[string]any{"availability": models.AvailabilitySold, "visibility": models.VisibilityHidden}).Error; err != nil {
 			t.Fatal(err)
 		}
 		expect(do("PATCH", budiPath+"/leader", toRina, adminCookies, true), 200, `"name":"Rina Sari"`)
@@ -399,7 +404,7 @@ func TestAPIIntegration(t *testing.T) {
 		expect(do("GET", salePath, "", viewerCookies, false), 403, "FORBIDDEN")
 		expect(do("POST", salePath+"/preview", `{"closing_agent_id":null,"sold_at":"9999-01-01"}`, adminCookies, true), 422, "VALIDATION_ERROR")
 
-		if err := db.Model(&models.Property{}).Where("id = ?", id).Update("status", models.StatusActive).Error; err != nil {
+		if err := db.Model(&models.Property{}).Where("id = ?", id).Updates(map[string]any{"published_at": now, "visibility": models.VisibilityPublic}).Error; err != nil {
 			t.Fatal(err)
 		}
 		// Listing uji baru dibuat hari ini, jadi penjualan 2 Jan 2026 jatuh sebelum listing ada.
@@ -408,7 +413,7 @@ func TestAPIIntegration(t *testing.T) {
 			t.Fatal(err)
 		}
 		expect(do("GET", "/api/v1/public/properties/"+listing.Data.Slug, "", nil, false), 200, `"success":true`)
-		expect(do("PATCH", path+"/status", `{"status":"sold"}`, adminCookies, true), 422, "SALE_STATUS_NOT_ALLOWED")
+		expect(do("PATCH", path+"/availability", `{"availability":"sold","confirm":true}`, adminCookies, true), 422, "SALE_STATUS_NOT_ALLOWED")
 		expect(do("GET", salePath, "", adminCookies, false), 404, "NOT_FOUND")
 
 		if err := db.Model(&models.User{}).Where("id = ?", closingAgent.UserID).Update("status", models.UserInactive).Error; err != nil {
@@ -489,8 +494,8 @@ func TestAPIIntegration(t *testing.T) {
 		expect(do("GET", path, "", adminCookies, false), 200, `"status":"sold"`)
 		expect(do("GET", "/api/v1/properties?status=sold&q=Rumah+Penjualan+Uji", "", adminCookies, false), 200, `"sale":{"id":"`+persisted.ID.String()+`"`)
 		expect(do("GET", "/api/v1/public/properties/"+listing.Data.Slug, "", nil, false), 404, "NOT_FOUND")
-		expect(do("PATCH", path+"/status", `{"status":"active"}`, adminCookies, true), 409, "PROPERTY_HAS_SALE")
-		expect(do("PATCH", path+"/status", `{"status":"inactive"}`, adminCookies, true), 409, "PROPERTY_HAS_SALE")
+		expect(do("PATCH", path+"/availability", `{"availability":"open","confirm":true}`, adminCookies, true), 409, "PROPERTY_HAS_SALE")
+		expect(do("PATCH", path+"/availability", `{"availability":"inactive","confirm":true}`, adminCookies, true), 409, "PROPERTY_HAS_SALE")
 		expect(do("DELETE", path, "", adminCookies, true), 409, "PROPERTY_HAS_SALE")
 		expect(do("GET", path, "", adminCookies, false), 200, `"status":"sold"`)
 
@@ -620,7 +625,7 @@ func TestAPIIntegration(t *testing.T) {
 			}
 			secondID := secondListing.Data.ID
 			if err := db.Model(&models.Property{}).Where("id = ?", secondID).Updates(map[string]any{
-				"status": models.StatusActive, "created_at": time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				"published_at": now, "visibility": models.VisibilityPublic, "created_at": time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 			}).Error; err != nil {
 				t.Fatal(err)
 			}
@@ -787,7 +792,7 @@ func TestAPIIntegration(t *testing.T) {
 					t.Fatal(err)
 				}
 				if err := db.Model(&models.Property{}).Where("id = ?", record.Data.ID).Updates(map[string]any{
-					"status": models.StatusActive, "created_at": time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+					"visibility": models.VisibilityPublic, "created_at": time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 					"published_at": now,
 				}).Error; err != nil {
 					t.Fatal(err)

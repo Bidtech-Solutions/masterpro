@@ -151,20 +151,134 @@ func (h *Handler) Update(c *gin.Context) {
 	response.OK(c, detail)
 }
 
-// UpdateStatus PATCH /properties/:id/status (API.md §12.6).
-func (h *Handler) UpdateStatus(c *gin.Context) {
-	principal := middleware.CurrentPrincipal(c)
+func parseID(c *gin.Context) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		response.Error(c, apperror.NotFound("Listing tidak ditemukan"))
+		return uuid.Nil, false
+	}
+	return id, true
+}
+
+// CreateDraft POST /properties/draft (API.md §20.2).
+func (h *Handler) CreateDraft(c *gin.Context) {
+	var req DraftRequest
+	if c.Request.ContentLength != 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			response.Error(c, validation.FromBindError(err))
+			return
+		}
+	}
+	detail, err := h.svc.CreateDraft(c.Request.Context(), middleware.CurrentPrincipal(c), req)
+	if err != nil {
+		response.Error(c, err)
 		return
 	}
-	var req UpdateStatusRequest
+	response.Created(c, detail)
+}
+
+// Publish POST /properties/:id/publish (API.md §20.3).
+func (h *Handler) Publish(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	detail, err := h.svc.Publish(c.Request.Context(), middleware.CurrentPrincipal(c), id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, detail)
+}
+
+// SetVisibility PATCH /properties/:id/visibility (API.md §20.4).
+func (h *Handler) SetVisibility(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req VisibilityRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.Error(c, validation.FromBindError(err))
 		return
 	}
-	detail, err := h.svc.UpdateStatus(c.Request.Context(), principal, id, req.Status)
+	detail, err := h.svc.SetVisibility(c.Request.Context(), middleware.CurrentPrincipal(c), id, req)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, detail)
+}
+
+// SetAvailability PATCH /properties/:id/availability (API.md §20.5).
+func (h *Handler) SetAvailability(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req AvailabilityRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, validation.FromBindError(err))
+		return
+	}
+	detail, err := h.svc.SetAvailability(c.Request.Context(), middleware.CurrentPrincipal(c), id, req)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, detail)
+}
+
+// GetCommissionScheme GET /properties/:id/commission-scheme (API.md §20.6).
+func (h *Handler) GetCommissionScheme(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	scheme, err := h.svc.GetCommissionScheme(c.Request.Context(), middleware.CurrentPrincipal(c), id)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, scheme)
+}
+
+// UpdateCommissionScheme PATCH /properties/:id/commission-scheme (API.md §20.6).
+func (h *Handler) UpdateCommissionScheme(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req CommissionSchemeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, validation.FromBindError(err))
+		return
+	}
+	scheme, err := h.svc.UpdateCommissionScheme(c.Request.Context(), middleware.CurrentPrincipal(c), id, req)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, scheme)
+}
+
+// DefaultCommissionScheme GET /commission/defaults (API.md §20.6).
+func (h *Handler) DefaultCommissionScheme(c *gin.Context) {
+	response.OK(c, DefaultCommissionScheme())
+}
+
+// UpdateFieldPrivacy PATCH /properties/:id/field-privacy (API.md §20.7).
+func (h *Handler) UpdateFieldPrivacy(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req FieldPrivacyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, validation.FromBindError(err))
+		return
+	}
+	detail, err := h.svc.UpdateFieldPrivacy(c.Request.Context(), middleware.CurrentPrincipal(c), id, req)
 	if err != nil {
 		response.Error(c, err)
 		return

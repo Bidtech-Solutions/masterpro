@@ -49,7 +49,27 @@ const (
 	MarketSecondary MarketType = "secondary"
 )
 
-// PropertyStatus status listing (PRD §7.2).
+// Visibility penayangan listing (PRD §7.2): tayang atau disembunyikan.
+type Visibility string
+
+const (
+	VisibilityPublic Visibility = "public"
+	VisibilityHidden Visibility = "hidden"
+)
+
+// Availability status properti (PRD §7.2): terbuka, terjual, tersewa, nonaktif.
+type Availability string
+
+const (
+	AvailabilityOpen     Availability = "open"
+	AvailabilitySold     Availability = "sold"
+	AvailabilityRented   Availability = "rented"
+	AvailabilityInactive Availability = "inactive"
+)
+
+// PropertyStatus status listing turunan (deprecated, read-only; PRD §7.2). Kode baru memakai
+// published_at, Visibility, dan Availability.
+
 type PropertyStatus string
 
 const (
@@ -94,6 +114,6 @@ const (
 type Facing string
 
 // PublicVisibleSQL adalah kondisi visibilitas publik listing (PRD §7.2) untuk alias tabel `p`.
-const PublicVisibleSQL = `p.status = 'active' AND p.deleted_at IS NULL AND (p.listing_agent_id IS NULL OR EXISTS (
+const PublicVisibleSQL = `p.published_at IS NOT NULL AND p.visibility = 'public' AND p.availability IN ('open', 'rented') AND p.deleted_at IS NULL AND (p.listing_agent_id IS NULL OR EXISTS (
 	SELECT 1 FROM agents a JOIN users u ON u.id = a.user_id
 	WHERE a.id = p.listing_agent_id AND u.status = 'active' AND a.status = 'active'))`

@@ -11,6 +11,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -39,7 +40,13 @@ type Service interface {
 	GetDetail(ctx context.Context, principal middleware.Principal, id uuid.UUID) (*PropertyDashboardDetail, error)
 	Create(ctx context.Context, principal middleware.Principal, req CreatePropertyRequest) (*PropertyDashboardDetail, error)
 	Update(ctx context.Context, principal middleware.Principal, id uuid.UUID, req UpdatePropertyRequest) (*PropertyDashboardDetail, error)
-	UpdateStatus(ctx context.Context, principal middleware.Principal, id uuid.UUID, status models.PropertyStatus) (*PropertyDashboardDetail, error)
+	CreateDraft(ctx context.Context, principal middleware.Principal, req DraftRequest) (*PropertyDashboardDetail, error)
+	Publish(ctx context.Context, principal middleware.Principal, id uuid.UUID) (*PropertyDashboardDetail, error)
+	SetVisibility(ctx context.Context, principal middleware.Principal, id uuid.UUID, req VisibilityRequest) (*PropertyDashboardDetail, error)
+	SetAvailability(ctx context.Context, principal middleware.Principal, id uuid.UUID, req AvailabilityRequest) (*PropertyDashboardDetail, error)
+	GetCommissionScheme(ctx context.Context, principal middleware.Principal, id uuid.UUID) (*CommissionScheme, error)
+	UpdateCommissionScheme(ctx context.Context, principal middleware.Principal, id uuid.UUID, req CommissionSchemeRequest) (*CommissionScheme, error)
+	UpdateFieldPrivacy(ctx context.Context, principal middleware.Principal, id uuid.UUID, req FieldPrivacyRequest) (*PropertyDashboardDetail, error)
 	Delete(ctx context.Context, principal middleware.Principal, id uuid.UUID) error
 	UploadImages(ctx context.Context, principal middleware.Principal, propertyID uuid.UUID, files []*multipart.FileHeader) (*ImageUploadResult, error)
 	ReorderImages(ctx context.Context, principal middleware.Principal, propertyID uuid.UUID, req ReorderImagesRequest) ([]DetailImage, error)
@@ -177,7 +184,10 @@ func (s *service) GetDetail(ctx context.Context, principal middleware.Principal,
 	}
 
 	detail := s.toDashboardDetail(prop)
-	if principal.IsAdmin() && prop.Status == models.StatusSold {
+	if principal.IsAdmin() {
+		detail.CommissionScheme = schemeOf(prop)
+	}
+	if principal.IsAdmin() && prop.Availability == models.AvailabilitySold {
 		sale, err := s.repo.GetSaleSummary(ctx, id)
 		if err != nil {
 			return nil, apperror.Internal(err)
@@ -262,7 +272,6 @@ func (s *service) Create(ctx context.Context, principal middleware.Principal, re
 		ListingType:       req.ListingType,
 		MarketType:        req.MarketType,
 		PropertyTypeID:    req.PropertyTypeID,
-		Status:            models.StatusDraft,
 		Title:             strings.TrimSpace(req.Title),
 		Description:       strings.TrimSpace(req.Description),
 		Price:             req.Price,
@@ -294,6 +303,8 @@ func (s *service) Create(ctx context.Context, principal middleware.Principal, re
 		CreatedAt:         time.Now().UTC(),
 		UpdatedAt:         time.Now().UTC(),
 	}
+	applyDeveloper(&prop, req.DeveloperRequest)
+	s.applyCreateDefaults(&prop)
 
 	if err := s.repo.Create(ctx, &prop, req.FacilityIDs); err != nil {
 		if appErr, ok := apperror.As(err); ok {
@@ -302,6 +313,7 @@ func (s *service) Create(ctx context.Context, principal middleware.Principal, re
 		return nil, apperror.Internal(err)
 	}
 
+	s.repo.RecordAudit(ctx, propertyAudit(principal, prop.ID, "property.created", map[string]any{"title": prop.Title}))
 	if s.reval != nil {
 		s.reval.Trigger(revalidate.TagPropertiesList)
 	}
@@ -330,6 +342,12 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 		return nil, apperror.Internal(err)
 	}
 
+	if isLocked(existing) {
+		return nil, lockedError()
+	}
+	if req.ExpectedUpdatedAt != nil && !existing.UpdatedAt.Truncate(time.Millisecond).Equal(req.ExpectedUpdatedAt.Truncate(time.Millisecond)) {
+		return nil, apperror.Conflict("CONFLICT", "Listing sudah diubah di tempat lain. Muat ulang halaman")
+	}
 	if req.AgentID.Set && !principal.IsAdmin() {
 		return nil, apperror.Forbidden()
 	}
@@ -463,6 +481,7 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 		existing.VideoURL = req.VideoURL
 		fields = append(fields, "VideoURL")
 	}
+	fields = append(fields, applyDeveloper(existing, req.DeveloperRequest)...)
 	changesListingContent := len(fields) > 0
 	if req.OwnerName.Set {
 		existing.OwnerName = ownerName
@@ -479,7 +498,7 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 			return nil, err
 		}
 		if !sameListingAgent(existing.ListingAgentID, aid) {
-			if existing.Status == models.StatusSold {
+			if existing.Availability == models.AvailabilitySold {
 				return nil, apperror.Conflict("PROPERTY_ALREADY_SOLD", "Agen listing terjual tidak dapat diganti")
 			}
 			existing.ListingAgentID = aid
@@ -487,7 +506,7 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 		}
 	}
 
-	if existing.Status == models.StatusActive && changesListingContent {
+	if existing.PublishedAt != nil && changesListingContent {
 		errs := s.validatePublishRequirements(existing)
 		if len(errs) > 0 {
 			return nil, apperror.New(http.StatusUnprocessableEntity, apperror.CodePublishRequirementsNotMet, "Perubahan membuat listing tidak lagi memenuhi syarat tayang").WithDetails(errs...)
@@ -497,6 +516,10 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 	existing.UpdatedBy = &principal.UserID
 	existing.UpdatedAt = time.Now().UTC()
 
+	changedNames := snakeNames(fields)
+	if req.FacilityIDs != nil {
+		changedNames = append(changedNames, "facility_ids")
+	}
 	if err := s.repo.Update(ctx, existing, req.FacilityIDs, agentID, fields); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, apperror.NotFound("Listing tidak ditemukan")
@@ -510,6 +533,9 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 		return nil, apperror.Internal(err)
 	}
 
+	if len(changedNames) > 0 {
+		s.repo.RecordAudit(ctx, propertyAudit(principal, id, "property.updated", map[string]any{"fields": changedNames}))
+	}
 	if s.reval != nil {
 		s.reval.Trigger(revalidate.TagPropertiesList, revalidate.PropertyTag(existing.Slug))
 	}
@@ -569,92 +595,6 @@ func trimmedOptional(value *string) *string {
 		return nil
 	}
 	return &trimmed
-}
-
-func (s *service) UpdateStatus(ctx context.Context, principal middleware.Principal, id uuid.UUID, status models.PropertyStatus) (*PropertyDashboardDetail, error) {
-	var agentID *uuid.UUID
-	if principal.Role == models.RoleAgent {
-		aid, err := s.repo.GetAgentIDByUserID(ctx, principal.UserID)
-		if err != nil {
-			return nil, apperror.Internal(err)
-		}
-		if aid == nil {
-			return nil, apperror.NotFound("Listing tidak ditemukan")
-		}
-		agentID = aid
-	}
-
-	existing, err := s.repo.GetByID(ctx, id, agentID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, apperror.NotFound("Listing tidak ditemukan")
-		}
-		return nil, apperror.Internal(err)
-	}
-
-	if status == models.StatusSold {
-		return nil, apperror.New(http.StatusUnprocessableEntity, "SALE_STATUS_NOT_ALLOWED", "Gunakan Tandai terjual untuk mencatat penjualan")
-	}
-	if existing.Status == models.StatusSold {
-		sale, err := s.repo.GetSaleSummary(ctx, id)
-		if err != nil {
-			return nil, apperror.Internal(err)
-		}
-		if sale != nil {
-			return nil, apperror.Conflict("PROPERTY_HAS_SALE", "Status listing terkunci karena penjualan sudah tercatat")
-		}
-		if !principal.IsAdmin() {
-			return nil, apperror.Forbidden()
-		}
-	}
-
-	valid := false
-	switch existing.Status {
-	case models.StatusDraft:
-		valid = (status == models.StatusActive || status == models.StatusInactive)
-	case models.StatusActive:
-		valid = (status == models.StatusRented || status == models.StatusInactive)
-	case models.StatusInactive:
-		valid = status == models.StatusActive || status == models.StatusDraft
-	case models.StatusSold:
-		valid = status == models.StatusActive
-	case models.StatusRented:
-		valid = status == models.StatusInactive || status == models.StatusDraft || status == models.StatusActive
-	}
-	if !valid {
-		msg := fmt.Sprintf("Transisi status dari '%s' ke '%s' tidak diizinkan", existing.Status, status)
-		if existing.Status == models.StatusDraft && status == models.StatusRented {
-			msg = "Listing draf harus ditayangkan (active) terlebih dahulu sebelum dapat ditandai terjual atau tersewa"
-		}
-		return nil, apperror.New(http.StatusConflict, apperror.CodeInvalidStatusTransition, msg)
-	}
-
-	if status == models.StatusRented && existing.ListingType != models.ListingRent {
-		return nil, apperror.New(http.StatusUnprocessableEntity, "INVALID_LISTING_TYPE_STATUS", "Status 'Tersewa' hanya berlaku untuk properti bertipe Sewa")
-	}
-
-	if status == models.StatusActive {
-		errs := s.validatePublishRequirements(existing)
-		if len(errs) > 0 {
-			return nil, apperror.New(http.StatusUnprocessableEntity, apperror.CodePublishRequirementsNotMet, "Listing belum memenuhi syarat untuk ditayangkan").WithDetails(errs...)
-		}
-	}
-
-	if err := s.repo.UpdateStatus(ctx, id, existing.Status, status, principal.UserID, agentID); err != nil {
-		if appErr, ok := apperror.As(err); ok {
-			return nil, appErr
-		}
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, apperror.NotFound("Listing")
-		}
-		return nil, apperror.Internal(err)
-	}
-
-	if s.reval != nil {
-		s.reval.Trigger(revalidate.TagPropertiesList, revalidate.PropertyTag(existing.Slug))
-	}
-
-	return s.GetDetail(ctx, principal, id)
 }
 
 func (s *service) Delete(ctx context.Context, principal middleware.Principal, id uuid.UUID) error {
@@ -811,7 +751,7 @@ func (s *service) UploadImages(ctx context.Context, principal middleware.Princip
 			})
 		}
 
-		if prop.Status == models.StatusActive && s.reval != nil {
+		if prop.PublishedAt != nil && s.reval != nil {
 			s.reval.Trigger(revalidate.TagPropertiesList, revalidate.PropertyTag(prop.Slug))
 		}
 	}
@@ -862,7 +802,7 @@ func (s *service) ReorderImages(ctx context.Context, principal middleware.Princi
 		return nil, apperror.Internal(err)
 	}
 
-	if prop.Status == models.StatusActive && s.reval != nil {
+	if prop.PublishedAt != nil && s.reval != nil {
 		s.reval.Trigger(revalidate.TagPropertiesList, revalidate.PropertyTag(prop.Slug))
 	}
 
@@ -910,7 +850,7 @@ func (s *service) DeleteImage(ctx context.Context, principal middleware.Principa
 	}
 
 	prop, err := s.repo.GetByID(ctx, propertyID, agentID)
-	if err == nil && prop.Status == models.StatusActive && s.reval != nil {
+	if err == nil && prop.PublishedAt != nil && s.reval != nil {
 		s.reval.Trigger(revalidate.TagPropertiesList, revalidate.PropertyTag(prop.Slug))
 	}
 
@@ -923,6 +863,11 @@ func (s *service) validatePublishRequirements(p *models.Property) []apperror.Fie
 	if len(p.Images) == 0 {
 		errs = append(errs, apperror.FieldError{
 			Field: "images", Code: "required", Message: "Minimal 1 foto",
+		})
+	}
+	if p.Price <= 0 {
+		errs = append(errs, apperror.FieldError{
+			Field: "price", Code: "required", Message: "Harga wajib diisi",
 		})
 	}
 	if len(strings.TrimSpace(p.Title)) < 10 {
@@ -986,8 +931,8 @@ func (s *service) toDashboardDetail(p *models.Property) *PropertyDashboardDetail
 	}
 
 	var pubURL *string
-	if p.Status == models.StatusActive {
-		url := fmt.Sprintf("%s/id/properti/%s", s.sitePublicURL, p.Slug)
+	if p.PublishedAt != nil && p.Visibility == models.VisibilityPublic && (p.Availability == models.AvailabilityOpen || p.Availability == models.AvailabilityRented) {
+		url := fmt.Sprintf("%s/properti/%s", s.sitePublicURL, p.Slug)
 		pubURL = &url
 	}
 
@@ -1108,9 +1053,14 @@ func (s *service) toDashboardDetail(p *models.Property) *PropertyDashboardDetail
 				PhotoURL:       agentPhoto,
 				WhatsappNumber: agentWhatsapp,
 			},
-			UpdatedAt: p.UpdatedAt,
+			Availability: p.Availability,
+			Developer:    developerInfo(p),
+			UpdatedAt:    p.UpdatedAt,
 		},
 		Status:             p.Status,
+		Published:          p.PublishedAt != nil,
+		Visibility:         p.Visibility,
+		PrivateFields:      slices.Clone([]string(p.PrivateFields)),
 		Agent:              dashboardAgent,
 		Takeover:           takeover,
 		OwnerName:          p.OwnerName,

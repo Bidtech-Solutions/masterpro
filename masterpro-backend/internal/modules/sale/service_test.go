@@ -61,10 +61,12 @@ func TestPreviewKeyChangesWhenLeaderChanges(t *testing.T) {
 }
 
 func saleScenario(listing *models.Agent) scenario {
+	published := time.Now()
 	return scenario{
 		property: models.Property{
 			ID: uuid.New(), Title: "Listing Uji", Price: 100_000_000,
-			ListingType: models.ListingSale, Status: models.StatusActive,
+			ListingType: models.ListingSale, PublishedAt: &published, Availability: models.AvailabilityOpen,
+			CommissionGrossBps: 300, CommissionListingSideBps: 2500, CommissionAgentBps: 8000,
 		},
 		listing: listing,
 	}

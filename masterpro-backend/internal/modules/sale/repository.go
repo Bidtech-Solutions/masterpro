@@ -83,7 +83,8 @@ func (r *repository) Confirm(ctx context.Context, propertyID uuid.UUID, closingI
 			return err
 		}
 		if err := tx.Model(&current.property).Updates(map[string]any{
-			"status": models.StatusSold, "closed_at": record.SoldAt, "updated_by": actorID,
+			"availability": models.AvailabilitySold, "visibility": models.VisibilityHidden,
+			"closed_at": record.SoldAt, "updated_by": actorID,
 		}).Error; err != nil {
 			return err
 		}
@@ -105,7 +106,7 @@ func (r *repository) Get(ctx context.Context, propertyID uuid.UUID) (*models.Sal
 
 func loadScenario(tx *gorm.DB, propertyID uuid.UUID, closingID *uuid.UUID, lock bool) (scenario, error) {
 	var result scenario
-	propertyQuery := tx.Select("id", "slug", "code", "title", "listing_type", "status", "price", "listing_agent_id", "original_listing_agent_id", "created_at")
+	propertyQuery := tx.Select("id", "slug", "code", "title", "listing_type", "status", "availability", "published_at", "price", "commission_gross_bps", "commission_listing_side_bps", "commission_agent_bps", "listing_agent_id", "original_listing_agent_id", "created_at")
 	if lock {
 		propertyQuery = propertyQuery.Clauses(clause.Locking{Strength: "UPDATE"})
 	}

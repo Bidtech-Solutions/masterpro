@@ -71,26 +71,27 @@ type AgentContact struct {
 
 // Card PropertyCard (API.md §4.3).
 type Card struct {
-	ID                string             `json:"id"`
-	Code              string             `json:"code"`
-	Slug              string             `json:"slug"`
-	Title             string             `json:"title"`
-	ListingType       models.ListingType `json:"listing_type"`
-	MarketType        models.MarketType  `json:"market_type"`
-	PropertyType      RefMini            `json:"property_type"`
-	Price             int64              `json:"price"`
-	RentPeriod        *models.RentPeriod `json:"rent_period"`
-	IsPriceNegotiable bool               `json:"is_price_negotiable"`
-	Location          Location           `json:"location"`
-	LandArea          *float64           `json:"land_area"`
-	BuildingArea      *float64           `json:"building_area"`
-	Bedrooms          *int16             `json:"bedrooms"`
-	Bathrooms         *int16             `json:"bathrooms"`
-	TotalRooms        *int16             `json:"total_rooms"`
-	CoverImage        *ImageMini         `json:"cover_image"`
-	ImageCount        int64              `json:"image_count"`
-	Agent             AgentContact       `json:"agent"`
-	PublishedAt       *time.Time         `json:"published_at"`
+	ID                string              `json:"id"`
+	Code              string              `json:"code"`
+	Slug              string              `json:"slug"`
+	Title             string              `json:"title"`
+	ListingType       models.ListingType  `json:"listing_type"`
+	MarketType        models.MarketType   `json:"market_type"`
+	PropertyType      RefMini             `json:"property_type"`
+	Price             int64               `json:"price"`
+	RentPeriod        *models.RentPeriod  `json:"rent_period"`
+	IsPriceNegotiable bool                `json:"is_price_negotiable"`
+	Location          Location            `json:"location"`
+	LandArea          *float64            `json:"land_area"`
+	BuildingArea      *float64            `json:"building_area"`
+	Bedrooms          *int16              `json:"bedrooms"`
+	Bathrooms         *int16              `json:"bathrooms"`
+	TotalRooms        *int16              `json:"total_rooms"`
+	CoverImage        *ImageMini          `json:"cover_image"`
+	ImageCount        int64               `json:"image_count"`
+	Agent             AgentContact        `json:"agent"`
+	PublishedAt       *time.Time          `json:"published_at"`
+	Availability      models.Availability `json:"availability"`
 }
 
 // DetailAgent agen pada PropertyDetail (API.md §4.4).
@@ -160,6 +161,8 @@ type Detail struct {
 	Facilities        []DetailFacility    `json:"facilities"`
 	Images            []DetailImage       `json:"images"`
 	Agent             DetailAgent         `json:"agent"`
+	Availability      models.Availability `json:"availability"`
+	Developer         *DeveloperInfo      `json:"developer"`
 	UpdatedAt         time.Time           `json:"updated_at"`
 }
 
@@ -176,6 +179,9 @@ type DashboardListQuery struct {
 	AgentID      *string `form:"agent_id" binding:"omitempty,uuid|eq=company"`
 	Scope        string  `form:"scope" binding:"omitempty,oneof=mine others"`
 	Takeover     *bool   `form:"takeover"`
+	Availability string  `form:"availability" binding:"omitempty,max=100"`
+	Visibility   string  `form:"visibility" binding:"omitempty,oneof=public hidden"`
+	Published    *bool   `form:"published"`
 	MinPrice     *int64  `form:"min_price" binding:"omitempty,min=0"`
 	MaxPrice     *int64  `form:"max_price" binding:"omitempty,min=0"`
 	CreatedFrom  string  `form:"created_from" binding:"omitempty,datetime=2006-01-02"`
@@ -220,6 +226,9 @@ type DashboardPropertyItem struct {
 	Slug               string                `json:"slug"`
 	Title              string                `json:"title"`
 	Status             models.PropertyStatus `json:"status"`
+	Published          bool                  `json:"published"`
+	Visibility         models.Visibility     `json:"visibility"`
+	Availability       models.Availability   `json:"availability"`
 	ListingType        models.ListingType    `json:"listing_type"`
 	MarketType         models.MarketType     `json:"market_type"`
 	PropertyType       RefMini               `json:"property_type"`
@@ -250,6 +259,10 @@ type PropertyDashboardDetail struct {
 	OwnerName          *string               `json:"owner_name"`
 	OwnerPhone         *string               `json:"owner_phone"`
 	Status             models.PropertyStatus `json:"status"`
+	Published          bool                  `json:"published"`
+	Visibility         models.Visibility     `json:"visibility"`
+	CommissionScheme   *CommissionScheme     `json:"commission_scheme"`
+	PrivateFields      []string              `json:"private_fields"`
 	Agent              *DashboardAgent       `json:"agent"`
 	ViewCount          int32                 `json:"view_count"`
 	WhatsappClickCount int32                 `json:"whatsapp_click_count"`
@@ -298,6 +311,7 @@ type CreatePropertyRequest struct {
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`
 	FacilityIDs       []int16             `json:"facility_ids"`
+	DeveloperRequest
 }
 
 // optionalString distinguishes an omitted field from an explicit JSON null.
@@ -319,9 +333,9 @@ type UpdatePropertyRequest struct {
 	ListingType       *models.ListingType `json:"listing_type" binding:"omitempty,oneof=sale rent"`
 	MarketType        *models.MarketType  `json:"market_type" binding:"omitempty,oneof=primary secondary"`
 	PropertyTypeID    *int16              `json:"property_type_id" binding:"omitempty,min=1"`
-	Title             *string             `json:"title" binding:"omitempty,min=5,max=160"`
+	Title             *string             `json:"title" binding:"omitempty,max=160"`
 	Description       *string             `json:"description"`
-	Price             *int64              `json:"price" binding:"omitempty,gt=0"`
+	Price             *int64              `json:"price" binding:"omitempty,gte=0"`
 	RentPeriod        *models.RentPeriod  `json:"rent_period" binding:"omitempty,oneof=monthly yearly"`
 	IsPriceNegotiable *bool               `json:"is_price_negotiable"`
 	ProvinceID        *int16              `json:"province_id" binding:"omitempty,min=1"`
@@ -348,6 +362,9 @@ type UpdatePropertyRequest struct {
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`
 	FacilityIDs       *[]int16            `json:"facility_ids"`
+	DeveloperRequest
+	// ExpectedUpdatedAt (opsional) mencegah tabrakan autosave antar tab (409 CONFLICT).
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at"`
 }
 
 // UpdateStatusRequest payload PATCH /properties/:id/status (API.md §12.6).

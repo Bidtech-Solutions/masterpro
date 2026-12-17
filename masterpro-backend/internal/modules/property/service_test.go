@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"github.com/bidtech-solutions/masterpro/backend/internal/audit"
 	"github.com/bidtech-solutions/masterpro/backend/internal/http/middleware"
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/apperror"
@@ -20,6 +21,7 @@ type mockRepo struct {
 	properties map[uuid.UUID]*models.Property
 	agentMap   map[uuid.UUID]uuid.UUID // userID -> agentID
 	types      map[int16]*models.PropertyType
+	audits     []string
 }
 
 func newMockRepo() *mockRepo {
@@ -45,7 +47,7 @@ func (m *mockRepo) ListSimilar(_ context.Context, _ string, _ int) ([]Card, erro
 }
 func (m *mockRepo) IncrementPublicCounter(_ context.Context, slug string, eventType string) error {
 	for _, p := range m.properties {
-		if p.Slug == slug && p.Status == models.StatusActive && !p.DeletedAt.Valid {
+		if p.Slug == slug && p.PublishedAt != nil && p.Visibility == models.VisibilityPublic && !p.DeletedAt.Valid {
 			if eventType == "whatsapp_click" {
 				p.WhatsappClickCount++
 			} else {
@@ -73,7 +75,7 @@ func (m *mockRepo) ListDashboard(_ context.Context, agentID *uuid.UUID, q Dashbo
 	for _, p := range m.properties {
 		if agentID != nil {
 			owned := sameListingAgent(p.ListingAgentID, agentID)
-			if q.Scope == "others" && (owned || p.Status != models.StatusActive || p.ListingAgentID == nil) ||
+			if q.Scope == "others" && (owned || p.PublishedAt == nil || p.ListingAgentID == nil) ||
 				q.Scope != "others" && !owned {
 				continue
 			}
@@ -104,7 +106,7 @@ func (m *mockRepo) GetReadableByID(ctx context.Context, id uuid.UUID, agentID *u
 		return nil, err
 	}
 	if agentID != nil && !sameListingAgent(p.ListingAgentID, agentID) &&
-		(p.ListingAgentID == nil || p.Status != models.StatusActive) {
+		(p.ListingAgentID == nil || p.PublishedAt == nil) {
 		return nil, gorm.ErrRecordNotFound
 	}
 	return p, nil
@@ -124,12 +126,40 @@ func (m *mockRepo) Update(_ context.Context, prop *models.Property, _ *[]int16, 
 	return nil
 }
 
-func (m *mockRepo) UpdateStatus(_ context.Context, id uuid.UUID, _, status models.PropertyStatus, _ uuid.UUID, _ *uuid.UUID) error {
-	if p, ok := m.properties[id]; ok {
-		p.Status = status
-		return nil
+func (m *mockRepo) Mutate(_ context.Context, id uuid.UUID, agentID *uuid.UUID, _ uuid.UUID, fn func(p *models.Property) (*Change, error)) error {
+	p, ok := m.properties[id]
+	if !ok || (agentID != nil && !sameListingAgent(p.ListingAgentID, agentID)) {
+		return gorm.ErrRecordNotFound
 	}
-	return gorm.ErrRecordNotFound
+	change, err := fn(p)
+	if err != nil || change == nil {
+		return err
+	}
+	for key, value := range change.Updates {
+		switch key {
+		case "published_at":
+			now := value.(time.Time)
+			p.PublishedAt = &now
+		case "visibility":
+			p.Visibility = value.(models.Visibility)
+		case "availability":
+			p.Availability = value.(models.Availability)
+		case "commission_gross_bps":
+			p.CommissionGrossBps = int32(value.(int64))
+		case "commission_listing_side_bps":
+			p.CommissionListingSideBps = int32(value.(int64))
+		case "commission_agent_bps":
+			p.CommissionAgentBps = int32(value.(int64))
+		case "private_fields":
+			p.PrivateFields = value.(models.StringList)
+		}
+	}
+	m.audits = append(m.audits, change.Action)
+	return nil
+}
+
+func (m *mockRepo) RecordAudit(_ context.Context, e audit.Entry) {
+	m.audits = append(m.audits, e.Action)
 }
 
 func (m *mockRepo) SoftDelete(_ context.Context, id uuid.UUID, _ uuid.UUID) error {
@@ -174,150 +204,252 @@ func (m *mockRepo) CheckCityInProvince(_ context.Context, _ int32, _ int16) (boo
 	return true, nil
 }
 
-func TestUpdateStatus_PublishValidation(t *testing.T) {
-	repo := newMockRepo()
-	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
-
-	adminPrincipal := middleware.Principal{
-		UserID: uuid.New(),
-		Role:   models.RoleAdmin,
-	}
-
-	propID := uuid.New()
-	agentID := uuid.New()
-	repo.properties[propID] = &models.Property{
-		ID:             propID,
-		ListingAgentID: &agentID,
-		Status:         models.StatusDraft,
-		Title:          "Rumah Keren",
-		Description:    "Rumah contoh yang sangat luas dan nyaman di Batam Centre.",
-		ListingType:    models.ListingSale,
-		PropertyType: &models.PropertyType{
-			ID:   1,
-			Slug: "rumah",
-		},
-		Images: []models.PropertyImage{}, // Empty images!
-	}
-
-	// 1. Trying to publish without images or complete details should fail
-	_, err := svc.UpdateStatus(context.Background(), adminPrincipal, propID, models.StatusActive)
-	if err == nil {
-		t.Fatal("expected publish validation error, got nil")
-	}
-
-	var appErr *apperror.Error
-	if !errors.As(err, &appErr) {
-		t.Fatalf("expected apperror.Error, got %T", err)
-	}
-	if appErr.Status != http.StatusUnprocessableEntity || appErr.Code != "PUBLISH_REQUIREMENTS_NOT_MET" {
-		t.Errorf("unexpected error code: %s (%d)", appErr.Code, appErr.Status)
-	}
-
-	// 2. Now fill required fields and photo
-	addr := "Jl. Sudirman No 1"
-	district := "Batam Kota"
+func completeDraft(id, agentID uuid.UUID) *models.Property {
+	addr, district := "Jl. Sudirman No 1", "Batam Kota"
 	shm := models.CertSHM
-	land := 120.0
-	building := 100.0
+	land, building := 120.0, 100.0
+	return &models.Property{
+		ID: id, ListingAgentID: &agentID, Title: "Rumah Keren Batam", Price: 1_000_000_000,
+		Description: "Rumah contoh yang sangat luas dan nyaman di Batam Centre.",
+		ListingType: models.ListingSale, Visibility: models.VisibilityHidden, Availability: models.AvailabilityOpen,
+		Address: &addr, District: &district, Certificate: &shm, LandArea: &land, BuildingArea: &building,
+		PropertyType: &models.PropertyType{ID: 1, Slug: "rumah"},
+		Images:       []models.PropertyImage{{ID: uuid.New(), PropertyID: id, ObjectKey: "img1.webp", IsCover: true}},
+	}
+}
 
-	repo.properties[propID].Address = &addr
-	repo.properties[propID].District = &district
-	repo.properties[propID].Certificate = &shm
-	repo.properties[propID].LandArea = &land
-	repo.properties[propID].BuildingArea = &building
-	repo.properties[propID].Images = []models.PropertyImage{
-		{ID: uuid.New(), PropertyID: propID, ObjectKey: "img1.webp", IsCover: true},
+func asAppError(t *testing.T, err error) *apperror.Error {
+	t.Helper()
+	var appErr *apperror.Error
+	if !errors.As(err, &appErr) {
+		t.Fatalf("expected apperror.Error, got %T (%v)", err, err)
+	}
+	return appErr
+}
+
+func TestPublish_ValidationAndIrreversible(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+
+	id := uuid.New()
+	draft := completeDraft(id, uuid.New())
+	draft.Images = nil // belum ada foto
+	repo.properties[id] = draft
+
+	_, err := svc.Publish(context.Background(), admin, id)
+	appErr := asAppError(t, err)
+	if appErr.Status != http.StatusUnprocessableEntity || appErr.Code != "PUBLISH_REQUIREMENTS_NOT_MET" {
+		t.Fatalf("unexpected error: %s (%d)", appErr.Code, appErr.Status)
 	}
 
-	// Now publish should succeed
-	updated, err := svc.UpdateStatus(context.Background(), adminPrincipal, propID, models.StatusActive)
+	draft.Images = []models.PropertyImage{{ID: uuid.New(), PropertyID: id, ObjectKey: "img1.webp", IsCover: true}}
+	detail, err := svc.Publish(context.Background(), admin, id)
 	if err != nil {
-		t.Fatalf("unexpected error publishing valid property: %v", err)
+		t.Fatalf("publish listing valid gagal: %v", err)
 	}
-	if updated.Status != models.StatusActive {
-		t.Errorf("expected status 'active', got '%s'", updated.Status)
+	if !detail.Published || detail.Visibility != models.VisibilityPublic {
+		t.Errorf("setelah publish ingin published+public, dapat published=%v visibility=%s", detail.Published, detail.Visibility)
+	}
+
+	// Publish tidak bisa diulang (satu arah).
+	_, err = svc.Publish(context.Background(), admin, id)
+	if appErr := asAppError(t, err); appErr.Code != "ALREADY_PUBLISHED" || appErr.Status != http.StatusConflict {
+		t.Errorf("publish ulang: %s (%d)", appErr.Code, appErr.Status)
 	}
 }
 
-func TestUpdateStatus_InvalidTransition(t *testing.T) {
+func TestAvailability_InactiveCanBeReopenedAndShownAgain(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	ctx := context.Background()
 
-	adminPrincipal := middleware.Principal{
-		UserID: uuid.New(),
-		Role:   models.RoleAdmin,
+	id := uuid.New()
+	repo.properties[id] = completeDraft(id, uuid.New())
+	if _, err := svc.Publish(ctx, admin, id); err != nil {
+		t.Fatal(err)
 	}
 
-	propID := uuid.New()
-	repo.properties[propID] = &models.Property{
-		ID:     propID,
-		Status: models.StatusDraft,
-		Title:  "Draf Listing",
+	// Nonaktif butuh konfirmasi dan otomatis menyembunyikan.
+	if _, err := svc.SetAvailability(ctx, admin, id, AvailabilityRequest{Availability: models.AvailabilityInactive}); asAppError(t, err).Code != "CONFIRMATION_REQUIRED" {
+		t.Fatalf("konfirmasi seharusnya wajib: %v", err)
+	}
+	d, err := svc.SetAvailability(ctx, admin, id, AvailabilityRequest{Availability: models.AvailabilityInactive, Confirm: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Availability != models.AvailabilityInactive || d.Visibility != models.VisibilityHidden {
+		t.Fatalf("nonaktif seharusnya hidden: %s/%s", d.Availability, d.Visibility)
 	}
 
-	// Direct transition from draft to sold is forbidden
-	_, err := svc.UpdateStatus(context.Background(), adminPrincipal, propID, models.StatusRented)
-	if err == nil {
-		t.Fatal("expected conflict on invalid status transition, got nil")
+	// Terkunci: edit dan penayangan ditolak.
+	title := "Judul Baru Rumah"
+	_, err = svc.Update(ctx, admin, id, UpdatePropertyRequest{Title: &title})
+	if appErr := asAppError(t, err); appErr.Code != "PROPERTY_LOCKED" {
+		t.Errorf("edit saat nonaktif: %s", appErr.Code)
+	}
+	_, err = svc.SetVisibility(ctx, admin, id, VisibilityRequest{Visibility: models.VisibilityPublic})
+	if appErr := asAppError(t, err); appErr.Code != "PROPERTY_LOCKED" {
+		t.Errorf("tayang saat nonaktif: %s", appErr.Code)
 	}
 
-	var appErr *apperror.Error
-	if !errors.As(err, &appErr) {
-		t.Fatalf("expected apperror.Error, got %T", err)
+	// Buka kembali, lalu tayangkan: tidak boleh gagal dengan "belum memenuhi syarat" (bug lama).
+	if d, err = svc.SetAvailability(ctx, admin, id, AvailabilityRequest{Availability: models.AvailabilityOpen, Confirm: true}); err != nil {
+		t.Fatalf("buka kembali gagal: %v", err)
 	}
-	if appErr.Status != http.StatusConflict || appErr.Code != "INVALID_STATUS_TRANSITION" {
-		t.Errorf("unexpected error code: %s (%d)", appErr.Code, appErr.Status)
+	if d.Visibility != models.VisibilityHidden {
+		t.Errorf("setelah dibuka kembali listing tetap tersembunyi, dapat %s", d.Visibility)
+	}
+	if d, err = svc.SetVisibility(ctx, admin, id, VisibilityRequest{Visibility: models.VisibilityPublic}); err != nil {
+		t.Fatalf("tayangkan ulang gagal: %v", err)
+	}
+	if d.Visibility != models.VisibilityPublic {
+		t.Errorf("seharusnya tayang, dapat %s", d.Visibility)
 	}
 }
 
-func TestUpdateStatus_ListingTypeMismatch(t *testing.T) {
+func TestAvailability_Rules(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	ctx := context.Background()
 
-	adminPrincipal := middleware.Principal{
-		UserID: uuid.New(),
-		Role:   models.RoleAdmin,
-	}
-
-	// 1. Sale property cannot become rented
-	salePropID := uuid.New()
-	repo.properties[salePropID] = &models.Property{
-		ID:          salePropID,
-		Status:      models.StatusActive,
-		ListingType: models.ListingSale,
-		Title:       "Rumah Dijual",
+	// Draf tidak bisa mengubah status.
+	draftID := uuid.New()
+	repo.properties[draftID] = completeDraft(draftID, uuid.New())
+	_, err := svc.SetAvailability(ctx, admin, draftID, AvailabilityRequest{Availability: models.AvailabilityInactive, Confirm: true})
+	if appErr := asAppError(t, err); appErr.Code != "NOT_PUBLISHED" {
+		t.Errorf("draf: %s", appErr.Code)
 	}
 
-	_, err := svc.UpdateStatus(context.Background(), adminPrincipal, salePropID, models.StatusRented)
-	if err == nil {
-		t.Fatal("expected error when setting rented on sale property, got nil")
+	// Properti jual tidak bisa Tersewa; Terjual hanya lewat Tandai terjual.
+	saleID := uuid.New()
+	sale := completeDraft(saleID, uuid.New())
+	now := time.Now()
+	sale.PublishedAt, sale.Visibility = &now, models.VisibilityPublic
+	repo.properties[saleID] = sale
+	_, err = svc.SetAvailability(ctx, admin, saleID, AvailabilityRequest{Availability: models.AvailabilityRented, Confirm: true})
+	if appErr := asAppError(t, err); appErr.Code != "INVALID_LISTING_TYPE_STATUS" || appErr.Status != http.StatusUnprocessableEntity {
+		t.Errorf("tersewa pada listing jual: %s (%d)", appErr.Code, appErr.Status)
 	}
-	var appErr *apperror.Error
-	if !errors.As(err, &appErr) {
-		t.Fatalf("expected apperror.Error, got %T", err)
-	}
-	if appErr.Status != http.StatusUnprocessableEntity || appErr.Code != "INVALID_LISTING_TYPE_STATUS" {
-		t.Errorf("unexpected error code/status: %s (%d)", appErr.Code, appErr.Status)
-	}
-
-	// 2. Rent property cannot become sold
-	rentPropID := uuid.New()
-	repo.properties[rentPropID] = &models.Property{
-		ID:          rentPropID,
-		Status:      models.StatusActive,
-		ListingType: models.ListingRent,
-		Title:       "Apartemen Disewa",
+	_, err = svc.SetAvailability(ctx, admin, saleID, AvailabilityRequest{Availability: models.AvailabilitySold, Confirm: true})
+	if appErr := asAppError(t, err); appErr.Code != "SALE_STATUS_NOT_ALLOWED" {
+		t.Errorf("terjual: %s", appErr.Code)
 	}
 
-	_, err = svc.UpdateStatus(context.Background(), adminPrincipal, rentPropID, models.StatusSold)
-	if err == nil {
-		t.Fatal("expected error when setting sold on rent property, got nil")
+	// Properti sewa: open -> rented (tetap tayang) -> open.
+	rentID := uuid.New()
+	rent := completeDraft(rentID, uuid.New())
+	rent.ListingType = models.ListingRent
+	rent.PublishedAt, rent.Visibility = &now, models.VisibilityPublic
+	repo.properties[rentID] = rent
+	d, err := svc.SetAvailability(ctx, admin, rentID, AvailabilityRequest{Availability: models.AvailabilityRented, Confirm: true})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if !errors.As(err, &appErr) {
-		t.Fatalf("expected apperror.Error, got %T", err)
+	if d.Availability != models.AvailabilityRented || d.Visibility != models.VisibilityPublic {
+		t.Errorf("tersewa tetap tayang: %s/%s", d.Availability, d.Visibility)
 	}
-	if appErr.Status != http.StatusUnprocessableEntity || appErr.Code != "SALE_STATUS_NOT_ALLOWED" {
-		t.Errorf("unexpected error code/status: %s (%d)", appErr.Code, appErr.Status)
+
+	// Terjual final.
+	soldID := uuid.New()
+	soldProp := completeDraft(soldID, uuid.New())
+	soldProp.PublishedAt, soldProp.Availability = &now, models.AvailabilitySold
+	repo.properties[soldID] = soldProp
+	_, err = svc.SetAvailability(ctx, admin, soldID, AvailabilityRequest{Availability: models.AvailabilityOpen, Confirm: true})
+	if appErr := asAppError(t, err); appErr.Code != "PROPERTY_HAS_SALE" || appErr.Status != http.StatusConflict {
+		t.Errorf("terjual final: %s (%d)", appErr.Code, appErr.Status)
+	}
+}
+
+func TestCommissionScheme_AdminOnlyValidatedAndLocked(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	userID, agentID := uuid.New(), uuid.New()
+	repo.agentMap[userID] = agentID
+	agent := middleware.Principal{UserID: userID, Role: models.RoleAgent}
+	ctx := context.Background()
+
+	id := uuid.New()
+	p := completeDraft(id, agentID)
+	p.CommissionGrossBps, p.CommissionListingSideBps, p.CommissionAgentBps = 300, 2500, 8000
+	repo.properties[id] = p
+
+	req := CommissionSchemeRequest{GrossBps: 250, ListingSideBps: 3000, AgentBps: 7500}
+	if _, err := svc.UpdateCommissionScheme(ctx, agent, id, req); asAppError(t, err).Status != http.StatusForbidden {
+		t.Errorf("agen tidak boleh mengubah skema komisi: %v", err)
+	}
+	scheme, err := svc.UpdateCommissionScheme(ctx, admin, id, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scheme.GrossBps != 250 || scheme.ListingSideBps != 3000 || scheme.AgentBps != 7500 {
+		t.Errorf("skema tidak tersimpan: %+v", scheme)
+	}
+	if _, err := svc.UpdateCommissionScheme(ctx, admin, id, CommissionSchemeRequest{GrossBps: 0, AgentBps: 8000}); err == nil {
+		t.Error("gross 0 seharusnya ditolak")
+	}
+	p.Availability = models.AvailabilityInactive
+	if _, err := svc.UpdateCommissionScheme(ctx, admin, id, req); asAppError(t, err).Code != "PROPERTY_LOCKED" {
+		t.Errorf("skema terkunci saat nonaktif: %v", err)
+	}
+}
+
+func TestFieldPrivacy_ValidationAndPublicFilter(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	id := uuid.New()
+	repo.properties[id] = completeDraft(id, uuid.New())
+
+	if _, err := svc.UpdateFieldPrivacy(context.Background(), admin, id, FieldPrivacyRequest{PrivateFields: []string{"owner_phone"}}); asAppError(t, err).Code != "VALIDATION_ERROR" {
+		t.Errorf("kunci tak dikenal seharusnya ditolak: %v", err)
+	}
+	d, err := svc.UpdateFieldPrivacy(context.Background(), admin, id, FieldPrivacyRequest{PrivateFields: []string{"latitude", "latitude", "address"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.PrivateFields) != 2 {
+		t.Errorf("duplikat harus dibuang: %v", d.PrivateFields)
+	}
+
+	// Penyaringan DTO publik.
+	lat, lng, addr := -1.1, 104.0, "Jl. Rahasia"
+	bank := "BCA"
+	detail := &Detail{Latitude: &lat, Longitude: &lng, Address: &addr, Developer: &DeveloperInfo{BookingFeeText: &bank, KprBanks: []string{"BCA"}, ClusterFacilities: []string{}}}
+	applyPrivacy(detail, []string{"latitude", "longitude", "address", "booking_fee_text", "kpr_banks"})
+	if detail.Latitude != nil || detail.Longitude != nil || detail.Address != nil {
+		t.Error("peta dan alamat privat harus hilang dari DTO publik")
+	}
+	if detail.Developer != nil {
+		t.Errorf("developer tanpa field publik harus nil: %+v", detail.Developer)
+	}
+}
+
+func TestCreateDraft_Defaults(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	d, err := svc.CreateDraft(context.Background(), admin, DraftRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Published || d.Visibility != models.VisibilityHidden || d.Availability != models.AvailabilityOpen {
+		t.Errorf("draf: published=%v visibility=%s availability=%s", d.Published, d.Visibility, d.Availability)
+	}
+	if d.CommissionScheme == nil || d.CommissionScheme.GrossBps != 300 {
+		t.Errorf("skema bawaan 300 bps, dapat %+v", d.CommissionScheme)
+	}
+	for _, key := range []string{"latitude", "longitude"} {
+		found := false
+		for _, f := range d.PrivateFields {
+			found = found || f == key
+		}
+		if !found {
+			t.Errorf("%s seharusnya privat secara default", key)
+		}
 	}
 }
 
@@ -405,9 +537,9 @@ func TestTrackPublicEvent(t *testing.T) {
 
 	propID := uuid.New()
 	repo.properties[propID] = &models.Property{
-		ID:     propID,
-		Slug:   "rumah-batam-centre",
-		Status: models.StatusActive,
+		ID:          propID,
+		Slug:        "rumah-batam-centre",
+		PublishedAt: func() *time.Time { n := time.Now(); return &n }(), Visibility: models.VisibilityPublic,
 	}
 
 	if err := svc.TrackPublicEvent(context.Background(), "rumah-batam-centre", "whatsapp_click"); err != nil {

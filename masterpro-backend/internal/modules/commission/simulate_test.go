@@ -31,7 +31,7 @@ func TestSimulateMatchesPRDExample(t *testing.T) {
 	if got != want {
 		t.Fatalf("hasil = %+v\ningin  %+v", got, want)
 	}
-	rates := Rates{GrossPercent: 3, ListingSidePercent: 25, ClosingSidePercent: 75, AgentPercent: 80, CompanyPercent: 71, ReferralPercent: 25, SharingPercent: 4}
+	rates := Rates{GrossBps: 300, ListingSideBps: 2500, AgentBps: 8000, GrossPercent: 3, ListingSidePercent: 25, ClosingSidePercent: 75, AgentPercent: 80, CompanyPercent: 71, ReferralPercent: 25, SharingPercent: 4}
 	if got.Rates != rates {
 		t.Fatalf("rates = %+v, ingin %+v", got.Rates, rates)
 	}

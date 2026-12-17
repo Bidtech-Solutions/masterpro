@@ -15,6 +15,7 @@ import (
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/account"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/agent"
+	"github.com/bidtech-solutions/masterpro/backend/internal/modules/auditlog"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/auth"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/commission"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/dashboard"
@@ -103,6 +104,7 @@ func NewRouter(d Deps) (*gin.Engine, error) {
 
 	dashboard.RegisterRoutes(dash, dashboard.NewHandler(dashboard.NewService(dashboard.NewRepository(d.DB, storage.PublicPath))))
 	property.RegisterDashboardRoutes(dash, admin, propertyHandler)
+	auditlog.RegisterRoutes(admin, auditlog.NewHandler(auditlog.NewRepository(d.DB)))
 	sale.RegisterRoutes(admin, sale.NewService(sale.NewRepository(d.DB), reval))
 	commission.RegisterRoutes(dash, commission.NewService(commission.NewRepository(d.DB)))
 	payoutSvc := payout.NewService(payout.NewRepository(d.DB))

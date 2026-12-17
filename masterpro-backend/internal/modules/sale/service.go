@@ -118,8 +118,8 @@ func prepareSale(current scenario, day time.Time, closingID *uuid.UUID) (prepare
 	if p.ListingType != models.ListingSale {
 		return prepared{}, apperror.New(http.StatusUnprocessableEntity, "LISTING_NOT_FOR_SALE", "Komisi penjualan hanya berlaku untuk listing jual")
 	}
-	if p.Status != models.StatusActive {
-		return prepared{}, apperror.Conflict(apperror.CodeInvalidStatusTransition, "Listing harus berstatus Tayang untuk mencatat penjualan")
+	if p.PublishedAt == nil || p.Availability != models.AvailabilityOpen {
+		return prepared{}, apperror.Conflict(apperror.CodeInvalidStatusTransition, "Listing harus sudah dipublikasikan dan berstatus Terbuka untuk mencatat penjualan")
 	}
 	if !p.CreatedAt.IsZero() && day.Format(time.DateOnly) < p.CreatedAt.In(wib).Format(time.DateOnly) {
 		return prepared{}, apperror.Validation(apperror.FieldError{
@@ -138,6 +138,9 @@ func prepareSale(current scenario, day time.Time, closingID *uuid.UUID) (prepare
 	}
 
 	input := commission.Input{
+		Scheme: commission.Scheme{
+			GrossBps: int64(p.CommissionGrossBps), ListingSideBps: int64(p.CommissionListingSideBps), AgentBps: int64(p.CommissionAgentBps),
+		},
 		Price: p.Price, ListingType: p.ListingType,
 		Listing: participant(current.listing), Closing: participant(current.closing),
 	}

@@ -1,6 +1,9 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -48,6 +51,43 @@ type City struct {
 	Province *Province `gorm:"foreignKey:ProvinceID"`
 }
 
+// StringList daftar string yang disimpan sebagai JSONB (private_fields, kpr_banks, cluster_facilities).
+type StringList []string
+
+// Value menyimpan daftar sebagai JSON array (selalu array, bukan null).
+func (l StringList) Value() (driver.Value, error) {
+	if l == nil {
+		return "[]", nil
+	}
+	b, err := json.Marshal([]string(l))
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
+}
+
+// Scan membaca JSONB array.
+func (l *StringList) Scan(src any) error {
+	var raw []byte
+	switch v := src.(type) {
+	case nil:
+		*l = StringList{}
+		return nil
+	case []byte:
+		raw = v
+	case string:
+		raw = []byte(v)
+	default:
+		return fmt.Errorf("StringList: tipe sumber %T tidak didukung", src)
+	}
+	out := []string{}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return err
+	}
+	*l = out
+	return nil
+}
+
 // Property tabel properties. Field opsional bertipe pointer agar NULL tersimpan apa adanya.
 type Property struct {
 	ID                     uuid.UUID  `gorm:"type:uuid;primaryKey"`
@@ -64,7 +104,9 @@ type Property struct {
 	ListingType    ListingType    `gorm:"type:listing_type"`
 	MarketType     MarketType     `gorm:"type:market_type"`
 	PropertyTypeID int16          `gorm:"column:property_type_id"`
-	Status         PropertyStatus `gorm:"type:property_status"`
+	Status         PropertyStatus `gorm:"type:property_status;<-:false"` // turunan trigger, read-only
+	Visibility     Visibility     `gorm:"type:property_visibility;default:hidden"`
+	Availability   Availability   `gorm:"type:property_availability;default:open"`
 
 	Title             string `gorm:"size:160"`
 	Description       string
@@ -96,6 +138,33 @@ type Property struct {
 	Facing        *Facing      `gorm:"type:facing_direction"`
 	YearBuilt     *int16
 	VideoURL      *string `gorm:"size:255"`
+
+	PrivateFields StringList `gorm:"type:jsonb"`
+
+	CommissionGrossBps       int32 `gorm:"default:300"`
+	CommissionListingSideBps int32 `gorm:"default:2500"`
+	CommissionAgentBps       int32 `gorm:"default:8000"`
+
+	// Data primary developer (PRD §7.11).
+	DeveloperName       *string    `gorm:"size:120"`
+	ProjectName         *string    `gorm:"size:120"`
+	ProductName         *string    `gorm:"size:120"`
+	UnitType            *string    `gorm:"size:80"`
+	UnitVariant         *string    `gorm:"size:80"`
+	LeaseholdUntil      *string    `gorm:"size:60"`
+	CarportText         *string    `gorm:"size:80"`
+	BookingFeeText      *string    `gorm:"size:120"`
+	DownPaymentText     *string    `gorm:"size:120"`
+	PromoText           *string    `gorm:"size:255"`
+	PromoPeriod         *string    `gorm:"size:120"`
+	InstallmentEstimate *string    `gorm:"size:160"`
+	KprBanks            StringList `gorm:"type:jsonb"`
+	PaymentScheme       *string    `gorm:"size:255"`
+	HandoverEstimate    *string    `gorm:"size:120"`
+	UnitsAvailable      *string    `gorm:"size:80"`
+	BuildingSpec        *string
+	ClusterFacilities   StringList `gorm:"type:jsonb"`
+	AgentCommissionNote *string    `gorm:"size:120"`
 
 	ViewCount          int32
 	WhatsappClickCount int32

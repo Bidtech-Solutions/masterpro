@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"github.com/bidtech-solutions/masterpro/backend/internal/audit"
 	"github.com/bidtech-solutions/masterpro/backend/internal/database"
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/apperror"
@@ -36,7 +37,8 @@ type Repository interface {
 	GetSaleSummary(ctx context.Context, id uuid.UUID) (*SaleSummary, error)
 	Create(ctx context.Context, prop *models.Property, facilityIDs []int16) error
 	Update(ctx context.Context, prop *models.Property, facilityIDs *[]int16, agentID *uuid.UUID, fields []string) error
-	UpdateStatus(ctx context.Context, id uuid.UUID, previousStatus, status models.PropertyStatus, updaterID uuid.UUID, agentID *uuid.UUID) error
+	Mutate(ctx context.Context, id uuid.UUID, agentID *uuid.UUID, actorID uuid.UUID, fn func(p *models.Property) (*Change, error)) error
+	RecordAudit(ctx context.Context, e audit.Entry)
 	SoftDelete(ctx context.Context, id uuid.UUID, deleterID uuid.UUID) error
 	AddImages(ctx context.Context, propertyID uuid.UUID, images []models.PropertyImage, agentID *uuid.UUID) error
 	ReorderImages(ctx context.Context, propertyID uuid.UUID, order []uuid.UUID, coverImageID uuid.UUID, agentID *uuid.UUID) error
@@ -90,6 +92,8 @@ type cardRow struct {
 	Price                               int64
 	RentPeriod                          *models.RentPeriod
 	IsPriceNegotiable                   bool
+	Availability                        models.Availability
+	PrivateFields                       models.StringList
 	District                            *string
 	LandArea, BuildingArea              *float64
 	Bedrooms, Bathrooms, TotalRooms     *int16
@@ -107,7 +111,7 @@ type cardRow struct {
 }
 
 const cardColumns = `p.id, p.code, p.slug, p.title, p.listing_type, p.market_type, p.price, p.rent_period,
-	p.is_price_negotiable, p.district, p.land_area, p.building_area, p.bedrooms, p.bathrooms, p.total_rooms, p.published_at,
+	p.is_price_negotiable, p.availability, p.private_fields, p.district, p.land_area, p.building_area, p.bedrooms, p.bathrooms, p.total_rooms, p.published_at,
 	pt.id AS pt_id, pt.slug AS pt_slug, pt.name_id AS pt_name_id, pt.name_en AS pt_name_en,
 	c.id AS city_id, c.slug AS city_slug, c.name AS city_name,
 	pr.id AS province_id, pr.slug AS province_slug, pr.name AS province_name,
@@ -161,7 +165,9 @@ func (r *gormRepository) GetPublicBySlug(ctx context.Context, slug string) (*Det
 	_ = r.db.WithContext(ctx).Model(&models.Property{}).
 		Where("id = ?", p.ID).
 		UpdateColumn("view_count", gorm.Expr("view_count + 1")).Error
-	return r.toDetail(p), nil
+	detail := r.toDetail(p)
+	applyPrivacy(detail, p.PrivateFields)
+	return detail, nil
 }
 
 func (r *gormRepository) IncrementPublicCounter(ctx context.Context, slug string, eventType string) error {
@@ -287,10 +293,12 @@ func (r *gormRepository) toCard(row cardRow) Card {
 		},
 		LandArea: row.LandArea, BuildingArea: row.BuildingArea,
 		Bedrooms: row.Bedrooms, Bathrooms: row.Bathrooms, TotalRooms: row.TotalRooms,
-		ImageCount:  row.ImageCount,
-		Agent:       AgentContact{AgentCode: row.AgentCode, Name: row.AgentName, WhatsappNumber: row.AgentWhatsapp},
-		PublishedAt: row.PublishedAt,
+		ImageCount:   row.ImageCount,
+		Agent:        AgentContact{AgentCode: row.AgentCode, Name: row.AgentName, WhatsappNumber: row.AgentWhatsapp},
+		PublishedAt:  row.PublishedAt,
+		Availability: row.Availability,
 	}
+	applyCardPrivacy(&c, row.PrivateFields)
 	if row.CoverKey != nil {
 		img := &ImageMini{URL: storage.URL(r.mediaURL, *row.CoverKey)}
 		if row.CoverWidth != nil {
@@ -338,6 +346,8 @@ func (r *gormRepository) toDetail(p models.Property) *Detail {
 		YearBuilt:         p.YearBuilt,
 		VideoURL:          p.VideoURL,
 		UpdatedAt:         p.UpdatedAt,
+		Availability:      p.Availability,
+		Developer:         developerInfo(&p),
 		Facilities:        make([]DetailFacility, 0, len(p.Facilities)),
 		Images:            make([]DetailImage, 0, len(p.Images)),
 	}
@@ -480,6 +490,21 @@ func (r *gormRepository) ListDashboard(ctx context.Context, agentID *uuid.UUID, 
 			query = query.Where("p.status IN (?)", statuses)
 		}
 	}
+	if q.Availability != "" {
+		if v := splitList(q.Availability); len(v) > 0 {
+			query = query.Where("p.availability IN (?)", v)
+		}
+	}
+	if q.Visibility != "" {
+		query = query.Where("p.visibility = ?", q.Visibility)
+	}
+	if q.Published != nil {
+		if *q.Published {
+			query = query.Where("p.published_at IS NOT NULL")
+		} else {
+			query = query.Where("p.published_at IS NULL")
+		}
+	}
 	if q.ListingType != "" {
 		query = query.Where("p.listing_type = ?", q.ListingType)
 	}
@@ -544,6 +569,8 @@ func (r *gormRepository) ListDashboard(ctx context.Context, agentID *uuid.UUID, 
 		Slug               string
 		Title              string
 		Status             models.PropertyStatus
+		Visibility         models.Visibility
+		Availability       models.Availability
 		ListingType        models.ListingType
 		MarketType         models.MarketType
 		Price              int64
@@ -592,7 +619,7 @@ func (r *gormRepository) ListDashboard(ctx context.Context, agentID *uuid.UUID, 
 
 	var rows []dashRow
 	err := query.Select(`
-		p.id, p.code, p.slug, p.title, p.status, p.listing_type, p.market_type,
+		p.id, p.code, p.slug, p.title, p.status, p.visibility, p.availability, p.listing_type, p.market_type,
 		s.id as sale_id, s.sold_at as sale_date, s.price_snapshot,
 		p.price, p.rent_period, p.is_price_negotiable, p.district,
 		c.id as city_id, c.slug as city_slug, c.name as city_name,
@@ -634,13 +661,16 @@ func (r *gormRepository) ListDashboard(ctx context.Context, agentID *uuid.UUID, 
 		}
 
 		items[i] = DashboardPropertyItem{
-			ID:          row.ID,
-			Code:        row.Code,
-			Slug:        row.Slug,
-			Title:       row.Title,
-			Status:      row.Status,
-			ListingType: row.ListingType,
-			MarketType:  row.MarketType,
+			ID:           row.ID,
+			Code:         row.Code,
+			Slug:         row.Slug,
+			Title:        row.Title,
+			Status:       row.Status,
+			Published:    row.PublishedAt != nil,
+			Visibility:   row.Visibility,
+			Availability: row.Availability,
+			ListingType:  row.ListingType,
+			MarketType:   row.MarketType,
 			PropertyType: RefMini{
 				ID:     row.TypeID,
 				Slug:   row.TypeSlug,
@@ -766,8 +796,6 @@ func (r *gormRepository) Create(ctx context.Context, prop *models.Property, faci
 		if prop.ID == uuid.Nil {
 			prop.ID = uuid.New()
 		}
-		prop.Status = models.StatusDraft
-
 		if err := tx.Create(prop).Error; err != nil {
 			return err
 		}
@@ -837,49 +865,45 @@ func (r *gormRepository) Update(ctx context.Context, prop *models.Property, faci
 	})
 }
 
-func (r *gormRepository) UpdateStatus(ctx context.Context, id uuid.UUID, previousStatus, status models.PropertyStatus, updaterID uuid.UUID, agentID *uuid.UUID) error {
+// Change adalah hasil perubahan siklus listing yang dihitung di dalam transaksi berkunci baris.
+// Updates berisi kolom DB; Action dan Changes dicatat ke audit_logs dalam transaksi yang sama.
+type Change struct {
+	Updates map[string]any
+	Action  string
+	Changes map[string]any
+}
+
+// Mutate mengunci listing, menjalankan fn atas keadaan terkini, lalu menerapkan Change + audit secara atomik.
+// fn boleh mengembalikan (nil, nil) bila tidak ada perubahan.
+func (r *gormRepository) Mutate(ctx context.Context, id uuid.UUID, agentID *uuid.UUID, actorID uuid.UUID, fn func(p *models.Property) (*Change, error)) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var existing models.Property
 		q := tx.Where("id = ? AND deleted_at IS NULL", id)
 		if agentID != nil {
 			q = q.Where("listing_agent_id = ?", *agentID)
 		}
-		if err := q.Clauses(clause.Locking{Strength: "UPDATE"}).First(&existing).Error; err != nil {
+		if err := q.Preload("Images").Preload("PropertyType").
+			Clauses(clause.Locking{Strength: "UPDATE"}).First(&existing).Error; err != nil {
 			return err
 		}
-
-		if existing.Status == models.StatusSold {
-			sale, err := findSaleSummary(tx, id)
-			if err != nil {
-				return err
-			}
-			if sale != nil {
-				return apperror.Conflict("PROPERTY_HAS_SALE", "Status listing terkunci karena penjualan sudah tercatat")
-			}
+		change, err := fn(&existing)
+		if err != nil || change == nil {
+			return err
 		}
-		if existing.Status != previousStatus {
-			return apperror.Conflict(apperror.CodeInvalidStatusTransition, "Status listing sudah berubah")
+		change.Updates["updated_by"] = actorID
+		change.Updates["updated_at"] = time.Now().UTC()
+		if err := tx.Model(&models.Property{}).Where("id = ?", id).Updates(change.Updates).Error; err != nil {
+			return err
 		}
-
-		updates := map[string]interface{}{
-			"status":     status,
-			"updated_by": updaterID,
-			"updated_at": time.Now().UTC(),
-		}
-
-		now := time.Now().UTC()
-		if status == models.StatusActive {
-			if existing.PublishedAt == nil {
-				updates["published_at"] = now
-			}
-			updates["closed_at"] = nil
-		}
-		if status == models.StatusRented {
-			updates["closed_at"] = now
-		}
-
-		return tx.Model(&existing).Updates(updates).Error
+		return audit.New(r.db).RecordRequired(ctx, tx, audit.Entry{
+			ActorID: &actorID, Action: change.Action, EntityType: "property", EntityID: &id, Changes: change.Changes,
+		})
 	})
+}
+
+// RecordAudit mencatat aksi listing di luar transaksi perubahan (kegagalan hanya dicatat di log).
+func (r *gormRepository) RecordAudit(ctx context.Context, e audit.Entry) {
+	audit.New(r.db).Record(ctx, nil, e)
 }
 
 func (r *gormRepository) SoftDelete(ctx context.Context, id uuid.UUID, deleterID uuid.UUID) error {
@@ -1027,7 +1051,7 @@ func (r *gormRepository) DeleteImage(ctx context.Context, propertyID uuid.UUID, 
 		if err := tx.Model(&models.PropertyImage{}).Where("property_id = ?", propertyID).Count(&count).Error; err != nil {
 			return err
 		}
-		if prop.Status == models.StatusActive && count <= 1 {
+		if prop.PublishedAt != nil && count <= 1 {
 			return errors.New("CANNOT_DELETE_LAST_IMAGE_ACTIVE")
 		}
 

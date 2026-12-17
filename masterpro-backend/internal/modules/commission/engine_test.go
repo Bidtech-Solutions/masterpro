@@ -103,6 +103,7 @@ func TestCalculatePRDScenarios(t *testing.T) {
 				t.Fatalf("komisi kotor = %d", result.GrossCommission)
 			}
 			wantRates := Rates{
+				GrossBps: 300, ListingSideBps: 2500, AgentBps: 8000,
 				GrossPercent: 3, ListingSidePercent: 25, ClosingSidePercent: 75, AgentPercent: 80,
 				CompanyPercent: 71, ReferralPercent: 25, SharingPercent: 4,
 			}
@@ -290,4 +291,58 @@ func agentEntry(kind Kind, agentID uuid.UUID, amount int64) Entry {
 
 func companyEntry(kind Kind, amount int64) Entry {
 	return Entry{Kind: kind, Beneficiary: CompanyBeneficiary, Amount: amount}
+}
+
+func TestCalculateCustomScheme(t *testing.T) {
+	listing := uuid.New()
+	closing := uuid.New()
+	// Komisi kotor 2,5%, sisi listing 40%, bagian agen 70%.
+	result, err := Calculate(Input{
+		Scheme:      Scheme{GrossBps: 250, ListingSideBps: 4000, AgentBps: 7000},
+		Price:       1_000_000_000,
+		ListingType: models.ListingSale,
+		Listing:     &Participant{AgentID: listing},
+		Closing:     &Participant{AgentID: closing},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.GrossCommission != 25_000_000 {
+		t.Fatalf("komisi kotor = %d, ingin 25000000", result.GrossCommission)
+	}
+	if got := result.Sides[0].Amount; got != 10_000_000 {
+		t.Fatalf("sisi listing = %d, ingin 10000000", got)
+	}
+	if got := result.Sides[1].Amount; got != 15_000_000 {
+		t.Fatalf("sisi closing = %d, ingin 15000000", got)
+	}
+	var total, agent int64
+	for _, side := range result.Sides {
+		for _, entry := range side.Entries {
+			total += entry.Amount
+			if entry.Kind == AgentCommission {
+				agent += entry.Amount
+			}
+		}
+	}
+	if total != result.GrossCommission {
+		t.Fatalf("jumlah entri = %d, ingin %d", total, result.GrossCommission)
+	}
+	if agent != 17_500_000 { // 70% × 10 jt + 70% × 15 jt
+		t.Fatalf("komisi agen = %d, ingin 17500000", agent)
+	}
+	if result.Rates.GrossBps != 250 || result.Rates.AgentBps != 7000 {
+		t.Fatalf("rates tidak memuat skema: %+v", result.Rates)
+	}
+}
+
+func TestSchemeValidate(t *testing.T) {
+	for _, s := range []Scheme{{GrossBps: 0, ListingSideBps: 2500, AgentBps: 8000}, {GrossBps: 10001, ListingSideBps: 2500, AgentBps: 8000}, {GrossBps: 300, ListingSideBps: -1, AgentBps: 8000}, {GrossBps: 300, ListingSideBps: 2500, AgentBps: 10001}} {
+		if err := s.Validate(); err == nil {
+			t.Errorf("skema %+v seharusnya ditolak", s)
+		}
+	}
+	if err := DefaultScheme.Validate(); err != nil {
+		t.Errorf("skema default ditolak: %v", err)
+	}
 }
