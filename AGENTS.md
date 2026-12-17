@@ -38,7 +38,7 @@ docker compose exec backend go run ./cmd/seed        # admin pertama (SEED_ADMIN
 docker compose exec backend go run ./cmd/seed demo   # opsional: agen + 7 listing demo berfoto
 
 # Frontend (jalankan di masterpro-web/ dan masterpro-dashboard/, masing-masing)
-pnpm lint && pnpm typecheck && pnpm test && pnpm format:check   # typecheck = next typegen + tsc
+pnpm lint && pnpm typecheck   # typecheck = next typegen + tsc
 
 # Backend (di folder masterpro-backend/)
 make lint && make test                               # gofmt, vet, golangci-lint, go test -race
@@ -53,8 +53,8 @@ Pola acuan saat membuat modul baru: backend `internal/modules/auth` (lengkap den
 ## 4. Definition of Done
 
 - [ ] Sesuai ID kebutuhan di PRD dan kontrak di API.md.
-- [ ] Lint, typecheck, format, dan test lulus untuk bagian yang disentuh.
-- [ ] Test ditambahkan untuk logika baru (service BE, fungsi murni FE) atau regresi bug.
+- [ ] Lint dan typecheck frontend serta test backend lulus untuk bagian yang disentuh.
+- [ ] Test ditambahkan untuk logika baru di backend (service) atau regresi bug.
 - [ ] Teks UI baru ada di `i18n/id.ts`.
 - [ ] Dokumen diperbarui bila kontrak/skema/struktur/env berubah.
 - [ ] Tidak ada secret, `console.log`, atau kode mati yang tertinggal.

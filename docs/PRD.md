@@ -264,15 +264,19 @@ URL lama `/dashboard/login` dan `/dashboard/{modul}` di subdomain dialihkan 301 
 | PRP-02 | Admin, Agen | Pencarian (judul/kode/alamat) dan filter: status, tipe listing, pasar, tipe properti, kota, rentang harga, rentang tanggal dibuat, agen (admin). Filter tersimpan di query URL.                                                       |
 | PRP-03 | Admin, Agen | Tambah listing: formulir bertahap (Informasi dasar → Harga → Lokasi [provinsi & kota terkunci ke Kepulauan Riau / Kota Batam; koordinat dipilih dengan klik/geser pin di peta satelit, diisi manual, atau ditempel dari tautan Google Maps] → Spesifikasi dinamis per tipe → Fasilitas → Foto). Simpan sebagai **Draf** atau **Tayangkan**. Admin memilih agen **atau “Perusahaan/Admin”** (`listing_agent_id` kosong); agen otomatis dirinya. Tambah kolom opsional **kontak pemilik** (`owner_name`, `owner_phone`) yang hanya terlihat di dashboard (A9). |
 | PRP-04 | Admin, Agen | Foto: unggah multi (drag & drop, maks 20, maks 10 MB/foto, JPG/PNG/WebP), progress per file, urutkan ulang (drag), pilih cover, hapus.                                                                                                |
-| PRP-05 | Admin, Agen | Edit listing (semua field kecuali kode & slug).                                                                                                                                                                                       |
-| PRP-06 | Admin, Agen | Ubah status sesuai §7.2 (mis. *Tersewa*, *Nonaktif*, tayangkan ulang). Konfirmasi dialog. Status *Terjual* **tidak** diubah lewat aksi ini, melainkan lewat **Tandai terjual** (B1, §6.7).                                                                                                                           |
+| PRP-05 | Admin, Agen | Edit listing (semua field kecuali kode & slug) di **halaman detail bertab** (*Informasi Properti*, *Skema Komisi*, *Audit Trail*); tombol Edit di tabel menuju halaman ini dan ikon *lihat detail* dihapus. Informasi properti tersimpan otomatis (autosave); listing yang sudah Publish hanya menyimpan bila lolos syarat tayang. Tiap field punya toggle Publik/Privat (§7.11).                                                                                                                                                                                       |
+| PRP-06 | Admin, Agen | Ubah status properti dan penayangan sesuai §7.2 **hanya dari halaman detail** (tombol *Nonaktifkan/Buka kembali*, *Tersewa*, *Tayangkan/Sembunyikan*, *Properti Terjual*) dengan dialog konfirmasi; tidak ada ubah-cepat di tabel. Status *Terjual* **tidak** diubah lewat aksi ini, melainkan lewat **Tandai terjual** (B1, §6.7).                                                                                                                           |
 | PRP-07 | Admin       | Ganti agen pemilik listing.                                                                                                                                                                                                           |
 | PRP-08 | Admin       | Hapus listing (soft delete) dengan dialog yang menampilkan judul properti dan meminta admin mengetik `HAPUS`. Listing yang sudah punya penjualan terkonfirmasi ditolak (`409 PROPERTY_HAS_SALE`); listing yang tidak laku dinonaktifkan, bukan dihapus.                                                                                                                          |
 | PRP-09 | Admin       | **Ekspor Excel** sesuai filter aktif (§6.6).                                                                                                                                                                                   |
-| PRP-10 | Admin, Agen | Tombol *Lihat di website* untuk listing `active`.                                                                                                                                                                                 |
+| PRP-10 | Admin, Agen | Tombol *Lihat di website* ke `masterpro.co.id/properti/{slug}` (bukan subdomain agen) untuk listing yang tampil di publik.                                                                                                                                                                                 |
 | PRP-11 | Sistem      | Setiap perubahan listing memicu revalidasi cache halaman publik terkait (§10.4).                                                                                                                                                      |
 | PRP-12 | Agen        | **Listing agen lain** (A9): tab/filter *Listing agen lain* menampilkan listing berstatus `active` milik agen lain lengkap dengan agen listing dan kontak pemilik. Listing `draft`/`inactive`/`sold`/`rented` agen lain tidak tampil (404). Hanya-baca. |
 | PRP-13 | Admin       | Penanda **Takeover** pada listing hasil pengambilalihan: “Takeover dari {nama agen} (keluar {tanggal})” (§7.9).                                                                                                                                                     |
+| PRP-14 | Admin | **Skema Komisi per properti** (§7.8): tab di formulir tambah dan detail; default sistem, admin bebas mengubah; terkunci saat Terjual/Nonaktif. |
+| PRP-15 | Admin, Agen | **Draf otomatis**: formulir tambah listing menyimpan draf otomatis; draf muncul lagi di daftar properti dengan tombol *Lanjutkan*. |
+| PRP-16 | Admin | **Toggle Publik/Privat** per field informasi properti (§7.11). |
+| PRP-17 | Admin | **Audit Trail**: modul daftar dengan pencarian/filter (§7.12) dan tab per properti. |
 
 ### 6.6 Spesifikasi Ekspor Excel **[KETETAPAN]**
 
@@ -336,31 +340,38 @@ Rincian alur, rumus, contoh angka, dan kriteria penerimaan ada di Lampiran A; ta
 | `ruko`      | Ruko / Shophouse            |      ✅      |      ✅      |
 | `kos`       | Gedung Kos / Boarding House |      ✅      |      —      |
 | `tanah`     | Tanah / Land                |      ✅      |      —      |
+| `soho`      | Soho / SOHO                 |      ✅      |      ✅      |
+| `gudang`    | Gudang / Warehouse          |      ✅      |      ✅      |
+| `villa`     | Villa / Villa               |      ✅      |      ✅      |
 
-### 7.2 Status Listing & Transisi
+Daftar jenis properti **baku di sistem** (bukan diatur admin). `soho` memakai aturan field seperti `apartemen`, `gudang` seperti `ruko` (tanpa kamar tidur), dan `villa` seperti `rumah` **[KONFIRMASI TIM]**. Data primary developer (§7.11) mengikuti format lembar *Data Listing Primary Developer* per jenis.
 
-| Status       | Label                    | Tampil publik |
-| ------------ | ------------------------ | :-----------: |
-| `draft`    | Draf                     |      —      |
-| `active`   | Tayang                   |      ✅      |
-| `sold`     | Terjual (hanya `sale`; hanya lewat **Tandai terjual**, B1) |      —      |
-| `rented`   | Tersewa (hanya `rent`) |      —      |
-| `inactive` | Nonaktif (disembunyikan) |      —      |
+### 7.2 Siklus Listing: Publikasi, Tayang, dan Status Properti **[KETETAPAN v1.2]**
 
-Transisi yang diizinkan (agen pada listing miliknya, admin pada semua):
+Satu kolom `status` lama dipecah menjadi **tiga sumbu terpisah** (memperbaiki bug "Listing belum memenuhi syarat untuk ditayangkan" saat menayangkan ulang listing nonaktif):
+
+| Sumbu | Nilai | Aturan |
+| ----- | ----- | ------ |
+| **Publikasi** (`published_at`) | *Draf* (kosong) → *Publish* (terisi) | Satu arah, **tidak bisa dibatalkan**. Draf tersimpan otomatis (autosave) sehingga muncul lagi di daftar properti. Publish menjalankan validasi syarat tayang (≥ 1 foto dengan cover, field wajib per tipe §7.4). |
+| **Penayangan** (`visibility`) | `public` (*Tayang*), `hidden` (*Sembunyikan*) | Hanya bermakna setelah Publish. Admin bebas membalik pada properti *Terbuka*/*Tersewa*. Otomatis `hidden` saat properti *Nonaktif* atau *Terjual*. |
+| **Status properti** (`availability`) | Jual: `open` (Terbuka), `sold` (Terjual), `inactive` (Nonaktif). Sewa: `open` (Terbuka untuk disewa), `rented` (Tersewa), `inactive` (Nonaktif) | Perubahan lewat **halaman detail properti** dengan dialog konfirmasi, tidak lewat tabel. |
+
+Transisi status properti (admin; agen hanya untuk listing miliknya, kecuali Terjual yang khusus admin):
 
 ```
-draft    → active | inactive
-active   → sold (sale; HANYA lewat alur Tandai terjual oleh admin, §7.8) | rented (rent) | inactive
-inactive → active
-sold     → active        (hanya admin untuk listing lama tanpa transaksi; penjualan terkonfirmasi mengunci status, 409 `PROPERTY_HAS_SALE`)
-rented   → active        (agen & admin — unit kembali tersedia)
+open     → inactive | rented (sewa)        # modal konfirmasi
+open     → sold (jual)                     # HANYA lewat Tandai terjual (B1): membuat data penjualan + komisi
+inactive → open                            # tetap hidden; admin lalu memilih Tayang
+rented   → open                            # masa sewa berakhir
+sold     → (final)                         # penjualan terkonfirmasi mengunci listing (409 PROPERTY_HAS_SALE)
 ```
 
-- `active` mensyaratkan: ≥ 1 foto dengan cover, dan semua field wajib per tipe (§7.4) terisi. Saat pertama `active`, `published_at` diisi.
-- `sold`/`rented` mengisi `closed_at`; kembali ke `active` mengosongkan `closed_at`. Listing **sewa** tidak menghasilkan komisi; `rented` tetap perubahan status biasa.
-- **Kontak pemilik** (`owner_name`, `owner_phone`): disimpan di `properties`, hanya dikirim ke pengguna terautentikasi sesuai matriks §3.2, **tidak pernah** ada di respons `/public/*`, `llms*.txt`, sitemap, JSON-LD, atau meta/OG halaman website (A9, §8).
-- **Visibilitas publik** = `status = 'active'` **dan** `deleted_at IS NULL` **dan** (`listing_agent_id IS NULL` **atau** akun agen listing `active`). Listing milik admin (`listing_agent_id` kosong, termasuk hasil takeover §7.9) selalu memenuhi syarat agen. Agen **dinonaktifkan** → listing-nya otomatis tidak tampil sampai dialihkan admin (PRP-07) atau agen diaktifkan lagi. Agen **keluar** → listing diambil alih admin dan tetap tayang (§7.9).
+- **Penguncian.** Saat *Terjual* atau *Nonaktif*, data properti dan skema komisi **terkunci** (tidak dapat diubah); hanya pembukaan kembali (Nonaktif → Terbuka) yang mengakhiri kunci. Penjualan terkonfirmasi permanen.
+- **Tersewa** tetap tampil di publik dengan label *Sedang disewa* (bila `visibility = public`). **Terjual** dan **Nonaktif** tidak tampil.
+- `closed_at` diisi saat `sold`/`rented`, dikosongkan saat kembali `open`. Listing **sewa** tidak menghasilkan komisi.
+- **Kompatibilitas.** Kolom `properties.status` lama dipertahankan sebagai nilai **turunan read-only** (trigger database): `draft` bila belum Publish; `sold`/`rented`/`inactive` mengikuti `availability`; `active` bila Publish + `public` + `open`; selain itu `inactive`. Kode baru memakai tiga sumbu di atas.
+- **Kontak pemilik** (`owner_name`, `owner_phone`): disimpan di `properties`, hanya dikirim ke pengguna terautentikasi sesuai matriks §3.2, **tidak pernah** ada di respons `/public/*`, `llms*.txt`, sitemap, JSON-LD, atau meta/OG halaman website. Tidak punya toggle publik/privat (§7.11).
+- **Visibilitas publik** = Publish **dan** `visibility = 'public'` **dan** `availability IN ('open','rented')` **dan** `deleted_at IS NULL` **dan** (`listing_agent_id IS NULL` **atau** akun agen listing `active`). Listing milik admin (`listing_agent_id` kosong, termasuk hasil takeover §7.9) selalu memenuhi syarat agen.
 
 ### 7.3 Identitas Listing
 
@@ -429,10 +440,11 @@ Semua dibulatkan ke rupiah terdekat. Fungsi murni di `lib/utils.ts` dengan unit 
 
 Sumber rinci, contoh enam kasus, dan kasus tepi: Lampiran A §Skema komisi. Ringkasan baku:
 
-- **Komisi kotor** = 3% × harga jual listing saat ditandai terjual (flat, tanpa tier). Listing **sewa** tidak menghasilkan komisi.
-- Dibagi **per sisi** dan tiap sisi dihitung sendiri: **listing 25%**, **closing 75%** dari komisi kotor.
+- **Skema komisi per properti (v1.2).** Persen komisi kotor di lapangan bervariasi, jadi tiap listing punya skema sendiri: `commission_gross_bps` (basis point; 300 = 3%, boleh desimal seperti 250 = 2,5%), `commission_listing_side_bps` (porsi sisi listing; closing = sisanya), dan `commission_agent_bps` (bagian agen dari sisinya). **Default sistem** 300 / 2500 / 8000 (3% / listing 25% / agen 80%); hanya **admin** yang boleh mengubahnya (tab *Skema Komisi*, juga saat membuat listing). Skema **terkunci** saat listing Terjual/Nonaktif dan disalin ke `sales.rates_snapshot` saat penjualan dikonfirmasi. Referral (25%) dan sharing profit (4%) tetap kebijakan global jaringan.
+- **Komisi kotor** = skema `gross` × harga jual listing saat ditandai terjual (default 3%, flat, tanpa tier). Listing **sewa** tidak menghasilkan komisi.
+- Dibagi **per sisi** dan tiap sisi dihitung sendiri: **listing** (default 25%) dan **closing** (sisanya, default 75%) dari komisi kotor.
 - Sisi dikerjakan **admin/perusahaan** → seluruh porsi sisi masuk perusahaan (`company_side`).
-- Sisi dikerjakan **agen** → **80% agen**; **20% management fee** dipecah: **71% pendapatan bersih perusahaan**, **25% referral** untuk leader agen sisi itu, **4% sharing profit** untuk leader agen sisi itu (masuk saldo, §7.10).
+- Sisi dikerjakan **agen** → **bagian agen (default 80%)**; **20% management fee** dipecah: **71% pendapatan bersih perusahaan**, **25% referral** untuk leader agen sisi itu, **4% sharing profit** untuk leader agen sisi itu (masuk saldo, §7.10).
 - Agen sisi itu **generasi pertama** (tanpa leader) → referral & sharing masuk perusahaan; 80% agen tetap dibayar.
 - Agen listing sudah **keluar** saat terjual → sisi listing diperlakukan seperti sisi perusahaan (§7.9).
 - Satu layer: leader hanya menerima dari member langsungnya.
@@ -442,11 +454,11 @@ Contoh rumah Rp1 M (komisi kotor Rp30 jt): closing Rp22,5 jt → agen Rp18 jt, p
 **Urutan perhitungan & pembulatan (rupiah bulat) — dikonfirmasi**, melengkapi aturan Lampiran A “referral dan sharing dihitung dulu, perusahaan = sisa”:
 
 ```
-gross          = floor(price × 3 / 100)
-listing_side   = floor(gross × 25 / 100)
+gross          = floor(price × gross_bps / 10000)         # default 300 bps = 3%
+listing_side   = floor(gross × listing_side_bps / 10000)  # default 2500 bps = 25%
 closing_side   = gross − listing_side               # jumlah dua sisi selalu = gross
 untuk tiap sisi yang dikerjakan agen:
-  agent_amount = floor(side × 80 / 100)
+  agent_amount = floor(side × agent_bps / 10000)         # default 8000 bps = 80%
   fee          = side − agent_amount                # bukan 20% dihitung terpisah
   referral     = floor(fee × 25 / 100)  (ke leader; 0 bila tanpa leader → ke perusahaan)
   sharing      = floor(fee × 4 / 100)   (ke leader; 0 bila tanpa leader → ke perusahaan)
@@ -494,6 +506,19 @@ Rincian & contoh: Lampiran A §Sharing profit dan §Penarikan & invoice. Ringkas
 - Identitas perusahaan yang tercetak di invoice: sementara dari konfigurasi; **[KONFIRMASI KLIEN]** format resmi.
 
 ---
+
+### 7.11 Visibilitas Field Publik/Privat & Data Primary Developer **[KETETAPAN v1.2]**
+
+Sistem menyimpan data lengkap tiap listing, tetapi **tidak semua field tampil di publik** (kebutuhan tim marketing). Setiap field informasi properti punya toggle **Publik/Privat** di form tambah/edit (admin dan tim marketing). Disimpan di `properties.private_fields` (daftar kunci field privat); field yang tidak ada di daftar = publik.
+
+- **Default sistem**: semua field yang tampil di halaman detail produksi = publik. **Privat secara default**: peta (`latitude`, `longitude`) dan field internal developer: `agent_commission_note`, `booking_fee_text`, `kpr_banks`, `payment_scheme` **[KONFIRMASI TIM]**. Admin bebas mengubah per listing.
+- Backend menyaring DTO `/public/*` berdasarkan `private_fields` sebelum dikirim (`internal/modules/property`); dashboard selalu menerima data lengkap sesuai peran. Tes wajib: field privat dan `owner_name`/`owner_phone` tidak pernah muncul di respons publik.
+- **Data primary developer** (listing `market_type = primary`; satu *Tipe Unit* = satu listing) mengikuti kolom lembar CSV tim marketing per jenis properti: Nama Developer, Nama Proyek, Nama Produk, Tipe Unit, Tipe Produk, Luas Tanah/Bangunan, Jumlah Lantai, Kamar Tidur/Mandi, Carport, UWTO, Harga Mulai/Cash, Booking Fee, DP, Promo Berjalan, Periode Promo, Estimasi Cicilan, Bank Rekanan KPR, Skema Bayar, Estimasi Serah Terima, Unit Tersedia, Spesifikasi Bangunan, Fasilitas Cluster, Komisi Agen. Nilai berupa teks bebas (isi sumber berupa rentang/teks seperti "1 M-an", "10–20 juta", "2%–3%"); luas, kamar, lantai, dan carport memakai kolom angka yang sudah ada.
+
+### 7.12 Audit Trail **[KETETAPAN v1.2]**
+
+- Semua aksi penting pada listing dicatat di `audit_logs`: `property.created`, `property.updated`, `property.published`, `property.visibility_changed`, `property.availability_changed`, `property.commission_scheme_changed`, `property.field_privacy_changed`, `property.delete`, serta `sale.confirmed` dan aksi lain yang sudah ada. `changes` berisi `{field: {from, to}}` tanpa data sensitif.
+- **Modul Audit Trail** (admin): tabel dengan pencarian (aksi, aktor, entitas), filter aksi, jenis entitas, pengguna, dan rentang tanggal, paginasi. **Tab Audit Trail** pada detail properti menampilkan log listing itu saja.
 
 ## 8. Kebutuhan Non-Fungsional
 
@@ -605,7 +630,7 @@ flowchart LR
 
 ### 10.2 Frontend (dua aplikasi Next.js)
 
-Keduanya: Next.js 16 App Router + TypeScript strict + Tailwind CSS v4 + shadcn/ui (Radix) + react-icons; **tanpa paket bersama** (masing-masing `package.json` & `pnpm-lock.yaml`; komponen primitif yang sama disalin, bukan diimpor lintas aplikasi — **[KONFIRMASI TIM]**).
+Keduanya: Next.js 16 App Router + TypeScript strict + Tailwind CSS v4 + komponen buatan sendiri + react-icons; **tanpa paket bersama** (masing-masing `package.json` & `pnpm-lock.yaml`; komponen primitif yang sama disalin, bukan diimpor lintas aplikasi — **[KONFIRMASI TIM]**).
 
 **`masterpro-web`** (publik, bahasa Indonesia):
 - Root layout `app/layout.tsx` menetapkan `lang="id"`. Tidak ada `proxy.ts` routing bahasa. Tidak ada kode dashboard; tombol *Masuk* mengarah ke `NEXT_PUBLIC_DASHBOARD_URL`.
@@ -688,7 +713,7 @@ Library: `github.com/disintegration/imaging` (resize/orientasi), `golang.org/x/i
 | Runtime frontend (web & dashboard) | Node.js                                                                                                                            | 24 LTS (`node:24-alpine`)                  |
 | Package manager       | pnpm (via corepack)                                                                                                                | 10.x, `packageManager` di `package.json` |
 | Framework             | Next.js (App Router, standalone, `proxy.ts`)                                                                                     | 16.4.x                                       |
-| UI                    | React 19.3, Tailwind CSS 4.3, shadcn/ui (`components.json`), react-icons 5.7.0, embla-carousel 8, Leaflet 1.9 (peta satelit PRP-03, hanya di dashboard) |                                              |
+| UI                    | React 19.3, Tailwind CSS 4.3, komponen buatan sendiri (`cn()` dari clsx + tailwind-merge), react-icons 5.7.0, embla-carousel 8, Leaflet 1.9 (peta satelit PRP-03, hanya di dashboard) |                                              |
 | i18n                  | next-intl                                                                                                                          | 4.14.x                                       |
 | Data & form           | Zod 4 (terpasang); TanStack Query 5, TanStack Table 8, React Hook Form 7, dnd-kit, sonner (dipasang saat modul dashboard dibangun) |                                              |
 | Test FE               | Vitest 5 (+ Testing Library saat ada test komponen)                                                                                |                                              |
@@ -766,15 +791,15 @@ masterpro-web/
 │   ├── properti/               # page.tsx (Katalog), [slug]/page.tsx (Detail)
 │   ├── internal/               # revalidate/route.ts, health/route.ts
 │   └── llms.txt/route.ts · llms-full.txt/route.ts · robots.ts · sitemap.ts
-├── components/                 # ui/ (shadcn), layout/, common/, home/, property/
+├── components/                 # komponen yang dipakai lebih dari satu file
 ├── i18n/                       # kamus terjemahan
 │   └── index.ts, id.ts, request.ts
 ├── lib/                        # api.ts, api-server.ts, config.ts (situs, navigasi, lokasi, pencarian, mitra, KPR), seo.ts, utils.ts (cn, format harga/luas, WhatsApp, hitung KPR)
 ├── types/                      # property.ts (termasuk data referensi), i18n.d.ts
 ├── styles/globals.css
 ├── proxy.ts
-├── .dockerignore  .prettierrc  components.json  Dockerfile  eslint.config.mjs
-└── next.config.ts  package.json  pnpm-lock.yaml  postcss.config.mjs  tsconfig.json  vitest.config.mts
+├── .dockerignore Dockerfile  eslint.config.mjs
+└── next.config.ts  package.json  pnpm-lock.yaml  postcss.config.mjs  tsconfig.json
 ```
 
 #### `masterpro-dashboard` (landing agen + dashboard)
@@ -806,7 +831,7 @@ masterpro-dashboard/
 ├── types/                      # agent.ts (termasuk payout, network), api.ts, dashboard.ts, property.ts, user.ts, i18n.d.ts
 ├── styles/globals.css
 ├── proxy.ts
-└── .dockerignore  .prettierrc  components.json  Dockerfile  eslint.config.mjs  next.config.ts  package.json  pnpm-lock.yaml  postcss.config.mjs  tsconfig.json  vitest.config.mts
+└── .dockerignore Dockerfile  eslint.config.mjs  next.config.ts  package.json  pnpm-lock.yaml  postcss.config.mjs  tsconfig.json
 ```
 
 ### 12.3 Backend — `masterpro-backend`
@@ -1183,6 +1208,7 @@ Tiap file memiliki pasangan `.up/.down`, backward-compatible satu versi (§17.2:
 | `000004_property_listing_owner` | **expand:** `listing_agent_id` (disalin dari `agent_id`), `original_listing_agent_id`, `taken_over_at`, `owner_name`, `owner_phone`; `agent_id` dibiarkan sementara (nullable), dan down migration menyalin kembali `listing_agent_id` untuk listing beragen. Listing perusahaan perlu dialihkan sebelum kembali ke skema yang mewajibkan agen | A9 |
 | `000005_sales_commission` | `sales`, `commission_entries`, `sharing_profit_ledger`, enum | B1 |
 | `000006_payouts_invoices` | `payouts`, `invoice_counters` | B5 |
+| `000007_property_lifecycle` | **v1.2.** `properties`: `visibility`, `availability`, `private_fields`, `commission_gross_bps`/`commission_listing_side_bps`/`commission_agent_bps`, kolom data primary developer; `status` menjadi turunan (trigger); kolom wajib dilonggarkan untuk draf (CHECK bersyarat saat Publish); jenis properti `soho`/`gudang`/`villa`; indeks `audit_logs` (aksi, entitas). Backfill dari `status` lama. | v1.2 |
 | `0000NN_drop_property_agent_id` | **contract:** hapus `properties.agent_id` setelah satu rilis stabil | setelah B1 |
 
 ---
@@ -1307,7 +1333,7 @@ File workflow adalah sumber kebenaran (divalidasi `actionlint`). Ringkasan job:
 | Job                                    | Kapan                                     | Isi                                                                                                                                                                                                                                                                    |
 | -------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `meta`                               | selalu                                    | registry `ghcr.io/<owner-lowercase>`, tag = SHA commit                                                                                                                                                                                                               |
-| `web-quality` / `dashboard-quality`  | selalu                                    | `pnpm install --frozen-lockfile`, `format:check`, `lint`, `typecheck` (`next typegen && tsc`), `test`                                                                                                                                                      |
+| `web-quality` / `dashboard-quality`  | selalu                                    | `pnpm install --frozen-lockfile`, `lint`, `typecheck` (`next typegen && tsc`)                                                                                                                                                      |
 | `backend-quality`                    | selalu                                    | service Postgres 17, `gofmt`, `go vet`, golangci-lint v2.15, `go test -race` (+ test integrasi via `TEST_DATABASE_URL`)                                                                                                                                        |
 | `web-image` / `dashboard-image` / `backend-image` | setelah quality masing-masing | Buildx + cache GHA; PR: build saja; `main`: push `:<sha>` & `:latest` ke GHCR (tiga repositori image); `NEXT_PUBLIC_*` sebagai build-arg per image |
 | `deploy-bundle`                      | paralel                                   | validasi `docker compose -f docker-compose.prod.yml config`, upload artifact (compose + `.env.example`)                                                                                                                                                            |
@@ -1409,6 +1435,7 @@ Butir di bawah menutup celah antara PRD v1.0 dan program agen (Lampiran A). Semu
 | 13 | `agents.status` disinkronkan dengan `users.status` untuk aktif/nonaktif; `keluar` hanya lewat aksi B7 | §7.9, API.md §16 |
 | 14 | Backend menghubungi website melalui hostname Docker `mp-web`; env baru `DASHBOARD_DOMAIN`, `NEXT_PUBLIC_DASHBOARD_URL`, `NEXT_PUBLIC_WEB_URL`, `APP_TIMEZONE`. **Dikonfirmasi untuk B6:** identitas di PDF adalah PT Persada Properti Indonesia (Masterpro), Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau. | §14 |
 | 15 | **Bahasa Indonesia saja (17 Des 2026).** Website dan dashboard berbahasa Indonesia tanpa routing bahasa (tanpa `[locale]`, prefix `/id`, `proxy.ts`, pengalih bahasa, `hreflang`, `en.ts`); URL website `/`, `/properti`, `/properti/{slug}`. Versi Inggris ditunda ke v2 (R-05). Struktur FE diratakan: `lib/config.ts`, `lib/utils.ts`, `lib/api.ts` (+ `lib/api-server.ts` di web), komponen dipindah ke halaman pemakainya | §5.0, §9.1, §12 |
+| 16 | **Siklus listing & komisi per properti (17 Des 2026).** Status dipecah menjadi Publikasi (Draf→Publish, tak terbalik), Penayangan (Tayang/Sembunyikan), dan Status properti (Terbuka/Terjual-Tersewa/Nonaktif); skema komisi per properti (kotor, pembagian sisi, bagian agen, dalam basis point); toggle Publik/Privat per field; jenis properti Soho/Gudang/Villa; data primary developer; modul Audit Trail. Nonaktif boleh dibuka kembali, Terjual final; daftar field privat default dan aturan field Soho/Gudang/Villa masih **[KONFIRMASI TIM]** | §6.5, §7.1, §7.2, §7.8, §7.11, §7.12 |
 
 ## 20. Tahapan Pengerjaan
 

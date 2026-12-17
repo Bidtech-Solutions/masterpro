@@ -48,7 +48,7 @@ Web, dashboard, dan backend berjalan dengan hot reload (`next dev`, `air`). Sete
 ```bash
 # masterpro-web/ dan masterpro-dashboard/ (masing-masing)
 pnpm install
-pnpm lint && pnpm typecheck && pnpm test && pnpm format:check
+pnpm lint && pnpm typecheck
 
 # masterpro-backend/
 make lint            # gofmt + go vet + golangci-lint

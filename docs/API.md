@@ -29,6 +29,7 @@ Konteks produk, aturan bisnis, dan skema database: lihat [`PRD.md`](./PRD.md) (�
 17. [Pembayaran & Invoice](#17-pembayaran--invoice)
 18. [Laporan Komisi (Admin)](#18-laporan-komisi-admin)
 19. [Ringkasan Perubahan v1.1](#19-ringkasan-perubahan-v11)
+20. [Siklus Listing, Skema Komisi & Audit (v1.2)](#20-siklus-listing-skema-komisi--audit-v12)
 
 ---
 
@@ -874,13 +875,9 @@ Body: field §12.2, semua opsional (`code`, `slug`, `status` tidak dapat diubah 
 
 **204**. Soft delete (`deleted_at`). Memicu revalidasi. Dicatat di audit. Listing yang sudah punya penjualan terkonfirmasi **tidak dapat dihapus** → `409 PROPERTY_HAS_SALE`, karena komisi dan pembayarannya masih merujuk ke listing itu. Listing yang tidak laku cukup dinonaktifkan (§12.6).
 
-### 12.6 `PATCH /properties/{id}/status` 🔐
+### 12.6 `PATCH /properties/{id}/status` 🔐 — **dihapus (v1.2)**
 
-```json
-{ "status": "sold" }
-```
-
-Transisi sesuai PRD §7.2. **`sold` tidak dapat ditetapkan di endpoint ini** → `422 SALE_STATUS_NOT_ALLOWED`; gunakan **Tandai terjual** (§14), yang juga mencatat komisi. `rented` tetap lewat sini (tanpa komisi). Admin bisa mengembalikan listing lama berstatus `sold` ke `active` selama belum ada transaksi. Bila ada penjualan terkonfirmasi, status terkunci dan perubahan ditolak `409 PROPERTY_HAS_SALE`. **200** → `data: Property`. Error: `409 INVALID_STATUS_TRANSITION`, `422 PUBLISH_REQUIREMENTS_NOT_MET`:
+Status listing dipecah menjadi tiga sumbu (PRD §7.2). Gunakan `POST /properties/{id}/publish`, `PATCH /properties/{id}/visibility`, dan `PATCH /properties/{id}/availability` (§20.3–§20.5); penjualan tetap lewat Tandai terjual (§14). Kode error `PUBLISH_REQUIREMENTS_NOT_MET` (422) kini dikembalikan oleh `publish` dengan bentuk yang sama:
 
 ```json
 {
@@ -1341,3 +1338,62 @@ Karena klien web dan dashboard berada dalam satu monorepo dan dirilis bersama (s
 2. Tambahkan DTO di `dto.go`, route di `routes.go` modul terkait, registrasi di `internal/http/router.go`.
 3. Tambahkan tipe di `types/*` dan fungsi pemanggil di `lib/api-server.ts` (web) atau `lib/api.ts` (dashboard) pada aplikasi frontend yang memakainya (`masterpro-web` dan/atau `masterpro-dashboard`; sebelum A1: `frontend/`).
 4. Test service (unit) + test handler untuk kode status utama.
+
+## 20. Siklus Listing, Skema Komisi & Audit (v1.2)
+
+Sumber aturan: PRD §7.2, §7.8, §7.11, §7.12. Menambah endpoint dan mengubah objek Property (§4.5) serta `PATCH /properties/{id}/status` (§12.6).
+
+### 20.1 Objek Property (dashboard) — field baru
+
+| Field | Tipe | Keterangan |
+| ----- | ---- | ---------- |
+| `published` | bool | `published_at` terisi (Publish, tak terbalik). |
+| `visibility` | `public` \| `hidden` | Penayangan. |
+| `availability` | `open` \| `sold` \| `rented` \| `inactive` | Status properti. |
+| `status` | string | **Deprecated**, turunan read-only (PRD §7.2). |
+| `commission_scheme` | object | `{gross_bps, listing_side_bps, agent_bps}` (integer, 300 = 3%). |
+| `private_fields` | string[] | Kunci field privat (PRD §7.11). |
+| `developer` | object \| null | Data primary developer: `developer_name`, `project_name`, `product_name`, `unit_type`, `unit_variant`, `leasehold_until`, `carport_text`, `booking_fee_text`, `down_payment_text`, `promo_text`, `promo_period`, `installment_estimate`, `kpr_banks[]`, `payment_scheme`, `handover_estimate`, `units_available`, `building_spec`, `cluster_facilities[]`, `agent_commission_note`. |
+
+`property_type.slug` bertambah `soho`, `gudang`, `villa` (§4.1, §7.1). Respons publik (`/public/*`, §4.3–4.4) memuat `availability` (`open`|`rented`, untuk label *Sedang disewa*) dan hanya field yang tidak ada di `private_fields`; `developer` dan peta mengikuti toggle. `owner_name`/`owner_phone` tidak pernah dikirim.
+
+### 20.2 `POST /properties/draft` 🔐 · `PATCH /properties/{id}` 🔐 (autosave)
+
+`POST /properties/draft` membuat draf kosong (`201`, hanya `property_type`/`listing_type` opsional). `PATCH /properties/{id}` menerima field parsial; header/field `expected_updated_at` mencegah tabrakan (`409 CONFLICT`). Pada listing yang belum Publish validasi syarat tayang **tidak** dijalankan; pada listing Publish perubahan ditolak `422 PUBLISH_REQUIREMENTS_NOT_MET` bila melanggar syarat. Listing Terjual/Nonaktif ditolak `409 PROPERTY_LOCKED`.
+
+### 20.3 `POST /properties/{id}/publish` 🔐
+
+Publish draf (satu arah). `422 PUBLISH_REQUIREMENTS_NOT_MET` bila syarat tayang belum terpenuhi; `409 ALREADY_PUBLISHED` bila sudah.
+
+### 20.4 `PATCH /properties/{id}/visibility` 🔐
+
+```json
+{ "visibility": "public" }
+```
+Hanya setelah Publish dan saat `availability` `open`/`rented`; selain itu `409 INVALID_STATUS_TRANSITION`.
+
+### 20.5 `PATCH /properties/{id}/availability` 🔐
+
+```json
+{ "availability": "inactive", "confirm": true }
+```
+Transisi PRD §7.2 (`open→inactive|rented`, `inactive→open`, `rented→open`). `sold` → `422 SALE_STATUS_NOT_ALLOWED` (pakai §14). `confirm: true` wajib (`422 CONFIRMATION_REQUIRED`). Nonaktif otomatis menjadikan `visibility = hidden`.
+
+### 20.6 `GET|PATCH /properties/{id}/commission-scheme` 👑
+
+```json
+{ "gross_bps": 250, "listing_side_bps": 2500, "agent_bps": 8000 }
+```
+`gross_bps` 0–10000 (> 0), `listing_side_bps` 0–10000, `agent_bps` 0–10000; `422 VALIDATION_ERROR` bila di luar rentang. `409 PROPERTY_LOCKED` bila Terjual/Nonaktif. `GET /commission/defaults` 🔐 mengembalikan skema default sistem. Penjualan (§14) memakai skema ini dan menyimpannya di `rates_snapshot`.
+
+### 20.7 `PATCH /properties/{id}/field-privacy` 👑
+
+```json
+{ "private_fields": ["latitude", "longitude", "booking_fee_text"] }
+```
+Hanya kunci yang dikenali (`422` bila tidak). Kontak pemilik tidak termasuk.
+
+### 20.8 `GET /audit-logs` 👑 · `GET /properties/{id}/audit` 👑
+
+Query: `q` (cari aksi/aktor/entitas), `action`, `entity_type`, `entity_id`, `actor_id`, `from`, `to` (ISO 8601), `page`, `per_page`. Item: `{id, action, entity_type, entity_id, entity_label, actor: {id, name} | null, changes, ip_address, created_at}`. Urut `created_at` menurun; `meta` berisi paginasi (§3.1).
+
