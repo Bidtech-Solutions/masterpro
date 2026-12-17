@@ -505,9 +505,9 @@ func (s *service) CreateDraft(ctx context.Context, principal middleware.Principa
 func (s *service) applyCreateDefaults(p *models.Property) {
 	p.Visibility = models.VisibilityHidden
 	p.Availability = models.AvailabilityOpen
-	p.CommissionGrossBps = int32(commission.DefaultScheme.GrossBps)
-	p.CommissionListingSideBps = int32(commission.DefaultScheme.ListingSideBps)
-	p.CommissionAgentBps = int32(commission.DefaultScheme.AgentBps)
+	p.CommissionGrossBps = int32(commission.DefaultScheme.GrossBps) //nolint:gosec // konstanta bps ≤ 10000
+	p.CommissionListingSideBps = int32(commission.DefaultScheme.ListingSideBps) //nolint:gosec // konstanta bps ≤ 10000
+	p.CommissionAgentBps = int32(commission.DefaultScheme.AgentBps) //nolint:gosec // konstanta bps ≤ 10000
 	if p.PrivateFields == nil {
 		p.PrivateFields = models.StringList(slices.Clone(DefaultPrivateFields))
 	}
