@@ -284,14 +284,15 @@ Dibuat di backend dengan `excelize`, `GET /api/v1/properties/export` (filter sam
 
 **Sheet 1 — "Daftar Properti"**
 
-- Baris 1: judul "Laporan Data Properti — MasterPro Real Estate" (bold 14pt, merge).
-- Baris 2: "Dibuat: {tanggal jam WIB} oleh {nama admin}". Baris 3: "Filter: {ringkasan filter atau 'Semua'}".
+- Logo MasterPro (`Maspro-01.png`, di-embed di backend, ±41×34 px) di pojok kiri atas, sel `A1:B3` digabung.
+- Baris 1: judul "Laporan Data Properti — MasterPro Real Estate" (bold 14pt, merge `C1:AD1`).
+- Baris 2: "Dibuat: {tanggal jam WIB} oleh {nama admin}" (merge `C2:AD2`). Baris 3: "Filter: {ringkasan filter atau 'Semua'}" (merge `C3:AD3`).
 - Baris 5: header — latar navy `#0D2B6B`, teks putih bold, rata tengah, wrap.
 - Kolom: No · Kode · Judul · Jual/Sewa · Pasar · Tipe Properti · Provinsi · Kota · Kecamatan · Alamat · Harga (Rp) · Periode Sewa · Nego · LT (m²) · LB (m²) · KT · KM · Sertifikat · Furnishing · Status · Agen · Kode Agen · WhatsApp Agen · Dilihat · Klik WA · Tayang · Ditutup · Dibuat · Diperbarui · URL Publik.
 - Format: harga `#,##0`; luas `#,##0.00`; tanggal `dd/mm/yyyy hh:mm`; baris zebra abu sangat muda; border tipis; freeze pane di bawah header; autofilter; lebar kolom disesuaikan; kolom Status diwarnai sesuai status.
 - Baris akhir: total listing & total nilai harga listing *sale* yang berstatus `active`.
 
-**Sheet 2 — "Ringkasan"**: jumlah listing per status, per tipe properti, per Jual/Sewa, dan per agen (agen × status).
+**Sheet 2 — "Ringkasan"**: logo di `A1:A3`, judul di `B1:Z1`, tanggal data di `B2:Z2`; tabel mulai baris 5. Isi: jumlah listing per status, per tipe properti, per Jual/Sewa, dan per agen (agen × status).
 
 ### 6.7 Program Agen, Jaringan Leader & Komisi (v1.1)
 
