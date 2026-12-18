@@ -822,7 +822,6 @@ const messages = {
     heroTitleAccent: "bersama MasterPro",
     heroSubtitle: "100% freelance dengan jam kerja fleksibel, komisi transparan hingga 80%, dan dukungan penuh sampai serah terima.",
     heroCtaRegister: "Daftar jadi agen",
-    heroExploreProgram: "Lihat cara kerja",
     heroCollageLeftAlt:
       "Dua agen properti MasterPro berdiskusi meninjau listing pada tablet di galeri modern.",
     heroCollageRightAlt:
@@ -890,7 +889,6 @@ const messages = {
     facilitiesTitle: "Dukungan dari awal hingga transaksi",
     facilitiesTitleLead: "Dukungan hingga",
     facilitiesTitleAccent: "serah terima",
-    facilitiesHint: "Pilih panel untuk melihat rincian dukungan.",
     facilitiesMobileHint: "Geser atau tekan panah untuk melihat 6 dukungan.",
     facilitiesPrev: "Fasilitas sebelumnya",
     facilitiesNext: "Fasilitas berikutnya",
@@ -961,8 +959,7 @@ const messages = {
     simulatorPresetGroup: "Pilihan cepat harga jual",
     simulatorPriceRequired: "Masukkan harga jual lebih dari nol.",
     simulatorPriceMax: "Harga jual maksimal {max}.",
-    simulatorListingLegend: "Sisi listing",
-    simulatorClosingLegend: "Sisi closing",
+    simulatorListingLegend: "Daftar listing",
     simulatorWorkedByAgent: "Agen",
     simulatorWorkedByCompany: "Perusahaan",
     simulatorLoading: "Menghitung komisi…",

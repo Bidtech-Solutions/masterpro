@@ -936,7 +936,6 @@ function FacilitiesAccordion() {
       </div>
 
       <p className="mt-1 text-xs text-slate-500 sm:hidden">{t("facilitiesMobileHint")}</p>
-      <p className="mt-3 hidden text-xs text-slate-500 lg:block">{t("facilitiesHint")}</p>
     </div>
   );
 }
@@ -1066,8 +1065,6 @@ const programStorySteps = [
 function ProgramStorytellingSection() {
   const t = useTranslations("landing");
   const sectionRef = useRef<HTMLElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const pinTriggerRef = useRef<ScrollTrigger | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -1086,16 +1083,10 @@ function ProgramStorytellingSection() {
           end: "+=300%",
           pin: true,
           pinSpacing: true,
-          scrub: 0.45,
+          scrub: 0.75,
           anticipatePin: 1,
           onUpdate: (self) => {
             const p = self.progress;
-            if (railRef.current) {
-              railRef.current.style.transform = `scaleY(${p})`;
-            }
-            if (barRef.current) {
-              barRef.current.style.transform = `scaleX(${Math.max(0.08, p)})`;
-            }
             const nextIndex = Math.min(
               programStorySteps.length - 1,
               Math.floor(p * programStorySteps.length),
@@ -1109,7 +1100,7 @@ function ProgramStorytellingSection() {
         if (floatEl) {
           gsap.to(floatEl, {
             y: -6,
-            duration: 3.2,
+            duration: 3.4,
             repeat: -1,
             yoyo: true,
             ease: "sine.inOut",
@@ -1130,19 +1121,6 @@ function ProgramStorytellingSection() {
     },
     { scope: sectionRef },
   );
-
-  // Sync progress bars when not in desktop pinned scroll mode (mobile / reduced-motion)
-  useEffect(() => {
-    if (pinTriggerRef.current) return;
-    const verticalRatio = activeIndex / (programStorySteps.length - 1);
-    const horizontalRatio = (activeIndex + 1) / programStorySteps.length;
-    if (railRef.current) {
-      railRef.current.style.transform = `scaleY(${verticalRatio})`;
-    }
-    if (barRef.current) {
-      barRef.current.style.transform = `scaleX(${horizontalRatio})`;
-    }
-  }, [activeIndex]);
 
   const selectStep = (nextIndex: number) => {
     const clamped = Math.max(0, Math.min(programStorySteps.length - 1, nextIndex));
@@ -1180,25 +1158,30 @@ function ProgramStorytellingSection() {
               </span>
             </h2>
 
-            {/* Vertical Stepper dengan Rel Progres Biru GSAP */}
+            {/* Vertical Stepper dengan Garis Putus-Putus Berhenti Tepat di Lingkaran Terakhir */}
             <div className="relative mt-10 pl-9">
-              <div
-                aria-hidden
-                className="absolute top-4 bottom-4 left-[8px] w-0.5 rounded-full bg-slate-200"
-              >
-                <div
-                  ref={railRef}
-                  className="h-full w-full origin-top rounded-full bg-blue-600 transition-transform duration-300 ease-out will-change-transform lg:transition-none"
-                  style={{ transform: "scaleY(0)" }}
-                />
-              </div>
-
               <ol className="space-y-3 sm:space-y-3.5">
                 {programStorySteps.map((step, index) => {
                   const isActive = index === activeIndex;
                   const isPast = index < activeIndex;
+                  const hasNext = index < programStorySteps.length - 1;
                   return (
                     <li key={step.badge} className="relative">
+                      {/* Segmen Garis Putus-Putus ke Lingkaran Berikutnya (Tidak Melebihi Lingkaran 05) */}
+                      {hasNext && (
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute top-[28px] -bottom-[24px] -left-[28px] w-0 border-l-2 border-dashed border-slate-300"
+                        >
+                          <span
+                            className={cn(
+                              "block h-full w-0 -translate-x-[2px] origin-top border-l-2 border-dashed border-blue-600 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                              isPast ? "scale-y-100" : "scale-y-0",
+                            )}
+                          />
+                        </span>
+                      )}
+
                       <button
                         type="button"
                         aria-current={isActive ? "step" : undefined}
@@ -1209,7 +1192,7 @@ function ProgramStorytellingSection() {
                         <span
                           aria-hidden
                           className={cn(
-                            "absolute top-3.5 -left-9 size-[18px] rounded-full transition-all duration-300",
+                            "absolute top-3.5 -left-9 z-10 size-[18px] rounded-full transition-all duration-300",
                             isActive
                               ? "scale-110 bg-blue-600 ring-4 ring-blue-100"
                               : isPast
@@ -1303,18 +1286,15 @@ function ProgramStorytellingSection() {
               <div data-program-float className="relative size-full will-change-transform">
                 {programStorySteps.map((step, index) => {
                   const isActive = index === activeIndex;
-                  const isPast = index < activeIndex;
                   return (
                     <div
                       key={step.image}
                       aria-hidden={!isActive}
                       className={cn(
-                        "absolute inset-0 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform]",
+                        "absolute inset-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[opacity,transform]",
                         isActive
-                          ? "z-10 translate-y-0 scale-100 opacity-100"
-                          : isPast
-                            ? "pointer-events-none z-0 -translate-y-4 scale-[0.96] opacity-0"
-                            : "pointer-events-none z-0 translate-y-4 scale-[0.96] opacity-0",
+                          ? "z-10 scale-100 opacity-100"
+                          : "pointer-events-none z-0 scale-[0.975] opacity-0",
                       )}
                     >
                       <Image
@@ -1341,21 +1321,13 @@ function ProgramStorytellingSection() {
           </div>
         </div>
 
-        {/* Bar Progres Horizontal Bawah (01 ━━━━ 05) + Tombol Bulat ← → */}
-        <div className="mt-5 flex items-center gap-4 sm:mt-8 lg:mt-12">
-          <span className="font-display text-base font-extrabold text-blue-600 tabular-nums">
-            {t(activeStep.badge)}
-          </span>
-          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
-            <div
-              ref={barRef}
-              className="h-full w-full origin-left rounded-full bg-blue-600 transition-transform duration-300 ease-out will-change-transform lg:transition-none"
-              style={{ transform: "scaleX(0.2)" }}
-            />
-          </div>
-          <span className="font-display text-base font-bold text-slate-400 tabular-nums">
-            {t("programStep5Badge")}
-          </span>
+        {/* Pagination Bersih (01 / 05 + Tombol Bulat ← →, Tanpa Bar Loading) */}
+        <div className="mt-5 flex items-center justify-between gap-4 sm:mt-8 lg:mt-10">
+          <p className="font-display text-base font-extrabold tabular-nums">
+            <span className="text-blue-600">{t(activeStep.badge)}</span>
+            <span className="mx-1.5 font-normal text-slate-300">/</span>
+            <span className="font-bold text-slate-400">{t("programStep5Badge")}</span>
+          </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1399,7 +1371,6 @@ function SimulatorSectionCommissionSimulator() {
   const t = useTranslations("landing");
   const [digits, setDigits] = useState(String(simulatorConfig.defaultPrice));
   const [listingBy, setListingBy] = useState<SimulatorWorkedBy>("agent");
-  const [closingBy, setClosingBy] = useState<SimulatorWorkedBy>("agent");
   const [retry, setRetry] = useState(0);
   const [outcome, setOutcome] = useState<Outcome>();
 
@@ -1414,7 +1385,7 @@ function SimulatorSectionCommissionSimulator() {
   const query: SimulatorQuery = {
     price,
     listing_by: listingBy,
-    closing_by: closingBy,
+    closing_by: "agent",
     listing_has_leader: false,
     closing_has_leader: false,
   };
@@ -1438,8 +1409,9 @@ function SimulatorSectionCommissionSimulator() {
     };
   }, [key, priceError]);
 
-  const current = !priceError && outcome?.key === key ? outcome : undefined;
-  const simulation = current?.simulation;
+  const hasFailed = !priceError && outcome?.key === key && Boolean(outcome.failed);
+  const simulation = !priceError && !hasFailed ? outcome?.simulation : undefined;
+  const isUpdating = Boolean(simulation && outcome?.key !== key);
 
   return (
     <div
@@ -1462,22 +1434,12 @@ function SimulatorSectionCommissionSimulator() {
             presetGroupLabel={t("simulatorPresetGroup")}
             error={priceError ? t(priceError, { max: formatRupiah(simulatorConfig.maxPrice) }) : undefined}
           />
-          <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-1 sm:gap-5">
+          <div className="pt-1">
             <SideFieldset
               name="listing"
               legend={t("simulatorListingLegend")}
               value={listingBy}
               onChange={setListingBy}
-              labels={{
-                agent: t("simulatorWorkedByAgent"),
-                company: t("simulatorWorkedByCompany"),
-              }}
-            />
-            <SideFieldset
-              name="closing"
-              legend={t("simulatorClosingLegend")}
-              value={closingBy}
-              onChange={setClosingBy}
               labels={{
                 agent: t("simulatorWorkedByAgent"),
                 company: t("simulatorWorkedByCompany"),
@@ -1492,15 +1454,15 @@ function SimulatorSectionCommissionSimulator() {
           className="order-first flex flex-col justify-between border-b border-slate-200/80 p-4 sm:p-8 lg:order-none lg:col-span-7 lg:border-b-0 lg:p-9"
         >
           {simulation ? (
-            <VisualResult simulation={simulation} />
-          ) : priceError || current?.failed ? (
+            <VisualResult simulation={simulation} isUpdating={isUpdating} />
+          ) : priceError || hasFailed ? (
             <div
               role="alert"
               className="grid min-h-64 place-items-center rounded-2xl border border-dashed border-blue-200 bg-blue-50/40 p-8 text-center text-sm text-slate-700"
             >
               <div className="space-y-4">
                 <p>{t(priceError ?? "simulatorError")}</p>
-                {current?.failed && (
+                {hasFailed && (
                   <button
                     type="button"
                     className="landing-action rounded-full border border-blue-600 bg-white px-5 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50"
@@ -1654,14 +1616,14 @@ function SideFieldset({
   };
 }) {
   return (
-    <fieldset className="space-y-1.5 sm:space-y-2.5">
-      <legend className="text-xs font-bold text-navy-950 sm:text-sm">{legend}</legend>
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-bold text-navy-950">{legend}</legend>
       <div className="grid grid-cols-2 rounded-full bg-slate-100 p-1">
         {workers.map((option) => (
           <label
             key={option}
             className={cn(
-              "flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 text-xs font-bold transition-all duration-200 focus-within:ring-2 focus-within:ring-blue-600 sm:gap-2 sm:px-3 sm:text-sm",
+              "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm font-bold transition-all duration-200 focus-within:ring-2 focus-within:ring-blue-600",
               value === option
                 ? "bg-navy-950 text-white shadow-sm"
                 : "text-slate-600 hover:text-navy-950",
@@ -1675,9 +1637,9 @@ function SideFieldset({
               onChange={() => onChange(option)}
             />
             {option === "agent" ? (
-              <LuUserCheck className="hidden size-4 shrink-0 sm:block" aria-hidden />
+              <LuUserCheck className="size-4 shrink-0" aria-hidden />
             ) : (
-              <LuBuilding2 className="hidden size-4 shrink-0 sm:block" aria-hidden />
+              <LuBuilding2 className="size-4 shrink-0" aria-hidden />
             )}
             <span className="truncate">{labels[option]}</span>
           </label>
@@ -1687,7 +1649,13 @@ function SideFieldset({
   );
 }
 
-function VisualResult({ simulation }: { simulation: CommissionSimulation }) {
+function VisualResult({
+  simulation,
+  isUpdating = false,
+}: {
+  simulation: CommissionSimulation;
+  isUpdating?: boolean;
+}) {
   const t = useTranslations("landing");
   const containerRef = useRef<HTMLDivElement>(null);
   const estimateRef = useRef<HTMLParagraphElement>(null);
@@ -1746,7 +1714,13 @@ function VisualResult({ simulation }: { simulation: CommissionSimulation }) {
   );
 
   return (
-    <div ref={containerRef} className="flex h-full flex-col justify-between gap-4 sm:gap-6">
+    <div
+      ref={containerRef}
+      className={cn(
+        "flex h-full flex-col justify-between gap-4 transition-opacity duration-200 sm:gap-6",
+        isUpdating && "opacity-75",
+      )}
+    >
       <div className="space-y-4 sm:space-y-6">
         {/* 1. Kotak MVP Sorotan Utama: ESTIMASI KOMISI ANDA* (Editorial Precision Navy) */}
         <div
@@ -1787,7 +1761,7 @@ function VisualResult({ simulation }: { simulation: CommissionSimulation }) {
               side.side === "closing" ? rates.closing_side_percent : rates.listing_side_percent;
             const isAgent = side.worked_by === "agent";
             return (
-              <div key={side.side} className="flex flex-wrap items-baseline justify-between gap-2">
+              <div key={side.side} className="flex min-h-7 flex-wrap items-center justify-between gap-2">
                 <dt className="flex items-center gap-2 font-display text-sm font-bold text-navy-950 sm:gap-2.5 sm:text-lg">
                   <span
                     aria-hidden

@@ -31,10 +31,9 @@ export const site = {
     email: "info@masterprorealestate.co.id",
   },
   social: [
-    { name: "Instagram", href: "https://instagram.com/" },
-    { name: "Facebook", href: "https://facebook.com/" },
-    { name: "LinkedIn", href: "https://linkedin.com/" },
-    { name: "YouTube", href: "https://youtube.com/" },
+    { name: "TikTok", href: "https://www.tiktok.com/@masterpro.realestate" },
+    { name: "Instagram", href: "https://www.instagram.com/masterpro.realestate/" },
+    { name: "Facebook", href: "https://www.facebook.com/profile.php?id=100090867102770" },
   ],
 } as const;
 
