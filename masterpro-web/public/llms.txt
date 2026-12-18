@@ -4,9 +4,8 @@
 
 ## Halaman utama
 
-- [Beranda](https://masterpro.co.id/id): pencarian properti berdasarkan lokasi, tipe, dan harga
-- [Katalog properti](https://masterpro.co.id/id/properti): daftar properti dijual & disewa dengan filter
-- [English version](https://masterpro.co.id/en)
+- [Beranda](https://masterpro.co.id): pencarian properti berdasarkan lokasi, tipe, dan harga
+- [Katalog properti](https://masterpro.co.id/properti): daftar properti dijual & disewa dengan filter
 
 ## Detail lengkap
 
@@ -14,5 +13,8 @@
 
 ## Kontak
 
-- Email: info@masterprorealestate.co.id
-- WhatsApp admin: +62 811-7788-990
+- Perusahaan: PT Persada Properti Indonesia
+- Alamat: Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau
+- Telepon/WhatsApp: +62 812-6602-2918
+- Email (Customer Support): cs@masterpro.co.id
+- Email (Career): career@masterpro.co.id

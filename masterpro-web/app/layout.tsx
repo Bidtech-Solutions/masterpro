@@ -12,6 +12,7 @@ import {
   LuLogIn,
   LuMail,
   LuMapPin,
+  LuMusic2,
   LuPhone,
 } from "react-icons/lu";
 
@@ -152,18 +153,15 @@ export async function SiteFooter() {
                 <a href={site.contact.phoneHref} className="transition-colors hover:text-white">
                   {site.contact.phone}
                 </a>
-                <span className="text-slate-500">/</span>
-                <a
-                  href={`https://wa.me/${site.contact.whatsappAdmin}`}
-                  className="transition-colors hover:text-white"
-                >
-                  {site.contact.whatsappDisplay}
-                </a>
               </p>
               <p className="flex items-center gap-2.5">
                 <LuMail className="size-4 shrink-0 text-blue-500" aria-hidden />
                 <a href={`mailto:${site.contact.email}`} className="transition-colors hover:text-white">
                   {site.contact.email}
+                </a>
+                <span className="text-slate-500">/</span>
+                <a href={`mailto:${site.contact.careerEmail}`} className="transition-colors hover:text-white">
+                  {site.contact.careerEmail}
                 </a>
               </p>
             </address>
@@ -171,7 +169,7 @@ export async function SiteFooter() {
             {/* Social Media Circular Buttons */}
             <div className="flex items-center gap-2.5 pt-2">
               {site.social.map((s) => {
-                const Icon = socialIcons[s.name] ?? LuBriefcase;
+                const Icon = socialIcons[s.name] ?? LuCamera;
                 return (
                   <a
                     key={s.name}
@@ -263,7 +261,7 @@ export async function SiteFooter() {
 
         {/* Bottom Bar */}
         <div className="flex flex-col items-center justify-between gap-4 pt-8 text-xs text-slate-400 sm:flex-row sm:text-sm">
-          <p>{t("copyright", { year })}</p>
+          <p>{t("copyright", { year, company: site.legalName })}</p>
           <div className="flex items-center gap-6">
             <Link href={paths.properties} className="transition-colors hover:text-white">
               {t("privacyPolicy")}

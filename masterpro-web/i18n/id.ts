@@ -54,7 +54,7 @@ const messages = {
     privacyPolicy: "Kebijakan Privasi",
     termsConditions: "Syarat & Ketentuan",
     contactOffice: "Hubungi Kantor",
-    copyright: "© {year} MasterPro Real Estate. Semua hak dilindungi undang-undang.",
+    copyright: "© {year} {company}. Semua hak dilindungi undang-undang.",
     social: "Media sosial MasterPro di {name}",
     popularAreas: "Area Populer {city}",
   },
