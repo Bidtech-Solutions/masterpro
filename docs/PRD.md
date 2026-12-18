@@ -208,7 +208,7 @@ Website berbahasa Indonesia saja (keputusan produk: pasar fokus Indonesia, terut
 
 ### 5.5 Daftar Agen (Program Kemitraan) — **dipindahkan ke `agen.masterpro.co.id`**
 
-Mulai v1.1 website tidak lagi memuat halaman Daftar Agen. Komponen `join-agent/*` dan `config/commission.ts` **dihapus dari `masterpro-web`** (tabel komisi bertingkat v1.0 sudah tidak berlaku) dan digantikan landing page program agen di aplikasi dashboard (§6.7, ID **A3, A4, B9**). Isi wajib landing (Lampiran A §Landing page): program agen & jalur in-house; skema komisi + contoh rumah Rp1 M; jaringan leader (referral & sharing profit); fasilitas dari management fee; CTA *Daftar* → WhatsApp admin dengan template pesan. Kebutuhan lama `WEB-A-01..06` **dicabut**; kontak perusahaan tetap di footer (WEB-G-02/03).
+Mulai v1.1 website tidak lagi memuat halaman Daftar Agen. Komponen `join-agent/*` dan `config/commission.ts` **dihapus dari `masterpro-web`** (tabel komisi bertingkat v1.0 sudah tidak berlaku) dan digantikan landing page program agen di aplikasi dashboard (§6.7, ID **A3, A4, B9**). Isi wajib landing (Lampiran A §Landing page): alur program agen freelance di bawah lisensi MasterPro; skema komisi + contoh rumah Rp1 M; jaringan leader (referral & sharing profit); fasilitas dari management fee; CTA *Daftar* → WhatsApp admin dengan template pesan. Kebutuhan lama `WEB-A-01..06` **dicabut**; kontak perusahaan tetap di footer (WEB-G-02/03).
 
 ---
 
@@ -713,7 +713,7 @@ Library: `github.com/disintegration/imaging` (resize/orientasi), `golang.org/x/i
 | Runtime frontend (web & dashboard) | Node.js                                                                                                                            | 24 LTS (`node:24-alpine`)                  |
 | Package manager       | pnpm (via corepack)                                                                                                                | 10.x, `packageManager` di `package.json` |
 | Framework             | Next.js (App Router, standalone, `proxy.ts`)                                                                                     | 16.4.x                                       |
-| UI                    | React 19.3, Tailwind CSS 4.3, komponen buatan sendiri (`cn()` dari clsx + tailwind-merge), react-icons 5.7.0, embla-carousel 8, Leaflet 1.9 (peta satelit PRP-03, hanya di dashboard) |                                              |
+| UI                    | React 19.3, Tailwind CSS 4.3, komponen buatan sendiri (`cn()` dari clsx + tailwind-merge), react-icons 5.7.0, embla-carousel 8, Leaflet 1.9 (peta satelit PRP-03, hanya di dashboard), GSAP 3 + `@gsap/react` + Lenis 1 (animasi scroll-driven & smooth scroll khusus landing `agen.masterpro.co.id/`) |                                              |
 | i18n                  | next-intl                                                                                                                          | 4.14.x                                       |
 | Data & form           | Zod 4 (terpasang); TanStack Query 5, TanStack Table 8, React Hook Form 7, dnd-kit, sonner (dipasang saat modul dashboard dibangun) |                                              |
 | Test FE               | Vitest 5 (+ Testing Library saat ada test komponen)                                                                                |                                              |
@@ -1502,7 +1502,7 @@ Halaman depan `agen.masterpro.co.id` mempromosikan program agen dan mengarahkan 
 
 Konten wajib:
 
-1. **Program agen MasterPro**: agen freelance bernaung di bawah lisensi MasterPro; agen berkinerja baik dapat dipromosikan menjadi in-house.
+1. **Program agen MasterPro**: alur kerja agen freelance (100% freelance, tanpa jalur in-house) bernaung di bawah lisensi resmi MasterPro, mulai dari pendaftaran, pemasaran listing/pembeli, pendampingan transaksi, hingga pencairan komisi.
 2. **Skema komisi**: komisi kotor 3% dari harga jual; agen mendapat 80% dari sisinya (listing 20% + closing 60% dari komisi kotor, atau 80% bila listing dan closing sendiri). Tampilkan contoh angka rumah Rp1 M.
 3. **Jaringan leader**: komisi referral (5% dari komisi kotor sisi member) dan sharing profit (1% dari akumulasi omset member, cair mulai Rp100 jt omset).
 4. **Fasilitas dari management fee**: notaris (akad/balik nama), perbankan untuk KPR, proses jual beli, lisensi, training, koneksi ke developer dan bank.
