@@ -1,31 +1,34 @@
-import { FaEnvelope, FaPhone, FaCircleUser, FaUser } from "react-icons/fa6";
+import { type Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
+import Image from "next/image";
+import { type ReactNode } from "react";
+import { type IconType } from "react-icons";
 import {
-  LuBadgeCheck,
+  FaEnvelope,
+  FaFacebookF,
+  FaInstagram,
+  FaLinkedinIn,
+  FaPhone,
+  FaWhatsapp,
+  FaYoutube,
+} from "react-icons/fa6";
+import {
+  LuArrowDown,
+  LuArrowUpRight,
   LuBriefcase,
-  LuCamera,
-  LuCircleUserRound,
+  LuChevronDown,
   LuClipboardList,
-  LuGraduationCap,
   LuHandshake,
   LuKeyRound,
-  LuLandmark,
   LuMapPin,
-  LuMenu,
-  LuNetwork,
-  LuCirclePlay,
-  LuRocket,
-  LuScrollText,
   LuShare2,
-  LuThumbsUp,
   LuTrendingUp,
-  LuUserRoundPlus,
 } from "react-icons/lu";
-import { type IconType } from "react-icons";
 
 import {
   commissionExample,
   commissionRates,
-  facilityKeys,
   footerPropertyLinks,
   popularDistricts,
   serviceCity,
@@ -34,12 +37,14 @@ import {
 } from "@/lib/config";
 import { cn, formatRupiah, whatsappUrl } from "@/lib/utils";
 
-import { type Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
-import Image from "next/image";
-import { type ReactNode } from "react";
-import { LandingReveal, SimulatorSectionCommissionSimulator } from "./page-client";
+import {
+  FacilitiesAccordion,
+  FloatingLandingHeader,
+  LandingMotionShell,
+  MobileStickyCtaBar,
+  ProgramStorytellingSection,
+  SimulatorSectionCommissionSimulator,
+} from "./page-client";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("landing");
@@ -78,9 +83,11 @@ const organization = {
   logo: new URL(site.logo, site.url).href,
 };
 
-/** Landing page program agen (PRD §6.7: A3 konten wajib + A4 CTA WhatsApp). Simulator komisi (B9) memanggil API backend. */
+/** Landing page program agen (PRD §6.7: A3 konten wajib + A4 CTA WhatsApp + B9 simulator). */
 export default async function LandingPage() {
   const [t, messages] = await Promise.all([getTranslations("landing"), getMessages()]);
+  const registerHref = whatsappUrl(site.contact.whatsappAdmin, t("whatsappMessage"));
+
   return (
     <NextIntlClientProvider locale="id" messages={{ landing: messages.landing }}>
       <div className="relative">
@@ -90,291 +97,901 @@ export default async function LandingPage() {
         />
         <a
           href="#konten"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:shadow-popover"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-navy-900 focus:shadow-popover"
         >
           {t("skipToContent")}
         </a>
-        <LandingHeader />
-        <main id="konten">
-          <LandingReveal />
-          <Hero />
+        <LandingMotionShell />
+        <FloatingLandingHeader registerHref={registerHref} />
+        <main
+          id="konten"
+          className="relative z-10 w-full max-w-full overflow-x-clip bg-white shadow-[0_24px_60px_rgba(7,23,55,0.14)]"
+        >
+          <Hero registerHref={registerHref} />
           <ProgramSection />
           <CommissionSection />
           <SimulatorSection />
           <NetworkSection />
           <FacilitiesSection />
-          <RegisterSection />
+          <RegisterSection registerHref={registerHref} />
         </main>
         <LandingFooter />
+        <MobileStickyCtaBar registerHref={registerHref} />
       </div>
     </NextIntlClientProvider>
   );
 }
 
+const heroRightClipIds = ["hero-clip-strip-1", "hero-clip-strip-2", "hero-clip-strip-3"] as const;
+
+async function Hero({ registerHref }: { registerHref: string }) {
+  const t = await getTranslations("landing");
+  return (
+    <section
+      id="atas"
+      className="relative isolate flex min-h-dvh items-center overflow-hidden bg-navy-950 text-white"
+    >
+      {/* Background Foto Properti + Overlay Biru MasterPro */}
+      <div data-hero-bg className="absolute inset-0 -z-20 will-change-transform">
+        <Image
+          src="/images/agent-hero.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[60%_center] lg:object-[center_52%]"
+        />
+      </div>
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-linear-to-r from-navy-950/92 via-navy-900/80 to-blue-700/62"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-linear-to-b from-navy-950/65 via-blue-600/12 to-navy-950/85"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 right-[-4rem] -z-10 size-[34rem] rounded-full bg-sky-400/20 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 left-[-6rem] -z-10 size-[28rem] rounded-full bg-blue-500/20 blur-3xl"
+      />
+
+      <div className="relative container-page grid gap-6 pt-20 pb-8 sm:gap-9 sm:pt-26 sm:pb-14 lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-28 lg:pb-20">
+        {/* Left: Crisp White Editorial Typography + Single Primary WA CTA + Subtle Flow Link */}
+        <div className="lg:col-span-6">
+          <div data-hero-stagger className="inline-flex items-center gap-3">
+            <span className="inline-flex items-center" aria-hidden>
+              <span className="size-4 rounded-full bg-sky-300" />
+              <span className="-ml-1.5 size-4 rounded-full bg-blue-500 ring-2 ring-navy-950" />
+            </span>
+            <p className="font-display text-xs font-bold tracking-[0.18em] text-sky-300 uppercase sm:text-sm">
+              {t("heroEyebrow")}
+            </p>
+          </div>
+
+          <h1
+            data-hero-stagger
+            className="mt-3 max-w-[16ch] font-display text-[clamp(2.1rem,7.2vw,4.35rem)] leading-[1.05] font-extrabold tracking-[-0.035em] text-balance text-white sm:mt-5"
+          >
+            {t("heroTitleLead")}{" "}
+            <span className="block pb-1 font-accent leading-[1.12] font-medium text-sky-300 italic">
+              {t("heroTitleAccent")}
+            </span>
+          </h1>
+
+          <p
+            data-hero-stagger
+            className="mt-3 max-w-lg text-sm leading-relaxed text-blue-100 sm:mt-5 sm:text-lg"
+          >
+            {t("heroSubtitle")}
+          </p>
+
+          <div
+            data-hero-stagger
+            className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-9 sm:gap-y-4"
+          >
+            <a
+              href={registerHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="landing-action group inline-flex min-h-13 w-full items-center justify-between gap-4 rounded-full bg-sky-300 py-1.5 pr-1.5 pl-6 font-display text-sm font-extrabold text-navy-950 shadow-popover hover:bg-blue-100 focus-visible:outline-white sm:w-auto sm:justify-start"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <FaWhatsapp className="size-4 shrink-0" aria-hidden />
+                <span>{t("heroCtaRegister")}</span>
+              </span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy-950 text-sky-300 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105">
+                <LuArrowUpRight className="size-4" aria-hidden />
+              </span>
+            </a>
+
+            <a
+              href="#program"
+              className="hidden min-h-11 items-center border-b-2 border-white/40 pb-0.5 font-display text-sm font-bold text-white/95 transition-colors hover:border-sky-300 hover:text-sky-300 focus-visible:outline-white lg:inline-flex"
+            >
+              {t("heroExploreProgram")}
+            </a>
+          </div>
+        </div>
+
+        {/* Right: Curved Organic Collage (SVG Bezier clipPath) + Hairline Curved Frame */}
+        <div className="relative mx-auto w-full max-w-[18.5rem] sm:max-w-[26rem] lg:col-span-6 lg:max-w-none">
+          {/* Shared objectBoundingBox curved clipPaths for seamless organic S-curve seams */}
+          <svg aria-hidden className="pointer-events-none absolute size-0 overflow-hidden">
+            <defs>
+              <clipPath id="hero-clip-left" clipPathUnits="objectBoundingBox">
+                <path d="M 0.12 0.24 L 0.40 0.24 Q 0.45 0.24 0.465 0.30 C 0.505 0.44 0.505 0.58 0.465 0.71 Q 0.45 0.76 0.40 0.76 L 0.12 0.76 Q 0.06 0.76 0.06 0.70 L 0.06 0.30 Q 0.06 0.24 0.12 0.24 Z" />
+              </clipPath>
+              <clipPath id="hero-clip-strip-1" clipPathUnits="objectBoundingBox">
+                <path d="M 0.46 0.05 L 0.80 0.05 Q 0.88 0.05 0.91 0.13 C 0.935 0.19 0.95 0.25 0.955 0.28 Q 0.96 0.33 0.91 0.33 L 0.555 0.33 Q 0.505 0.33 0.495 0.28 C 0.48 0.22 0.455 0.15 0.435 0.11 Q 0.415 0.05 0.46 0.05 Z" />
+              </clipPath>
+              <clipPath id="hero-clip-strip-2" clipPathUnits="objectBoundingBox">
+                <path d="M 0.56 0.365 L 0.915 0.365 Q 0.965 0.365 0.97 0.42 C 0.98 0.48 0.98 0.52 0.97 0.58 Q 0.965 0.635 0.915 0.635 L 0.56 0.635 Q 0.51 0.635 0.52 0.58 C 0.532 0.52 0.532 0.48 0.52 0.42 Q 0.51 0.365 0.56 0.365 Z" />
+              </clipPath>
+              <clipPath id="hero-clip-strip-3" clipPathUnits="objectBoundingBox">
+                <path d="M 0.555 0.67 L 0.91 0.67 Q 0.96 0.67 0.955 0.72 C 0.95 0.75 0.935 0.81 0.91 0.87 Q 0.88 0.95 0.80 0.95 L 0.46 0.95 Q 0.415 0.95 0.435 0.89 C 0.455 0.85 0.48 0.78 0.495 0.72 Q 0.505 0.67 0.555 0.67 Z" />
+              </clipPath>
+            </defs>
+          </svg>
+
+          <div className="relative aspect-[560/540] w-full">
+            {/* Ornamental Curved Wireframe Arc Frame */}
+            <svg
+              viewBox="0 0 560 540"
+              fill="none"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id="hero-frame-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#5ECFFF" stopOpacity="0.85" />
+                  <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#3FC1F5" stopOpacity="0.85" />
+                </linearGradient>
+              </defs>
+              {/* Top-left curved frame arc */}
+              <path
+                data-hero-frame
+                d="M 22 250 V 140 Q 22 106 56 106 H 196"
+                stroke="url(#hero-frame-grad)"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+              />
+              {/* Outer right curved halo arc hugging the 3 organic strips */}
+              <path
+                data-hero-frame-dashed
+                d="M 464 16 C 524 44, 558 156, 558 270 C 558 384, 524 494, 464 522"
+                stroke="url(#hero-frame-grad)"
+                strokeWidth="1.75"
+                strokeDasharray="8 8"
+                strokeLinecap="round"
+              />
+            </svg>
+
+            {/* Left Curved Vertical Photo Panel */}
+            <div
+              data-hero-collage
+              style={{ clipPath: "url(#hero-clip-left)" }}
+              className="group absolute inset-0 drop-shadow-[0_18px_36px_rgba(3,10,28,0.45)]"
+            >
+              <div className="relative top-[23%] left-[5%] h-[54%] w-[46%] overflow-hidden bg-navy-900">
+                <Image
+                  src="/images/hero/hero-agent-left.webp"
+                  alt={t("heroCollageLeftAlt")}
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 24vw, 46vw"
+                  className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+              </div>
+            </div>
+
+            {/* Right 3 Stacked Curved Continuous Photo Strips */}
+            <div
+              role="img"
+              aria-label={t("heroCollageRightAlt")}
+              className="absolute inset-0"
+            >
+              {heroRightClipIds.map((clipId) => (
+                <div
+                  key={clipId}
+                  data-hero-collage
+                  style={{ clipPath: `url(#${clipId})` }}
+                  className="group absolute inset-0"
+                >
+                  <div className="relative top-[4%] left-[40%] h-[92%] w-[60%] overflow-hidden bg-navy-900">
+                    <Image
+                      src="/images/hero/hero-agent-right.webp"
+                      alt=""
+                      fill
+                      priority
+                      sizes="(min-width: 1024px) 32vw, 60vw"
+                      className="object-cover object-[50%_18%] transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Konten wajib 1 (A3): Alur 5 tahap agen 100% freelance dengan GSAP Animated Path Journey. */
+function ProgramSection() {
+  return <ProgramStorytellingSection />;
+}
+
+/** Konten wajib 2 (A3): Pinned Split + GSAP Stacking Cards ber-bar proporsi kanan. */
 async function CommissionSection() {
   const t = await getTranslations("landing");
   const example = commissionExample;
+  const grossExample = example.listing.side + example.closing.side;
+
   const cards = [
     {
       Icon: LuClipboardList,
+      tag: t("commissionListingTag"),
+      percent: commissionRates.listingOfGross,
       title: t("commissionListingTitle"),
       description: t("commissionListingText", { percent: commissionRates.listingOfGross }),
       amount: example.listing.agent,
+      stickyClass: "lg:sticky lg:top-28",
     },
     {
       Icon: LuHandshake,
+      tag: t("commissionClosingTag"),
+      percent: commissionRates.closingOfGross,
       title: t("commissionClosingTitle"),
       description: t("commissionClosingText", { percent: commissionRates.closingOfGross }),
       amount: example.closing.agent,
+      stickyClass: "lg:sticky lg:top-36",
     },
     {
       Icon: LuKeyRound,
+      tag: t("commissionBothTag"),
+      percent: commissionRates.agent,
       title: t("commissionBothTitle"),
       description: t("commissionBothText", { percent: commissionRates.agent }),
       amount: example.agentBoth,
       highlight: true,
+      stickyClass: "lg:sticky lg:top-44",
     },
   ];
+
   return (
-    <section id="komisi" className="scroll-mt-6 border-y border-blue-100 bg-blue-50/70 py-14 lg:py-18">
-      <div className="container-page" data-landing-reveal>
-        <SectionHeading
-          title={t("commissionTitle")}
-          intro={t("commissionIntro", { gross: commissionRates.gross, agent: commissionRates.agent })}
-        />
-        <ul className="mt-7 grid gap-4 md:grid-cols-3 lg:gap-5">
-          {cards.map(({ Icon, title, description, amount, highlight }) => (
-            <li
-              key={title}
-              className={cn(
-                "flex flex-col rounded-lg border p-5 sm:p-6",
-                highlight
-                  ? "border-navy-800 bg-navy-900 text-white"
-                  : "border-blue-100 bg-white text-navy-900 shadow-card",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-11 place-items-center rounded-md",
-                  highlight ? "bg-white/15 text-sky-300" : "bg-blue-50 text-blue-700",
-                )}
-              >
-                <Icon className="size-5" aria-hidden />
+    <section id="komisi" className="scroll-mt-20 border-y border-blue-100 bg-blue-50/70 py-10 sm:py-16 lg:py-36">
+      <div className="container-page grid gap-5 sm:gap-8 lg:grid-cols-12 lg:items-start lg:gap-14">
+        {/* Left Pinned Narrative Column */}
+        <div className="lg:sticky lg:top-28 lg:col-span-5">
+          <p className="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase">
+            {t("commissionEyebrow")}
+          </p>
+          <h2 className="mt-2 font-display text-[clamp(1.75rem,3.8vw,3rem)] leading-[1.12] font-extrabold tracking-tight text-balance text-navy-900 sm:mt-3">
+            {t("commissionTitleLead")}{" "}
+            <span className="inline-block pb-1 font-accent leading-[1.12] font-medium text-blue-600 italic">
+              {t("commissionTitleAccent")}
+            </span>
+          </h2>
+
+          {/* Kartu Contoh Terpisah Khusus Desktop (di Mobile Menyatu ke Kartu Gabung) */}
+          <div className="bezel-shell mt-7 hidden lg:block">
+            <div className="bezel-core flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-4 shadow-card">
+              <div>
+                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  {t("commissionExampleLabel")}
+                </p>
+                <p className="font-display text-xl font-extrabold text-navy-900 tabular-nums">
+                  {t("commissionExamplePrice")}
+                </p>
+              </div>
+              <span className="rounded-full bg-blue-50 px-3 py-1 font-display text-xs font-extrabold text-blue-700 tabular-nums">
+                {t("commissionExampleGross", { amount: formatRupiah(grossExample) })}
               </span>
-              <h3 className="mt-4 font-display text-h3 font-extrabold">{title}</h3>
-              <p className={cn("mt-2 flex-1 text-base", highlight ? "text-blue-100" : "text-slate-600")}>
-                {description}
-              </p>
-              <p
+            </div>
+          </div>
+
+          <p className="mt-4 hidden text-xs text-slate-500 lg:block">{t("commissionDisclaimer")}</p>
+        </div>
+
+        {/* Mobile (< lg): 1 Kartu Gabung Utuh — Contoh Rumah + 3 Skenario Sekaligus Tanpa Scroll Horizontal */}
+        <div className="bezel-shell lg:hidden">
+          <div className="bezel-core overflow-hidden bg-white shadow-card">
+            {/* Bar Header Contoh Harga Rumah Menyatu */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3">
+              <div>
+                <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
+                  {t("commissionExampleLabel")}
+                </p>
+                <p className="font-display text-base font-extrabold text-navy-950 tabular-nums">
+                  {t("commissionExamplePrice")}
+                </p>
+              </div>
+              <span className="rounded-full bg-blue-100/80 px-2.5 py-1 font-display text-xs font-extrabold text-blue-700 tabular-nums">
+                {t("commissionExampleGross", { amount: formatRupiah(grossExample) })}
+              </span>
+            </div>
+
+            {/* 2 Skenario Standar (Listing 20% & Closing 60%) */}
+            <ul className="divide-y divide-slate-100">
+              {cards
+                .filter((card) => !card.highlight)
+                .map(({ Icon, percent, title, description, amount }) => (
+                  <li key={title} className="px-4 py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700">
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-display text-sm font-extrabold text-navy-950">{title}</h3>
+                          <p className="mt-0.5 text-xs leading-snug text-slate-500">{description}</p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-display text-xs font-extrabold text-blue-600 tabular-nums">
+                        {percent}%
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 flex items-center gap-3 pl-10.5">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-blue-100">
+                        <div
+                          data-commission-bar
+                          style={{ width: `${percent}%` }}
+                          className="h-full rounded-full bg-blue-600"
+                        />
+                      </div>
+                      <span className="shrink-0 font-display text-base font-extrabold text-navy-950 tabular-nums">
+                        {formatRupiah(amount)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+            </ul>
+
+            {/* Skenario Maksimal (80%) — Highlight Blok Navy di Dasar Kartu */}
+            {cards
+              .filter((card) => card.highlight)
+              .map(({ Icon, percent, title, description, amount }) => (
+                <div key={title} className="p-2.5 pt-1">
+                  <div className="rounded-2xl bg-navy-950 p-4 text-white">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-white/12 text-sky-300">
+                          <Icon className="size-4" aria-hidden />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-display text-sm font-extrabold text-white">{title}</h3>
+                          <p className="mt-0.5 text-xs leading-snug text-blue-100/85">{description}</p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-display text-xs font-extrabold text-sky-300 tabular-nums">
+                        {percent}%
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-3 pl-10.5">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <div
+                          data-commission-bar
+                          style={{ width: `${percent}%` }}
+                          className="h-full rounded-full bg-sky-300"
+                        />
+                      </div>
+                      <span className="shrink-0 font-display text-lg font-extrabold text-sky-300 tabular-nums">
+                        {formatRupiah(amount)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+
+        {/* Desktop (>= lg): 3 Kartu GSAP Stacking Deck Vertikal Bertingkat */}
+        <ul className="hidden space-y-12 pb-4 lg:col-span-7 lg:block">
+          {cards.map(({ Icon, tag, percent, title, description, amount, highlight, stickyClass }) => (
+            <li key={title} data-stack-card className={cn(stickyClass, "bezel-shell will-change-transform")}>
+              <article
+                data-spotlight
                 className={cn(
-                  "mt-5 border-t pt-4 font-display text-price-lg font-extrabold tracking-tight tabular-nums",
-                  highlight ? "border-white/20 text-sky-300" : "border-blue-100 text-blue-700",
+                  "bezel-core relative overflow-hidden p-8",
+                  highlight
+                    ? "spotlight-card-dark bg-navy-900 text-white shadow-popover"
+                    : "spotlight-card bg-white text-navy-900 shadow-card",
                 )}
               >
-                {formatRupiah(amount)}
-              </p>
+                {highlight && (
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute -top-16 -right-16 size-52 rounded-full bg-sky-400/20 blur-3xl"
+                  />
+                )}
+                <div className="relative">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "grid size-10 place-items-center rounded-xl",
+                          highlight ? "bg-white/15 text-sky-300" : "bg-blue-50 text-blue-700",
+                        )}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-3 py-1 text-xs font-bold",
+                          highlight ? "bg-white/15 text-sky-300" : "bg-blue-50 text-blue-700",
+                        )}
+                      >
+                        {tag}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "font-display text-sm font-extrabold tabular-nums",
+                        highlight ? "text-sky-300" : "text-blue-600",
+                      )}
+                    >
+                      {t("commissionShareOfGross", { percent })}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 font-display text-2xl font-extrabold tracking-tight">{title}</h3>
+                  <p
+                    className={cn(
+                      "mt-1.5 text-base leading-relaxed",
+                      highlight ? "text-blue-100" : "text-slate-600",
+                    )}
+                  >
+                    {description}
+                  </p>
+
+                  {/* Animated Visual Proportion Bar + Direct Amount */}
+                  <div
+                    className={cn("mt-6 border-t pt-5", highlight ? "border-white/15" : "border-slate-100")}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className={cn(
+                          "text-xs font-semibold",
+                          highlight ? "text-blue-200" : "text-slate-500",
+                        )}
+                      >
+                        {t("commissionEstimateNote")}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-display text-xs font-extrabold tabular-nums",
+                          highlight ? "text-sky-300" : "text-blue-600",
+                        )}
+                      >
+                        {percent}%
+                      </span>
+                    </div>
+                    <div
+                      className={cn(
+                        "mt-2 h-2.5 w-full overflow-hidden rounded-full",
+                        highlight ? "bg-white/15" : "bg-blue-100",
+                      )}
+                    >
+                      <div
+                        data-commission-bar
+                        style={{ width: `${percent}%` }}
+                        className={cn("h-full rounded-full", highlight ? "bg-sky-300" : "bg-blue-600")}
+                      />
+                    </div>
+                    <p
+                      className={cn(
+                        "mt-4 font-display text-3xl font-extrabold tracking-tight tabular-nums",
+                        highlight ? "text-sky-300" : "text-navy-900",
+                      )}
+                    >
+                      {formatRupiah(amount)}
+                    </p>
+                  </div>
+                </div>
+              </article>
             </li>
           ))}
         </ul>
-        <p className="mt-5 max-w-4xl text-sm leading-relaxed text-slate-600">{t("commissionDisclaimer")}</p>
       </div>
     </section>
   );
 }
 
-interface Props {
-  title: string;
-  intro?: string;
-  className?: string;
-}
-
-/** Judul seksi landing: h2 + paragraf pengantar. */
-function SectionHeading({ title, intro, className }: Props) {
+/** B9: simulator komisi visual interaktif. Hasil berasal dari backend (satu sumber rumus). */
+async function SimulatorSection() {
+  const t = await getTranslations("landing");
   return (
-    <div className={cn("max-w-3xl", className)}>
-      <h2 className="font-display text-[clamp(1.75rem,4vw,2.7rem)] leading-[1.15] font-extrabold tracking-tight text-balance text-navy-900">
-        {title}
-      </h2>
-      {intro ? (
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg">{intro}</p>
-      ) : null}
-    </div>
+    <section id="simulator" className="scroll-mt-20 bg-white py-10 sm:py-16 lg:py-32">
+      <div className="container-page space-y-6 sm:space-y-10">
+        <SectionHeading
+          lead={t("simulatorTitleLead")}
+          accent={t("simulatorTitleAccent")}
+        />
+        <SimulatorSectionCommissionSimulator />
+      </div>
+    </section>
   );
 }
 
-const icons: Record<(typeof facilityKeys)[number], IconType> = {
-  notary: LuScrollText,
-  banking: LuLandmark,
-  transaction: LuHandshake,
-  license: LuBadgeCheck,
-  training: LuGraduationCap,
-  connections: LuNetwork,
-};
+/** Konten wajib 3 (A3): Jaringan Leader — Visual Flow Cascade GSAP + Curtain Photo Reveal. */
+async function NetworkSection() {
+  const t = await getTranslations("landing");
+  return (
+    <section id="jaringan" className="scroll-mt-20 border-t border-slate-200 bg-white py-10 sm:py-16 lg:py-32">
+      <div className="container-page grid gap-6 sm:gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+        <div className="space-y-5 sm:space-y-7 lg:col-span-6">
+          <div data-network-heading>
+            <SectionHeading
+              lead={t("networkTitleLead")}
+              accent={t("networkTitleAccent")}
+            />
+          </div>
 
-const titles = {
-  notary: "facilityNotaryTitle",
-  banking: "facilityBankingTitle",
-  transaction: "facilityTransactionTitle",
-  license: "facilityLicenseTitle",
-  training: "facilityTrainingTitle",
-  connections: "facilityConnectionsTitle",
-} as const;
+          {/* Visual Flow Diagram (Choreographed GSAP Cascade + SVG Branch + Counter) */}
+          <div className="bezel-shell">
+            <div className="bezel-core bg-white p-4 shadow-card sm:p-6">
+              {/* Source Node */}
+              <div
+                data-network-source
+                className="flex items-center justify-between gap-3 rounded-2xl bg-navy-900 px-3.5 py-3 text-white sm:px-4 sm:py-3.5"
+              >
+                <div>
+                  <p className="text-[11px] font-semibold text-blue-200">{t("networkFlowSourceLabel")}</p>
+                  <p className="font-display text-sm font-extrabold text-white sm:text-lg">
+                    {t("networkFlowSourceValue")}
+                  </p>
+                </div>
+                <span
+                  data-network-arrow
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-sky-300 sm:size-9"
+                >
+                  <LuArrowDown className="size-4" aria-hidden />
+                </span>
+              </div>
 
-const texts = {
-  notary: "facilityNotaryText",
-  banking: "facilityBankingText",
-  transaction: "facilityTransactionText",
-  license: "facilityLicenseText",
-  training: "facilityTrainingText",
-  connections: "facilityConnectionsText",
-} as const;
+              {/* SVG Branching Connector (Semua Ukuran Layar: Cabang Kiri & Kanan) */}
+              <div aria-hidden className="flex justify-center">
+                <svg viewBox="0 0 360 30" className="h-6 w-full max-w-[320px] sm:h-7" fill="none">
+                  <path
+                    data-network-branch
+                    d="M180 0 V13 Q180 19 172 19 H92 Q84 19 84 25 V30"
+                    stroke="#0B6BEA"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    data-network-branch
+                    d="M180 0 V13 Q180 19 188 19 H268 Q276 19 276 25 V30"
+                    stroke="#3FC1F5"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
 
-/** Konten wajib 4 (A3): fasilitas dari management fee (notaris, perbankan, proses jual beli, lisensi, training, koneksi). */
+              {/* Branch Output Cards (2 Kolom Sejajar sejak Mobile) */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <article
+                  data-network-card
+                  data-spotlight
+                  className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 sm:p-4"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="grid size-7 place-items-center rounded-lg bg-white text-blue-700 shadow-card sm:size-8">
+                      <LuShare2 className="size-3.5 sm:size-4" aria-hidden />
+                    </span>
+                    <span className="text-[11px] font-extrabold text-blue-700 sm:text-xs">
+                      {t("networkReferralLabel", { percent: commissionRates.referral })}
+                    </span>
+                  </div>
+                  <p
+                    data-network-count={commissionExample.leaderReferral}
+                    className="mt-2.5 font-display text-lg font-extrabold text-navy-900 tabular-nums sm:mt-3 sm:text-xl"
+                  >
+                    {formatRupiah(commissionExample.leaderReferral)}
+                  </p>
+                  <h3 className="mt-0.5 font-display text-xs font-bold text-navy-900 sm:text-sm">
+                    {t("networkReferralTitle")}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600 sm:text-xs">
+                    {t("networkReferralText")}
+                  </p>
+                </article>
+
+                <article
+                  data-network-card
+                  data-spotlight
+                  className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 sm:p-4"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="grid size-7 place-items-center rounded-lg bg-white text-blue-700 shadow-card sm:size-8">
+                      <LuTrendingUp className="size-3.5 sm:size-4" aria-hidden />
+                    </span>
+                    <span className="text-[11px] font-extrabold text-blue-700 sm:text-xs">
+                      {t("networkSharingLabel", { percent: commissionRates.sharing })}
+                    </span>
+                  </div>
+                  <p
+                    data-network-count={commissionExample.leaderSharing}
+                    className="mt-2.5 font-display text-lg font-extrabold text-navy-900 tabular-nums sm:mt-3 sm:text-xl"
+                  >
+                    {formatRupiah(commissionExample.leaderSharing)}
+                  </p>
+                  <h3 className="mt-0.5 font-display text-xs font-bold text-navy-900 sm:text-sm">
+                    {t("networkSharingTitle")}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600 sm:text-xs">
+                    {t("networkSharingText")}
+                  </p>
+                </article>
+              </div>
+
+              {/* Threshold Strip + Animated Progress Accent */}
+              <div data-network-threshold className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs sm:mt-4 sm:px-4 sm:py-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                  <span className="font-semibold text-slate-600">{t("networkThresholdLabel")}</span>
+                  <span className="font-display font-extrabold text-navy-900 tabular-nums">
+                    {t("networkThresholdValue", { threshold: formatRupiah(sharingThreshold) })}
+                  </span>
+                </div>
+                <div aria-hidden className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    data-network-threshold-bar
+                    className="h-full w-full origin-left rounded-full bg-linear-to-r from-blue-600 to-sky-300 will-change-transform"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Concentric Double-Bezel Photo with Curtain Reveal & Subtle 3D Hover Tilt */}
+        <div className="[perspective:1000px] lg:col-span-6">
+          <div data-network-tilt className="bezel-shell will-change-transform">
+            <div
+              data-network-media
+              className="bezel-core relative aspect-[16/9] overflow-hidden bg-blue-50 will-change-[clip-path,transform] sm:aspect-[4/3]"
+            >
+              <Image
+                src="/images/agent-network.webp"
+                alt={t("networkImageAlt")}
+                fill
+                sizes="(min-width: 1280px) 580px, (min-width: 1024px) 46vw, 100vw"
+                data-network-img
+                className="object-cover will-change-transform"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Konten wajib 4 (A3): 6 fasilitas management fee dengan Horizontal Expanding Accordion. */
 async function FacilitiesSection() {
   const t = await getTranslations("landing");
   return (
-    <section id="fasilitas" className="scroll-mt-6 border-y border-blue-100 bg-blue-50/70 py-14 lg:py-18">
-      <div className="container-page" data-landing-reveal>
-        <SectionHeading title={t("facilitiesTitle")} intro={t("facilitiesIntro")} />
-        <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-          {facilityKeys.map((key) => {
-            const Icon = icons[key];
-            return (
-              <li key={key} className="flex gap-4 rounded-lg border border-blue-100 bg-white p-5">
-                <Icon className="mt-1 size-5 shrink-0 text-blue-700" aria-hidden />
-                <div>
-                  <h3 className="font-display font-bold text-navy-900">{t(titles[key])}</h3>
-                  <p className="mt-1 text-base text-slate-600">{t(texts[key])}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+    <section id="fasilitas" className="scroll-mt-20 border-y border-blue-100 bg-blue-50/70 py-10 sm:py-16 lg:py-32">
+      <div className="container-page">
+        <SectionHeading
+          lead={t("facilitiesTitleLead")}
+          accent={t("facilitiesTitleAccent")}
+        />
+        <FacilitiesAccordion />
       </div>
     </section>
   );
 }
 
-const registrationDetails = [
-  { label: "heroRegistrationName", Icon: LuCircleUserRound },
-  { label: "heroRegistrationCity", Icon: LuMapPin },
-  { label: "heroRegistrationSponsor", Icon: LuUserRoundPlus },
-] as const;
+const registerStepKeys = ["registerStep1", "registerStep2", "registerStep3"] as const;
 
-async function Hero() {
+/** Konten wajib 5 (A3/A4): Banner biru lebar berlatar gambar samar, gelombang geometris, CTA WhatsApp, & visual miring dinamis. */
+async function RegisterSection({ registerHref }: { registerHref: string }) {
   const t = await getTranslations("landing");
   return (
-    <section id="atas" className="relative isolate overflow-hidden bg-navy-950 text-white">
-      <Image
-        src="/images/agent-hero.webp"
-        alt=""
-        fill
-        preload
-        sizes="100vw"
-        className="object-cover object-[60%_center] lg:object-[center_52%]"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-linear-to-r from-navy-950/95 via-navy-950/60 to-navy-950/15"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-linear-to-b from-navy-950/80 via-transparent to-navy-950/35"
-      />
+    <section id="daftar" className="scroll-mt-20 bg-white py-10 sm:py-16 lg:py-24">
+      <div className="container-page">
+        <div className="bezel-shell">
+          <div className="bezel-core relative isolate overflow-hidden bg-linear-to-r from-[#061A4D] via-[#0B5ED7] to-[#0A2A7A] text-white shadow-popover">
+            {/* Lapisan 1: Gambar properti samar sebagai tekstur kedalaman */}
+            <Image
+              src="/images/agent-hero.webp"
+              alt=""
+              fill
+              sizes="100vw"
+              className="-z-20 object-cover object-center opacity-20 mix-blend-luminosity"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-10 bg-linear-to-r from-[#061A4D]/92 via-[#0B5ED7]/65 to-[#061A4D]/82"
+            />
 
-      <div className="relative container-page grid gap-9 pt-28 pb-10 sm:pt-32 sm:pb-14 lg:min-h-[36.5rem] lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] lg:items-center lg:gap-14">
-        <div data-landing-intro="copy">
-          <p className="flex w-fit items-center gap-2 rounded-full border border-sky-300/25 bg-navy-900/70 px-3.5 py-1.5 text-sm font-semibold text-blue-100">
-            <LuMapPin className="size-4 shrink-0 text-sky-300" aria-hidden />
-            {t("heroEyebrow")}
-          </p>
-          <h1 className="mt-4 font-display text-[clamp(2.125rem,9vw,3.25rem)] leading-[1.06] font-extrabold tracking-[-0.045em] sm:text-[clamp(3.25rem,5.8vw,4.6rem)]">
-            {t("heroTitleLead")} <span className="block text-sky-300">{t("heroTitleAccent")}</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-100 sm:text-lg">
-            {t("heroSubtitle")}
-          </p>
-          <a
-            href="#program"
-            className="landing-action mt-7 inline-flex min-h-12 items-center justify-center rounded-full bg-sky-300 px-6 text-sm font-bold text-navy-950 hover:bg-blue-100 focus-visible:outline-white"
-          >
-            {t("heroExploreProgram")}
-          </a>
-        </div>
+            {/* Lapisan 2: Lengkungan geometris semi-transparan menyapu banner */}
+            <svg
+              aria-hidden
+              viewBox="0 0 1200 480"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 -z-10 size-full"
+            >
+              <path
+                d="M 380 0 C 560 120, 560 360, 320 480 L 1200 480 L 1200 0 Z"
+                fill="rgba(255,255,255,0.06)"
+              />
+              <path
+                d="M 520 0 C 700 130, 690 360, 470 480 L 1200 480 L 1200 0 Z"
+                fill="rgba(94,207,255,0.08)"
+              />
+            </svg>
 
-        <aside
-          aria-labelledby="hero-registration-heading"
-          data-landing-intro="card"
-          className="rounded-xl bg-white p-5 text-navy-950 shadow-popover sm:p-7"
-        >
-          <h2
-            id="hero-registration-heading"
-            className="font-display text-2xl leading-tight font-extrabold tracking-tight"
-          >
-            {t("heroRegistrationTitle")}
-          </h2>
-          <p className="mt-2 text-base leading-relaxed text-slate-600">{t("heroRegistrationText")}</p>
-          <ul className="mt-4 divide-y divide-slate-200 rounded-lg bg-blue-50 px-4">
-            {registrationDetails.map(({ label, Icon }) => (
-              <li
-                key={label}
-                className="flex min-h-11 items-center gap-3 py-2 text-sm font-semibold text-navy-900"
+            <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12 lg:gap-6">
+              {/* Sisi Kiri: Tipografi Editorial Rapi + 3 Langkah Teks Bersih + CTA WhatsApp */}
+              <div className="p-5 sm:p-10 lg:col-span-6 lg:py-14 lg:pr-6 lg:pl-14">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-sky-300 uppercase sm:text-xs">
+                  {t("registerEyebrow")}
+                </p>
+
+                <h2 className="mt-2.5 max-w-[15ch] font-display text-[clamp(1.75rem,6.5vw,3.15rem)] leading-[1.08] font-extrabold tracking-tight text-balance text-white sm:mt-3">
+                  {t("registerTitleLead")}{" "}
+                  <span className="font-accent font-medium text-sky-200 italic">
+                    {t("registerTitleAccent")}
+                  </span>
+                </h2>
+
+                {/* Strip 2 Foto Rumah Ringkas Khusus Mobile (< lg) */}
+                <div aria-hidden className="mt-4 grid grid-cols-2 gap-2.5 lg:hidden">
+                  <div className="relative h-24 overflow-hidden rounded-2xl border border-white/25 bg-navy-900">
+                    <Image
+                      src="/images/cta/cta-house-1.webp"
+                      alt=""
+                      fill
+                      sizes="45vw"
+                      className="object-cover object-center"
+                    />
+                  </div>
+                  <div className="relative h-24 overflow-hidden rounded-2xl border border-sky-300/35 bg-navy-900">
+                    <Image
+                      src="/images/cta/cta-house-2.webp"
+                      alt=""
+                      fill
+                      sizes="45vw"
+                      className="object-cover object-center"
+                    />
+                  </div>
+                </div>
+
+                {/* 3 Langkah Daftar Ringkas (Teks Polos Rapi Tanpa Gelembung/Card) */}
+                <ol className="mt-4 space-y-1.5 text-sm font-medium text-white/95 sm:mt-6 sm:space-y-2">
+                  {registerStepKeys.map((key, index) => (
+                    <li
+                      key={key}
+                      data-register-step
+                      className="flex items-baseline gap-3"
+                    >
+                      <span className="font-display text-xs font-extrabold text-sky-300 tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span>{t(key)}</span>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="mt-5 sm:mt-8">
+                  <IslandRegisterButton href={registerHref} label={t("registerCta")} fullWidth={false} />
+                </div>
+              </div>
+
+              {/* Sisi Kanan: Dynamic Angled House Showcase Cards (WebP + GSAP Parallax) */}
+              <div
+                aria-hidden
+                className="relative hidden min-h-[22rem] overflow-hidden lg:col-span-6 lg:block lg:min-h-[25rem]"
               >
-                <Icon className="size-4 shrink-0 text-blue-700" aria-hidden />
-                {t(label)}
-              </li>
-            ))}
-          </ul>
-          <RegisterLink
-            icon
-            className="mt-5 min-h-12 w-full rounded-full bg-blue-700 px-4 py-3 text-sm text-white hover:bg-navy-800"
-          >
-            {t("heroCtaRegister")}
-          </RegisterLink>
-        </aside>
+                {/* Kartu Miring Depan (Atas-Tengah) */}
+                <div
+                  data-cta-tilt-a
+                  className="absolute -top-6 left-10 h-64 w-52 -rotate-12 overflow-hidden rounded-3xl border-2 border-white/25 bg-navy-900 shadow-[0_28px_60px_rgba(3,10,28,0.55)] will-change-transform xl:left-16 xl:h-72 xl:w-56"
+                >
+                  <Image
+                    src="/images/cta/cta-house-1.webp"
+                    alt=""
+                    fill
+                    sizes="240px"
+                    className="object-cover object-center"
+                  />
+                </div>
+
+                {/* Kartu Miring Belakang (Kanan-Bawah) */}
+                <div
+                  data-cta-tilt-b
+                  className="absolute right-8 -bottom-8 h-68 w-56 -rotate-12 overflow-hidden rounded-3xl border-2 border-sky-300/35 bg-navy-900 shadow-[0_28px_60px_rgba(3,10,28,0.6)] will-change-transform xl:right-12 xl:h-76 xl:w-60"
+                >
+                  <Image
+                    src="/images/cta/cta-house-2.webp"
+                    alt=""
+                    fill
+                    sizes="260px"
+                    className="object-cover object-center"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-interface RegisterLinkProps {
-  children: ReactNode;
-  className?: string;
-  /** Tampilkan ikon WhatsApp di depan teks. */
-  icon?: boolean;
-}
-
-/**
- * Tautan Daftar → WhatsApp admin dengan pesan template terisi (A4, PRD §7.6):
- * "Halo Admin MasterPro, saya ingin mendaftar menjadi agen. Nama: … Domisili: … Sponsor (jika ada): …".
- * Nomor admin dari `lib/config.ts` ([KONFIRMASI KLIEN]).
- */
-async function RegisterLink({ children, className, icon = false }: RegisterLinkProps) {
-  const t = await getTranslations("landing");
+/** Button-in-Button CTA pill (high-end-visual-design §4.B): ikon aksi terbungkus lingkaran tersendiri. */
+function IslandRegisterButton({
+  href,
+  label,
+  fullWidth = false,
+}: {
+  href: string;
+  label: string;
+  fullWidth?: boolean;
+}) {
   return (
     <a
-      href={whatsappUrl(site.contact.whatsappAdmin, t("whatsappMessage"))}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "landing-action inline-flex items-center justify-center gap-2 rounded-md font-display font-bold",
-        className,
+        "landing-action group inline-flex min-h-12 max-w-full items-center gap-3 rounded-full bg-sky-300 py-1.5 pr-1.5 pl-4 font-display text-sm font-extrabold text-navy-950 shadow-lg hover:bg-blue-100 focus-visible:outline-white sm:pl-5",
+        fullWidth ? "w-full justify-between" : "w-full justify-between sm:w-auto",
       )}
     >
-      {icon ? <FaPhone className="size-5" aria-hidden /> : null}
-      {children}
+      <span className="inline-flex items-center gap-2.5">
+        <FaWhatsapp className="size-4 shrink-0" aria-hidden />
+        <span>{label}</span>
+      </span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-navy-950 text-sky-300 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105">
+        <LuArrowUpRight className="size-4" aria-hidden />
+      </span>
     </a>
   );
 }
 
+interface SectionHeadingProps {
+  lead: string;
+  accent: string;
+  intro?: string;
+  className?: string;
+}
+
+/** Judul seksi landing (DESIGN.md §0): Plus Jakarta Sans 800 + aksen Playfair Display italic. */
+function SectionHeading({ lead, accent, intro, className }: SectionHeadingProps) {
+  return (
+    <div className={cn("max-w-2xl", className)}>
+      <h2 className="font-display text-[clamp(1.85rem,3.8vw,3rem)] leading-[1.12] font-extrabold tracking-tight text-balance text-navy-900">
+        {lead}{" "}
+        <span className="inline-block pb-1 font-accent leading-[1.12] font-medium text-blue-600 italic">
+          {accent}
+        </span>
+      </h2>
+      {intro ? <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">{intro}</p> : null}
+    </div>
+  );
+}
+
 const socialIcons: Record<string, IconType> = {
-  Instagram: LuCamera,
-  Facebook: LuThumbsUp,
-  LinkedIn: LuBriefcase,
-  YouTube: LuCirclePlay,
+  Instagram: FaInstagram,
+  Facebook: FaFacebookF,
+  LinkedIn: FaLinkedinIn,
+  YouTube: FaYoutube,
 };
 
-const linkClass = "text-slate-300 text-sm hover:text-white transition-colors";
+const linkClass =
+  "inline-block py-0.5 text-sm text-slate-300 transition-all duration-200 hover:translate-x-0.5 hover:text-white";
 
 /** Tautan ke katalog di website publik (host berbeda, jadi tautan absolut dengan prefix bahasa). */
 function webUrl(path: string, query?: Record<string, string>) {
@@ -382,35 +999,50 @@ function webUrl(path: string, query?: Record<string, string>) {
   return `${site.webUrl}/${site.webLocale}${path}${qs}`;
 }
 
-/** Footer landing agen: tampilan dan isi mengikuti mega footer website utama (WEB-G-02). */
+/** Footer landing agen: mega footer website utama (WEB-G-02) + 2-Zone Grid + Parallax Reveal + Oversized Wordmark. */
 async function LandingFooter() {
   const t = await getTranslations("landing");
   const year = new Date().getFullYear();
   return (
-    <footer className="w-full border-t border-[#0F1E36] bg-[#07132B] pt-16 pb-12 text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 border-b border-[#0F1E36] pb-12 lg:grid-cols-12 lg:gap-10">
-          {/* Kolom 1: Profil Perusahaan & Kontak */}
-          <div className="col-span-2 space-y-4 lg:col-span-4">
-            <div className="flex items-center gap-2">
+    <footer
+      data-parallax-footer
+      className="relative z-0 w-full overflow-hidden bg-[#07132B] pt-10 pb-5 text-slate-300 sm:pt-16 sm:pb-6 lg:pt-20 lg:pb-8"
+    >
+      {/* Subtle luminous top hairline separating main curtain from dark footer */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-sky-300/30 to-transparent"
+      />
+
+      <div
+        data-footer-parallax
+        className="container-page will-change-transform"
+      >
+        {/* 2-Zone Balanced Grid: Left Brand/Contact (5 cols) + Right 3 Evenly Distributed Link Columns (7 cols) */}
+        <div className="grid gap-y-6 border-b border-white/10 pb-8 sm:gap-y-12 sm:pb-12 lg:grid-cols-12 lg:items-start lg:gap-x-10">
+          {/* Zona Kiri: Profil Perusahaan & Kontak */}
+          <div className="lg:col-span-5">
+            <div className="flex items-center">
               <Logo variant="white" className="h-11 sm:h-12" />
             </div>
-            <p className="max-w-sm pr-4 text-sm leading-relaxed text-slate-300">{t("footerTagline")}</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-300/90">
+              {t("footerTagline")}
+            </p>
 
-            <address className="space-y-2.5 pt-2 text-sm text-slate-300 not-italic">
-              <p className="flex items-start gap-2.5">
-                <LuMapPin className="mt-0.5 size-4 shrink-0 text-blue-500" aria-hidden />
+            <address className="mt-6 space-y-3 border-t border-white/10 pt-5 text-sm text-slate-300 not-italic">
+              <p className="flex items-start gap-3">
+                <LuMapPin className="mt-0.5 size-4 shrink-0 text-sky-400" aria-hidden />
                 <a
                   href={site.contact.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="transition-colors hover:text-white"
+                  className="max-w-sm leading-relaxed transition-colors hover:text-white"
                 >
                   {site.contact.address}
                 </a>
               </p>
-              <p className="flex items-center gap-2.5">
-                <FaPhone className="size-4 shrink-0 text-blue-500" aria-hidden />
+              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <FaPhone className="size-3.5 shrink-0 text-sky-400" aria-hidden />
                 <a href={site.contact.phoneHref} className="transition-colors hover:text-white">
                   {site.contact.phone}
                 </a>
@@ -422,35 +1054,17 @@ async function LandingFooter() {
                   {site.contact.whatsappDisplay}
                 </a>
               </p>
-              <p className="flex items-center gap-2.5">
-                <FaEnvelope className="size-4 shrink-0 text-blue-500" aria-hidden />
+              <p className="flex items-center gap-3">
+                <FaEnvelope className="size-3.5 shrink-0 text-sky-400" aria-hidden />
                 <a href={`mailto:${site.contact.email}`} className="transition-colors hover:text-white">
                   {site.contact.email}
                 </a>
               </p>
             </address>
-
-            <div className="flex items-center gap-2.5 pt-2">
-              {site.social.map((s) => {
-                const Icon = socialIcons[s.name] ?? LuBriefcase;
-                return (
-                  <a
-                    key={s.name}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t("footerSocial", { name: s.name })}
-                    className="flex size-9 items-center justify-center rounded-full bg-[#0F1E36] text-blue-400 transition-colors hover:bg-blue-600 hover:text-white"
-                  >
-                    <Icon className="size-4" aria-hidden />
-                  </a>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Kolom 2: Tipe Properti */}
-          <div className="lg:col-span-3">
+          {/* Zona Kanan: Accordion Ringkas di Mobile (< sm) -> 3 Kolom Tautan Rata di sm+/lg+ */}
+          <div className="divide-y divide-white/10 sm:grid sm:grid-cols-3 sm:gap-x-8 sm:gap-y-10 sm:divide-y-0 lg:col-span-7 lg:pl-8">
             <FooterColumn title={t("footerPropertyTypes")}>
               {footerPropertyLinks.map((l) => (
                 <li key={l.label}>
@@ -460,10 +1074,7 @@ async function LandingFooter() {
                 </li>
               ))}
             </FooterColumn>
-          </div>
 
-          {/* Kolom 3: Area Populer */}
-          <div className="lg:col-span-2">
             <FooterColumn title={t("footerPopularAreas", { city: serviceCity.shortName })}>
               {popularDistricts.map((d) => (
                 <li key={d}>
@@ -473,10 +1084,7 @@ async function LandingFooter() {
                 </li>
               ))}
             </FooterColumn>
-          </div>
 
-          {/* Kolom 4: Perusahaan */}
-          <div className="col-span-2 sm:col-span-1 lg:col-span-3">
             <FooterColumn title={t("footerCompany")}>
               <li>
                 <a href={webUrl("")} className={linkClass}>
@@ -512,9 +1120,41 @@ async function LandingFooter() {
           </div>
         </div>
 
-        <p className="pt-8 text-center text-xs text-slate-400 sm:text-left sm:text-sm">
-          {t("footerCopyright", { year })}
-        </p>
+        {/* Bottom Utility Row: Copyright (Left) + Official Social Icons (Right) */}
+        <div className="flex flex-col-reverse items-center justify-between gap-4 pt-7 sm:flex-row">
+          <p className="text-center text-xs text-slate-400 sm:text-left sm:text-sm">
+            {t("footerCopyright", { year })}
+          </p>
+
+          <div className="flex items-center gap-2.5">
+            {site.social.map((s) => {
+              const Icon = socialIcons[s.name] ?? LuBriefcase;
+              return (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("footerSocial", { name: s.name })}
+                  className="flex size-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-sky-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300/40 hover:bg-blue-600 hover:text-white"
+                >
+                  <Icon className="size-4" aria-hidden />
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Oversized Footer Typography */}
+      <div
+        aria-hidden="true"
+        data-footer-wordmark
+        className="pointer-events-none mt-8 w-full overflow-hidden px-2 pb-16 text-center select-none will-change-transform sm:mt-10 lg:pb-2"
+      >
+        <span className="block bg-linear-to-b from-white/22 via-sky-300/14 to-sky-400/[0.02] bg-clip-text font-display text-[clamp(3.1rem,14.8vw,13rem)] leading-[0.86] font-extrabold tracking-[-0.04em] text-transparent uppercase">
+          {t("footerBrandWordmark")}
+        </span>
       </div>
     </footer>
   );
@@ -523,8 +1163,25 @@ async function LandingFooter() {
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="mb-4 text-base font-bold text-white">{title}</h3>
-      <ul className="space-y-2.5">{children}</ul>
+      {/* Mobile (< sm): Progressive disclosure accordion */}
+      <details className="group sm:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-display text-xs font-extrabold tracking-[0.14em] text-sky-300 uppercase [&::-webkit-details-marker]:hidden">
+          <span>{title}</span>
+          <LuChevronDown
+            className="size-4 shrink-0 text-sky-300/80 transition-transform duration-200 group-open:rotate-180"
+            aria-hidden
+          />
+        </summary>
+        <ul className="space-y-1.5 pt-1 pb-3.5">{children}</ul>
+      </details>
+
+      {/* Tablet & Desktop (sm+): Kolom terbuka normal */}
+      <div className="hidden sm:block">
+        <h3 className="mb-4 font-display text-xs font-extrabold tracking-[0.14em] text-sky-300 uppercase">
+          {title}
+        </h3>
+        <ul className="space-y-2">{children}</ul>
+      </div>
     </div>
   );
 }
@@ -553,208 +1210,5 @@ function Logo({
         className,
       )}
     />
-  );
-}
-
-const links = [
-  { href: "#program", key: "navProgram" },
-  { href: "#komisi", key: "navCommission" },
-  { href: "#jaringan", key: "navNetwork" },
-  { href: "#fasilitas", key: "navFacilities" },
-] as const;
-
-async function LandingHeader() {
-  const t = await getTranslations("landing");
-  return (
-    <header className="absolute inset-x-0 top-0 z-20 text-white">
-      <div className="container-page">
-        <div className="relative flex h-[4.5rem] items-center justify-between gap-3 border-b border-white/20 sm:h-20">
-          <a href="#atas" className="shrink-0 rounded-sm focus-visible:outline-white">
-            <Logo variant="white" priority className="h-9 sm:h-11" />
-          </a>
-          <nav className="hidden lg:block" aria-label={t("navLabel")}>
-            <ul className="flex items-center gap-7 xl:gap-9">
-              {links.map(({ href, key }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    className="rounded-sm text-sm font-semibold hover:text-sky-300 focus-visible:outline-white"
-                  >
-                    {t(key)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex items-center gap-2">
-            <a
-              href="/login"
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/35 px-3.5 text-sm font-bold text-white transition-colors hover:bg-white/15 focus-visible:outline-white sm:px-5 lg:min-h-11"
-            >
-              <FaCircleUser className="size-4 shrink-0" aria-hidden />
-              {t("navLogin")}
-            </a>
-            <details className="lg:hidden">
-              <summary className="flex size-10 cursor-pointer list-none items-center justify-center rounded-full border border-white/35 hover:bg-white/15 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
-                <LuMenu className="size-5" aria-hidden />
-                <span className="sr-only">{t("navMenu")}</span>
-              </summary>
-              <nav
-                aria-label={t("navLabel")}
-                className="absolute top-[calc(100%+0.5rem)] right-0 left-0 rounded-lg border border-slate-200 bg-white p-2 text-navy-900 shadow-popover sm:left-auto sm:w-56"
-              >
-                <ul>
-                  {links.map(({ href, key }) => (
-                    <li key={href}>
-                      <a
-                        href={href}
-                        className="block rounded-sm px-4 py-2.5 text-sm font-semibold hover:bg-blue-50"
-                      >
-                        {t(key)}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            </details>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-async function NetworkSection() {
-  const t = await getTranslations("landing");
-  return (
-    <section id="jaringan" className="scroll-mt-6 bg-white py-14 lg:py-18">
-      <div className="container-page grid gap-8 lg:grid-cols-2 lg:items-center lg:gap-14" data-landing-reveal>
-        <div>
-          <SectionHeading title={t("networkTitle")} intro={t("networkIntro")} />
-          <div className="mt-7 grid gap-4 sm:grid-cols-2">
-            <article className="rounded-lg border border-blue-100 p-4 sm:p-5">
-              <LuShare2 className="size-5 text-blue-700" aria-hidden />
-              <h3 className="mt-2 font-display font-extrabold text-navy-900">{t("networkReferralTitle")}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                {t("networkReferralText", { percent: commissionRates.referral })}
-              </p>
-            </article>
-            <article className="rounded-lg border border-blue-100 p-4 sm:p-5">
-              <LuTrendingUp className="size-5 text-blue-700" aria-hidden />
-              <h3 className="mt-2 font-display font-extrabold text-navy-900">{t("networkSharingTitle")}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                {t("networkSharingText", {
-                  percent: commissionRates.sharing,
-                  threshold: formatRupiah(sharingThreshold),
-                })}
-              </p>
-            </article>
-          </div>
-          <p className="mt-4 rounded-md bg-blue-50 px-4 py-3 text-sm leading-relaxed text-navy-900">
-            {t("networkExample", {
-              referral: formatRupiah(commissionExample.leaderReferral),
-              sharing: formatRupiah(commissionExample.leaderSharing),
-            })}
-          </p>
-        </div>
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-blue-50">
-          <Image
-            src="/images/agent-network.webp"
-            alt={t("networkImageAlt")}
-            fill
-            sizes="(min-width: 1280px) 575px, (min-width: 1024px) 46vw, 100vw"
-            className="object-cover"
-          />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const items = [
-  { key: "programFreelance", Icon: FaUser },
-  { key: "programLicense", Icon: LuBadgeCheck },
-  { key: "programInhouse", Icon: LuRocket },
-] as const;
-
-/** Konten wajib 1 (A3): program agen — freelance di bawah lisensi MasterPro, jalur promosi in-house. */
-async function ProgramSection() {
-  const t = await getTranslations("landing");
-  return (
-    <section id="program" className="scroll-mt-6 bg-white py-14 lg:py-18">
-      <div className="container-page" data-landing-reveal>
-        <SectionHeading title={t("programTitle")} intro={t("programIntro")} />
-        <ul className="mt-7 grid gap-4 md:grid-cols-3 lg:gap-5">
-          {items.map(({ key, Icon }) => (
-            <li key={key} className="rounded-lg border border-blue-100 bg-white p-5 shadow-card sm:p-6">
-              <span className="grid size-11 place-items-center rounded-md bg-blue-50 text-blue-700">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display text-h3 font-extrabold text-navy-900">{t(`${key}Title`)}</h3>
-              <p className="mt-2 text-body text-slate-600">{t(`${key}Text`)}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-const steps = ["registerStep1", "registerStep2", "registerStep3"] as const;
-
-/** Konten wajib 5 (A3/A4): ajakan Daftar → WhatsApp admin dengan template pesan terisi. */
-async function RegisterSection() {
-  const t = await getTranslations("landing");
-  return (
-    <section id="daftar" className="scroll-mt-6 bg-white py-14 lg:py-18">
-      <div className="container-page" data-landing-reveal>
-        <div className="relative overflow-hidden rounded-xl bg-navy-900 p-6 text-white sm:p-8 lg:p-11">
-          <div
-            className="absolute inset-0 bg-linear-to-br from-navy-950 via-navy-900 to-blue-700/70"
-            aria-hidden
-          />
-          <div className="relative z-10 grid gap-8 md:grid-cols-2 md:items-center">
-            <div>
-              <h2 className="font-display text-[clamp(1.75rem,4vw,2.7rem)] leading-tight font-extrabold tracking-tight">
-                {t("registerTitle")}
-              </h2>
-              <p className="mt-3 max-w-md text-base leading-relaxed text-blue-100">{t("registerText")}</p>
-              <RegisterLink
-                icon
-                className="mt-5 min-h-12 rounded-full bg-sky-300 px-6 py-3 text-sm text-navy-950 hover:bg-blue-100 focus-visible:outline-white"
-              >
-                {t("registerCta")}
-              </RegisterLink>
-            </div>
-            <ol className="space-y-2.5">
-              {steps.map((key, i) => (
-                <li
-                  key={key}
-                  className="flex items-center gap-3 rounded-md border border-white/15 bg-white/10 px-3 py-3 sm:px-4"
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sky-300 font-display text-sm font-extrabold text-navy-950">
-                    {i + 1}
-                  </span>
-                  <span className="text-body text-slate-100">{t(key)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** B9: simulator komisi interaktif. Hasil berasal dari backend (satu sumber rumus). */
-async function SimulatorSection() {
-  const t = await getTranslations("landing");
-  return (
-    <section id="simulator" className="scroll-mt-6 bg-white py-14 lg:py-18">
-      <div className="container-page space-y-7" data-landing-reveal>
-        <SectionHeading title={t("simulatorTitle")} intro={t("simulatorIntro")} />
-        <SimulatorSectionCommissionSimulator />
-      </div>
-    </section>
   );
 }
