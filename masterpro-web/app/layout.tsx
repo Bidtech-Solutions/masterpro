@@ -6,15 +6,13 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Inter, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { type IconType } from "react-icons";
+import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa6";
 import {
   LuBriefcase,
-  LuCamera,
-  LuCirclePlay,
   LuLogIn,
   LuMail,
   LuMapPin,
   LuPhone,
-  LuThumbsUp,
 } from "react-icons/lu";
 
 import "@/styles/globals.css";
@@ -106,10 +104,9 @@ export async function SiteHeader() {
 }
 
 const socialIcons: Record<string, IconType> = {
-  Instagram: LuCamera,
-  Facebook: LuThumbsUp,
-  LinkedIn: LuBriefcase,
-  YouTube: LuCirclePlay,
+  TikTok: FaTiktok,
+  Instagram: FaInstagram,
+  Facebook: FaFacebookF,
 };
 
 const linkClass = "text-slate-300 text-sm hover:text-white transition-colors";
