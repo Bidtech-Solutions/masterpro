@@ -8,11 +8,10 @@ import Script from "next/script";
 import { type IconType } from "react-icons";
 import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa6";
 import {
-  LuBriefcase,
+  LuCamera,
   LuLogIn,
   LuMail,
   LuMapPin,
-  LuMusic2,
   LuPhone,
 } from "react-icons/lu";
 
