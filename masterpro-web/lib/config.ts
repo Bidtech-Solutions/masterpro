@@ -1,11 +1,12 @@
 // ───── site ─────
 
 /**
- * Identitas & kontak perusahaan (PRD WEB-G-03).
- * [KONFIRMASI KLIEN] Semua nilai kontak di bawah masih contoh dari desain Stitch — ganti dengan data resmi.
+ * Identitas & kontak resmi perusahaan (PRD WEB-G-03).
  */
 export const site = {
   name: "MasterPro Real Estate",
+  /** Nama badan hukum (hak cipta, JSON-LD). */
+  legalName: "PT Persada Properti Indonesia",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost",
   /** Alamat aplikasi dashboard & landing agen (subdomain agen, PRD §10.1). */
   dashboardUrl: (process.env.NEXT_PUBLIC_DASHBOARD_URL ?? "http://agen.localhost").replace(/\/$/, ""),
@@ -21,18 +22,20 @@ export const site = {
     address:
       "Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau",
     mapsUrl:
-      "https://maps.google.com/?q=Kompleks+Ruko+KBC+Tunas+Batam+Centre+A5+No.+3%2C+Kel.+Belian%2C+Kec.+Batam+Kota%2C+Kota+Batam%2C+Kepulauan+Riau",
+      "https://maps.google.com/?q=Kompleks+Ruko+KBC+Tunas+Batam+Centre+A5+No.+3,+Belian,+Batam+Kota,+Batam",
     phone: "+62 812-6602-2918",
     phoneHref: "tel:+6281266022918",
-    /** Nomor WhatsApp admin, format 62… tanpa "+" (PRD §7.6). */
-    whatsappAdmin: "628117788990",
-    whatsappDisplay: "+62 811-7788-990",
-    email: "info@masterprorealestate.co.id",
+    /** Nomor WhatsApp admin, format 62… tanpa "+" (PRD §7.6); sama dengan nomor telepon usaha. */
+    whatsappAdmin: "6281266022918",
+    whatsappDisplay: "+62 812-6602-2918",
+    /** Email Customer Support. */
+    email: "cs@masterpro.co.id",
+    careerEmail: "career@masterpro.co.id",
   },
   social: [
-    { name: "TikTok", href: "https://www.tiktok.com/@masterpro.realestate" },
     { name: "Instagram", href: "https://www.instagram.com/masterpro.realestate/" },
     { name: "Facebook", href: "https://www.facebook.com/profile.php?id=100090867102770" },
+    { name: "TikTok", href: "https://www.tiktok.com/@masterpro.realestate" },
   ],
 } as const;
 

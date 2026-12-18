@@ -56,7 +56,7 @@ export default async function DashboardLoginPage() {
         {/* Footer Hak Cipta */}
         <div className="relative z-10 text-xs text-slate-400">
           <p>
-            © {new Date().getFullYear()} {site.name}. Batam, Kepulauan Riau.
+            © {new Date().getFullYear()} {site.legalName}. Batam, Kepulauan Riau.
           </p>
         </div>
       </aside>
