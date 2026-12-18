@@ -191,8 +191,14 @@ export const facilityKeys = [
 export const simulatorConfig = {
   defaultPrice: 1_000_000_000,
   maxPrice: 1_000_000_000_000,
-  /** Jeda sebelum memanggil API saat pengunjung mengetik (ms). */
-  debounceMs: 300,
+  /** Rentang slider interaktif cepat (pengunjung tetap dapat mengetik manual hingga maxPrice). */
+  sliderMin: 200_000_000,
+  sliderMax: 5_000_000_000,
+  sliderStep: 50_000_000,
+  /** Pilihan nominal cepat (rupiah) agar pengunjung mudah mencoba beberapa skenario harga. */
+  pricePresets: [500_000_000, 1_000_000_000, 2_500_000_000] as const,
+  /** Jeda sebelum memanggil API saat pengunjung mengetik atau menggeser slider (ms). */
+  debounceMs: 260,
 } as const;
 
 // ───── properti v1.2 (PRD §7.11, §7.12) ─────
