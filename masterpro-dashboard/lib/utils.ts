@@ -27,10 +27,28 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 const rupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+const compactDecimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 
 /** Format rupiah lengkap bahasa Indonesia, mis. 18000000 → "Rp 18.000.000". Uang selalu integer (API.md §1). */
 export function formatRupiah(value: number): string {
   return `Rp ${rupiah.format(Math.trunc(value))}`;
+}
+
+/** Format rupiah ringkas untuk label preset nominal (DESIGN.md §8), mis. 500_000_000 → "Rp 500 jt", 2_500_000_000 → "Rp 2,5 M". */
+export function formatCompactRupiah(value: number): string {
+  const whole = Math.trunc(value);
+  if (Math.abs(whole) >= 1_000_000_000) {
+    return `Rp ${compactDecimal.format(whole / 1_000_000_000)} M`;
+  }
+  if (Math.abs(whole) >= 1_000_000) {
+    return `Rp ${compactDecimal.format(whole / 1_000_000)} jt`;
+  }
+  return formatRupiah(whole);
+}
+
+/** Bersihkan input nominal harga menjadi string digit murni maksimal 13 digit (tanpa leading zero). */
+export function sanitizePriceDigits(raw: string): string {
+  return raw.replace(/\D/g, "").replace(/^0+/, "").slice(0, 13);
 }
 
 /**
