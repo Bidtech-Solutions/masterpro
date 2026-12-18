@@ -6,15 +6,8 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Inter, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { type IconType } from "react-icons";
-import {
-  LuCamera,
-  LuLogIn,
-  LuMail,
-  LuMapPin,
-  LuMusic2,
-  LuPhone,
-  LuThumbsUp,
-} from "react-icons/lu";
+import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa6";
+import { LuLogIn, LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 
 import "@/styles/globals.css";
 
@@ -105,9 +98,9 @@ export async function SiteHeader() {
 }
 
 const socialIcons: Record<string, IconType> = {
-  Instagram: LuCamera,
-  Facebook: LuThumbsUp,
-  TikTok: LuMusic2,
+  Instagram: FaInstagram,
+  Facebook: FaFacebookF,
+  TikTok: FaTiktok,
 };
 
 const linkClass = "text-slate-300 text-sm hover:text-white transition-colors";
@@ -169,7 +162,7 @@ export async function SiteFooter() {
             {/* Social Media Circular Buttons */}
             <div className="flex items-center gap-2.5 pt-2">
               {site.social.map((s) => {
-                const Icon = socialIcons[s.name] ?? LuCamera;
+                const Icon = socialIcons[s.name] ?? FaInstagram;
                 return (
                   <a
                     key={s.name}

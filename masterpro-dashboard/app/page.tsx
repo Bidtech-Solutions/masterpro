@@ -8,10 +8,9 @@ import {
   FaEnvelope,
   FaFacebookF,
   FaInstagram,
-  FaLinkedinIn,
   FaPhone,
+  FaTiktok,
   FaWhatsapp,
-  FaYoutube,
 } from "react-icons/fa6";
 import {
   LuArrowDown,
@@ -206,13 +205,6 @@ async function Hero({ registerHref }: { registerHref: string }) {
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy-950 text-sky-300 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105">
                 <LuArrowUpRight className="size-4" aria-hidden />
               </span>
-            </a>
-
-            <a
-              href="#program"
-              className="hidden min-h-11 items-center border-b-2 border-white/40 pb-0.5 font-display text-sm font-bold text-white/95 transition-colors hover:border-sky-300 hover:text-sky-300 focus-visible:outline-white lg:inline-flex"
-            >
-              {t("heroExploreProgram")}
             </a>
           </div>
         </div>
@@ -984,10 +976,9 @@ function SectionHeading({ lead, accent, intro, className }: SectionHeadingProps)
 }
 
 const socialIcons: Record<string, IconType> = {
+  TikTok: FaTiktok,
   Instagram: FaInstagram,
   Facebook: FaFacebookF,
-  LinkedIn: FaLinkedinIn,
-  YouTube: FaYoutube,
 };
 
 const linkClass =
