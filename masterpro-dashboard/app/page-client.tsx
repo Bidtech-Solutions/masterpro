@@ -6,7 +6,7 @@ import {
   type SimulatorQuery,
   type SimulatorWorkedBy,
 } from "@/lib/api";
-import { facilityKeys, simulatorConfig, site } from "@/lib/config";
+import { commissionRates, facilityKeys, simulatorConfig, site } from "@/lib/config";
 import {
   cn,
   formatCompactRupiah,
@@ -23,8 +23,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { type IconType } from "react-icons";
 import { FaCircleUser, FaWhatsapp } from "react-icons/fa6";
 import {
-  LuArrowLeft,
-  LuArrowRight,
   LuBadgeCheck,
   LuBuilding2,
   LuChevronLeft,
@@ -265,19 +263,16 @@ function LandingMotionShell() {
         });
       }
 
-      // 6. Network choreographed flow cascade: source -> branch draw -> output cards & count-up -> threshold & photo curtain
+      // 6. Network choreographed cascade: leader -> branch draw -> member & reward cards, count-up -> threshold
       const networkSection = document.querySelector<HTMLElement>("#jaringan");
       if (networkSection) {
         const heading = networkSection.querySelector<HTMLElement>("[data-network-heading]");
         const source = networkSection.querySelector<HTMLElement>("[data-network-source]");
-        const arrow = networkSection.querySelector<HTMLElement>("[data-network-arrow]");
         const branches = gsap.utils.toArray<SVGPathElement>("[data-network-branch]", networkSection);
         const cards = gsap.utils.toArray<HTMLElement>("[data-network-card]", networkSection);
         const counters = gsap.utils.toArray<HTMLElement>("[data-network-count]", networkSection);
         const threshold = networkSection.querySelector<HTMLElement>("[data-network-threshold]");
         const thresholdBar = networkSection.querySelector<HTMLElement>("[data-network-threshold-bar]");
-        const media = networkSection.querySelector<HTMLElement>("[data-network-media]");
-        const photo = networkSection.querySelector<HTMLElement>("[data-network-img]");
 
         branches.forEach((path) => {
           const len = typeof path.getTotalLength === "function" ? path.getTotalLength() : 220;
@@ -304,14 +299,6 @@ function LandingMotionShell() {
             source,
             { y: 18, opacity: 0, duration: 0.55, ease: "expo.out", clearProps: "transform,opacity" },
             0.12,
-          );
-        }
-        if (arrow) {
-          tl.fromTo(
-            arrow,
-            { y: -4 },
-            { y: 4, duration: 0.22, ease: "power2.out", yoyo: true, repeat: 1, clearProps: "transform" },
-            0.22,
           );
         }
         if (branches.length > 0) {
@@ -365,23 +352,6 @@ function LandingMotionShell() {
             0.62,
           );
         }
-        if (media) {
-          tl.fromTo(
-            media,
-            { clipPath: "inset(8% 0% 8% 0% round 22px)", opacity: 0.7 },
-            {
-              clipPath: "inset(0% 0% 0% 0% round 22px)",
-              opacity: 1,
-              duration: 0.85,
-              ease: "expo.out",
-              clearProps: "clipPath,opacity",
-            },
-            0.18,
-          );
-        }
-        if (photo) {
-          tl.from(photo, { scale: 1.09, duration: 0.9, ease: "expo.out", clearProps: "transform" }, 0.18);
-        }
       }
 
       // 7. Facilities reveal
@@ -423,7 +393,7 @@ function LandingMotionShell() {
       }
     });
 
-    // Desktop-only GSAP stacking compression, network photo micro-tilt & Parallax Footer Reveal
+    // Desktop-only GSAP stacking compression, Parallax Footer Reveal
     mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
       const stackCards = gsap.utils.toArray<HTMLElement>("[data-stack-card]");
       stackCards.forEach((card, index) => {
@@ -518,29 +488,6 @@ function LandingMotionShell() {
           },
         );
       }
-
-      const tiltTarget = document.querySelector<HTMLElement>("[data-network-tilt]");
-      if (!tiltTarget || !supportsHover) return;
-      const rotX = gsap.quickTo(tiltTarget, "rotationX", { duration: 0.45, ease: "power3.out" });
-      const rotY = gsap.quickTo(tiltTarget, "rotationY", { duration: 0.45, ease: "power3.out" });
-      const onMove = (event: PointerEvent) => {
-        const rect = tiltTarget.getBoundingClientRect();
-        const nx = (event.clientX - rect.left) / rect.width - 0.5;
-        const ny = (event.clientY - rect.top) / rect.height - 0.5;
-        rotY(nx * 5);
-        rotX(-ny * 5);
-      };
-      const onLeave = () => {
-        rotX(0);
-        rotY(0);
-      };
-      tiltTarget.addEventListener("pointermove", onMove, { passive: true });
-      tiltTarget.addEventListener("pointerleave", onLeave);
-      return () => {
-        tiltTarget.removeEventListener("pointermove", onMove);
-        tiltTarget.removeEventListener("pointerleave", onLeave);
-        gsap.set(tiltTarget, { clearProps: "transform" });
-      };
     });
 
     ScrollTrigger.refresh();
@@ -1320,35 +1267,6 @@ function ProgramStorytellingSection() {
             </div>
           </div>
         </div>
-
-        {/* Pagination Bersih (01 / 05 + Tombol Bulat ← →, Tanpa Bar Loading) */}
-        <div className="mt-5 flex items-center justify-between gap-4 sm:mt-8 lg:mt-10">
-          <p className="font-display text-base font-extrabold tabular-nums">
-            <span className="text-blue-600">{t(activeStep.badge)}</span>
-            <span className="mx-1.5 font-normal text-slate-300">/</span>
-            <span className="font-bold text-slate-400">{t("programStep5Badge")}</span>
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label={t("programPrevStep")}
-              disabled={activeIndex === 0}
-              onClick={() => selectStep(activeIndex - 1)}
-              className="grid size-11 cursor-pointer place-items-center rounded-full border border-slate-300 bg-white text-navy-900 transition-colors hover:border-navy-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <LuArrowLeft className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              aria-label={t("programNextStep")}
-              disabled={activeIndex === programStorySteps.length - 1}
-              onClick={() => selectStep(activeIndex + 1)}
-              className="grid size-11 cursor-pointer place-items-center rounded-full border border-slate-300 bg-white text-navy-900 transition-colors hover:border-navy-900 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <LuArrowRight className="size-4" aria-hidden />
-            </button>
-          </div>
-        </div>
       </div>
     </section>
   );
@@ -1661,7 +1579,18 @@ function VisualResult({
   const estimateRef = useRef<HTMLParagraphElement>(null);
   const prevTotalRef = useRef<number>(simulation.totals.agent);
 
-  const { rates, totals } = simulation;
+  const { totals } = simulation;
+
+  // Label sorotan mengikuti sisi yang dikerjakan agen (hanya teks; angka tetap dari backend).
+  const agentSides = simulation.sides.filter((side) => side.worked_by === "agent").map((side) => side.side);
+  const estimateLabelKey =
+    agentSides.length === 2
+      ? "simulatorEstimateBoth"
+      : agentSides[0] === "closing"
+        ? "simulatorEstimateClosing"
+        : agentSides[0] === "listing"
+          ? "simulatorEstimateListing"
+          : "simulatorEstimateLabel";
 
   useGSAP(
     () => {
@@ -1728,7 +1657,7 @@ function VisualResult({
           className="spotlight-card-dark relative isolate overflow-hidden rounded-2xl border border-white/12 bg-linear-to-br from-navy-950 via-[#081F52] to-[#0E317D] px-5 py-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_18px_36px_rgba(7,23,55,0.22)] sm:px-8 sm:py-7"
         >
           <p className="text-[11px] font-bold tracking-[0.16em] text-sky-300 uppercase">
-            {t("simulatorEstimateLabel")}
+            {t(estimateLabelKey)}
           </p>
           <p
             ref={estimateRef}
@@ -1741,24 +1670,11 @@ function VisualResult({
           </p>
         </div>
 
-        {/* 2. Baris Komisi Kotor (3%) */}
-        <div className="flex items-baseline justify-between gap-4 border-b border-slate-200/80 pb-3.5 sm:pb-5">
-          <span className="font-display text-sm font-bold text-navy-950 sm:text-lg">
-            {t("commissionGrossLabel", { percent: rates.gross_percent })}
-          </span>
-          <span
-            data-sim-value
-            className="font-display text-base font-extrabold text-navy-950 tabular-nums sm:text-xl"
-          >
-            {formatRupiah(simulation.gross_commission)}
-          </span>
-        </div>
-
-        {/* 3. Dua Baris Sisi Bersih Tanpa Kotak (Sisi Listing & Sisi Closing) */}
+        {/* 2. Dua Baris Sisi Bersih Tanpa Kotak (Sisi Listing & Sisi Closing) */}
         <dl className="space-y-2.5 sm:space-y-4">
           {simulation.sides.map((side) => {
             const sidePercent =
-              side.side === "closing" ? rates.closing_side_percent : rates.listing_side_percent;
+              side.side === "closing" ? commissionRates.closingOfGross : commissionRates.listingOfGross;
             const isAgent = side.worked_by === "agent";
             return (
               <div key={side.side} className="flex min-h-7 flex-wrap items-center justify-between gap-2">
@@ -1793,7 +1709,7 @@ function VisualResult({
         </dl>
       </div>
 
-      {/* 4. Catatan Singkat Bawah */}
+      {/* 3. Catatan Singkat Bawah */}
       <p className="pt-1 text-xs text-slate-500 sm:pt-2 sm:text-sm">{t("simulatorDisclaimer")}</p>
     </div>
   );

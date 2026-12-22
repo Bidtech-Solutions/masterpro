@@ -13,16 +13,22 @@ import {
   FaWhatsapp,
 } from "react-icons/fa6";
 import {
-  LuArrowDown,
   LuArrowUpRight,
+  LuBadgeCheck,
+  LuBath,
+  LuBedDouble,
   LuBriefcase,
   LuChevronDown,
   LuClipboardList,
+  LuGraduationCap,
   LuHandshake,
   LuKeyRound,
   LuMapPin,
+  LuRuler,
   LuShare2,
   LuTrendingUp,
+  LuUser,
+  LuUsers,
 } from "react-icons/lu";
 
 import {
@@ -319,11 +325,85 @@ function ProgramSection() {
   return <ProgramStorytellingSection />;
 }
 
+/**
+ * Kartu contoh listing Rp 1 M pada bagian komisi: gambaran properti MasterPro agar pengunjung
+ * membayangkan komisi dari properti nyata. Ilustrasi saja (foto & spesifikasi contoh, bukan listing asli).
+ */
+async function ExampleListingCard({ compact = false }: { compact?: boolean }) {
+  const t = await getTranslations("landing");
+  const specs = [
+    { Icon: LuBedDouble, label: t("commissionPropertyBedrooms") },
+    { Icon: LuBath, label: t("commissionPropertyBathrooms") },
+    { Icon: LuRuler, label: t("commissionPropertyArea") },
+  ];
+
+  return (
+    <article
+      className={cn(
+        "overflow-hidden bg-white",
+        compact ? "flex border-b border-slate-200/80" : "bezel-core shadow-card",
+      )}
+    >
+      <div
+        className={cn(
+          "relative shrink-0 bg-slate-100",
+          compact ? "w-[38%] min-h-28" : "aspect-[4/3] w-full",
+        )}
+      >
+        <Image
+          src="/images/cta/cta-house-1.webp"
+          alt={t("commissionPropertyImageAlt")}
+          fill
+          sizes={compact ? "(max-width: 1023px) 38vw, 0px" : "(min-width: 1024px) 40vw, 0px"}
+          className="object-cover"
+        />
+        <span className="absolute top-2.5 left-2.5 rounded-full bg-navy-950/80 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase backdrop-blur-sm">
+          {t("commissionPropertyTag")}
+        </span>
+      </div>
+      <div className={cn("min-w-0 flex-1", compact ? "px-3.5 py-3" : "p-5")}>
+        <p
+          className={cn(
+            "font-display font-extrabold tracking-tight text-blue-700 tabular-nums",
+            compact ? "text-lg" : "text-2xl",
+          )}
+        >
+          {t("commissionExamplePrice")}
+        </p>
+        <h3
+          className={cn(
+            "mt-0.5 font-display font-bold text-navy-900",
+            compact ? "text-sm" : "text-lg",
+          )}
+        >
+          {t("commissionPropertyTitle")}
+        </h3>
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+          <LuMapPin className="size-3.5 shrink-0 text-blue-600" aria-hidden />
+          {t("commissionPropertyLocation")}
+        </p>
+        <ul
+          className={cn(
+            "flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 text-xs font-semibold text-slate-600",
+            compact ? "mt-2 pt-2" : "mt-4 pt-4",
+          )}
+        >
+          {specs.map(({ Icon, label }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <Icon className="size-3.5 text-slate-400" aria-hidden />
+              {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  );
+}
+
 /** Konten wajib 2 (A3): Pinned Split + GSAP Stacking Cards ber-bar proporsi kanan. */
 async function CommissionSection() {
   const t = await getTranslations("landing");
   const example = commissionExample;
-  const grossExample = example.listing.side + example.closing.side;
 
   const cards = [
     {
@@ -331,7 +411,7 @@ async function CommissionSection() {
       tag: t("commissionListingTag"),
       percent: commissionRates.listingOfGross,
       title: t("commissionListingTitle"),
-      description: t("commissionListingText", { percent: commissionRates.listingOfGross }),
+      description: t("commissionListingText"),
       amount: example.listing.agent,
       stickyClass: "lg:sticky lg:top-28",
     },
@@ -340,7 +420,7 @@ async function CommissionSection() {
       tag: t("commissionClosingTag"),
       percent: commissionRates.closingOfGross,
       title: t("commissionClosingTitle"),
-      description: t("commissionClosingText", { percent: commissionRates.closingOfGross }),
+      description: t("commissionClosingText"),
       amount: example.closing.agent,
       stickyClass: "lg:sticky lg:top-36",
     },
@@ -349,7 +429,7 @@ async function CommissionSection() {
       tag: t("commissionBothTag"),
       percent: commissionRates.agent,
       title: t("commissionBothTitle"),
-      description: t("commissionBothText", { percent: commissionRates.agent }),
+      description: t("commissionBothText"),
       amount: example.agentBoth,
       highlight: true,
       stickyClass: "lg:sticky lg:top-44",
@@ -371,21 +451,9 @@ async function CommissionSection() {
             </span>
           </h2>
 
-          {/* Kartu Contoh Terpisah Khusus Desktop (di Mobile Menyatu ke Kartu Gabung) */}
+          {/* Kartu Contoh Listing Khusus Desktop (di Mobile Menyatu ke Kartu Gabung) */}
           <div className="bezel-shell mt-7 hidden lg:block">
-            <div className="bezel-core flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-4 shadow-card">
-              <div>
-                <p className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                  {t("commissionExampleLabel")}
-                </p>
-                <p className="font-display text-xl font-extrabold text-navy-900 tabular-nums">
-                  {t("commissionExamplePrice")}
-                </p>
-              </div>
-              <span className="rounded-full bg-blue-50 px-3 py-1 font-display text-xs font-extrabold text-blue-700 tabular-nums">
-                {t("commissionExampleGross", { amount: formatRupiah(grossExample) })}
-              </span>
-            </div>
+            <ExampleListingCard />
           </div>
 
           <p className="mt-4 hidden text-xs text-slate-500 lg:block">{t("commissionDisclaimer")}</p>
@@ -394,20 +462,8 @@ async function CommissionSection() {
         {/* Mobile (< lg): 1 Kartu Gabung Utuh — Contoh Rumah + 3 Skenario Sekaligus Tanpa Scroll Horizontal */}
         <div className="bezel-shell lg:hidden">
           <div className="bezel-core overflow-hidden bg-white shadow-card">
-            {/* Bar Header Contoh Harga Rumah Menyatu */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3">
-              <div>
-                <p className="text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-                  {t("commissionExampleLabel")}
-                </p>
-                <p className="font-display text-base font-extrabold text-navy-950 tabular-nums">
-                  {t("commissionExamplePrice")}
-                </p>
-              </div>
-              <span className="rounded-full bg-blue-100/80 px-2.5 py-1 font-display text-xs font-extrabold text-blue-700 tabular-nums">
-                {t("commissionExampleGross", { amount: formatRupiah(grossExample) })}
-              </span>
-            </div>
+            {/* Kartu Contoh Listing Ringkas Menyatu di Bagian Atas */}
+            <ExampleListingCard compact />
 
             {/* 2 Skenario Standar (Listing 20% & Closing 60%) */}
             <ul className="divide-y divide-slate-100">
@@ -524,14 +580,6 @@ async function CommissionSection() {
                         {tag}
                       </span>
                     </div>
-                    <span
-                      className={cn(
-                        "font-display text-sm font-extrabold tabular-nums",
-                        highlight ? "text-sky-300" : "text-blue-600",
-                      )}
-                    >
-                      {t("commissionShareOfGross", { percent })}
-                    </span>
                   </div>
 
                   <h3 className="mt-5 font-display text-2xl font-extrabold tracking-tight">{title}</h3>
@@ -613,55 +661,93 @@ async function SimulatorSection() {
   );
 }
 
-/** Konten wajib 3 (A3): Jaringan Leader — Visual Flow Cascade GSAP + Curtain Photo Reveal. */
+/** Konten wajib 3 (A3, MP-50): Jaringan Leader — diagram hierarki + kartu reward leader (tanpa memotong komisi member). */
 async function NetworkSection() {
   const t = await getTranslations("landing");
+  const noCutBadge = (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700">
+      <LuBadgeCheck className="size-3.5" aria-hidden />
+      {t("networkNoCut")}
+    </span>
+  );
+
   return (
     <section id="jaringan" className="scroll-mt-20 border-t border-slate-200 bg-white py-10 sm:py-16 lg:py-32">
-      <div className="container-page grid gap-6 sm:gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
-        <div className="space-y-5 sm:space-y-7 lg:col-span-6">
-          <div data-network-heading>
-            <SectionHeading
-              lead={t("networkTitleLead")}
-              accent={t("networkTitleAccent")}
-            />
-          </div>
+      <div className="container-page">
+        <div data-network-heading>
+          <SectionHeading
+            lead={t("networkTitleLead")}
+            accent={t("networkTitleAccent")}
+            intro={t("networkIntro")}
+          />
+        </div>
 
-          {/* Visual Flow Diagram (Choreographed GSAP Cascade + SVG Branch + Counter) */}
-          <div className="bezel-shell">
+        <div className="mt-7 grid gap-5 sm:mt-10 lg:grid-cols-12 lg:gap-8">
+          {/* Diagram hierarki: Leader Anda -> Anda -> Member langsung */}
+          <div className="bezel-shell lg:sticky lg:top-28 lg:col-span-5 lg:self-start">
             <div className="bezel-core bg-white p-4 shadow-card sm:p-6">
-              {/* Source Node */}
+              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500 uppercase">
+                {t("networkDiagramLabel")}
+              </p>
+
               <div
                 data-network-source
-                className="flex items-center justify-between gap-3 rounded-2xl bg-navy-900 px-3.5 py-3 text-white sm:px-4 sm:py-3.5"
+                className="mt-3 flex items-center gap-3 rounded-2xl bg-navy-900 px-3.5 py-3 text-white sm:px-4 sm:py-3.5"
               >
-                <div>
-                  <p className="text-[11px] font-semibold text-blue-200">{t("networkFlowSourceLabel")}</p>
-                  <p className="font-display text-sm font-extrabold text-white sm:text-lg">
-                    {t("networkFlowSourceValue")}
-                  </p>
-                </div>
-                <span
-                  data-network-arrow
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-sky-300 sm:size-9"
-                >
-                  <LuArrowDown className="size-4" aria-hidden />
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15 text-sky-300">
+                  <LuGraduationCap className="size-5" aria-hidden />
                 </span>
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-extrabold sm:text-base">{t("networkLeaderTitle")}</p>
+                  <p className="text-xs text-blue-200">{t("networkLeaderText")}</p>
+                </div>
               </div>
 
-              {/* SVG Branching Connector (Semua Ukuran Layar: Cabang Kiri & Kanan) */}
               <div aria-hidden className="flex justify-center">
-                <svg viewBox="0 0 360 30" className="h-6 w-full max-w-[320px] sm:h-7" fill="none">
+                <svg viewBox="0 0 20 28" className="h-7 w-5" fill="none">
                   <path
                     data-network-branch
-                    d="M180 0 V13 Q180 19 172 19 H92 Q84 19 84 25 V30"
+                    d="M10 0 V28"
                     stroke="#0B6BEA"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              <div
+                data-network-card
+                className="rounded-2xl border-2 border-blue-600 bg-blue-50/70 px-3.5 py-3 sm:px-4 sm:py-3.5"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-600 text-white">
+                    <LuUser className="size-5" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-display text-sm font-extrabold text-navy-900 sm:text-base">
+                      {t("networkYouTitle")}
+                      <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">
+                        {t("networkYouTag")}
+                      </span>
+                    </p>
+                    <p className="text-xs leading-snug text-slate-600">{t("networkYouText")}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div aria-hidden className="flex justify-center">
+                <svg viewBox="0 0 300 36" className="h-8 w-full max-w-[300px] sm:h-9" fill="none">
+                  <path data-network-branch d="M150 0 V36" stroke="#3FC1F5" strokeWidth="2" strokeLinecap="round" />
+                  <path
+                    data-network-branch
+                    d="M150 0 V12 Q150 18 142 18 H53 Q45 18 45 26 V36"
+                    stroke="#3FC1F5"
                     strokeWidth="2"
                     strokeLinecap="round"
                   />
                   <path
                     data-network-branch
-                    d="M180 0 V13 Q180 19 188 19 H268 Q276 19 276 25 V30"
+                    d="M150 0 V12 Q150 18 158 18 H247 Q255 18 255 26 V36"
                     stroke="#3FC1F5"
                     strokeWidth="2"
                     strokeLinecap="round"
@@ -669,65 +755,87 @@ async function NetworkSection() {
                 </svg>
               </div>
 
-              {/* Branch Output Cards (2 Kolom Sejajar sejak Mobile) */}
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                <article
-                  data-network-card
-                  data-spotlight
-                  className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 sm:p-4"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="grid size-7 place-items-center rounded-lg bg-white text-blue-700 shadow-card sm:size-8">
-                      <LuShare2 className="size-3.5 sm:size-4" aria-hidden />
-                    </span>
-                    <span className="text-[11px] font-extrabold text-blue-700 sm:text-xs">
-                      {t("networkReferralLabel", { percent: commissionRates.referral })}
-                    </span>
-                  </div>
-                  <p
-                    data-network-count={commissionExample.leaderReferral}
-                    className="mt-2.5 font-display text-lg font-extrabold text-navy-900 tabular-nums sm:mt-3 sm:text-xl"
+              <ul className="grid grid-cols-3 gap-2 sm:gap-3">
+                {[1, 2, 3].map((n) => (
+                  <li
+                    key={n}
+                    data-network-card
+                    className="flex flex-col items-center gap-1.5 rounded-xl border border-blue-100 bg-blue-50/70 px-2 py-3 text-center"
                   >
-                    {formatRupiah(commissionExample.leaderReferral)}
-                  </p>
-                  <h3 className="mt-0.5 font-display text-xs font-bold text-navy-900 sm:text-sm">
-                    {t("networkReferralTitle")}
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600 sm:text-xs">
-                    {t("networkReferralText")}
-                  </p>
-                </article>
+                    <span className="grid size-8 place-items-center rounded-full bg-white text-blue-700 shadow-card">
+                      <LuUser className="size-4" aria-hidden />
+                    </span>
+                    <span className="text-[11px] font-bold text-navy-900 sm:text-xs">
+                      {t("networkMemberLabel")} {n}
+                    </span>
+                  </li>
+                ))}
+              </ul>
 
-                <article
-                  data-network-card
-                  data-spotlight
-                  className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 sm:p-4"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="grid size-7 place-items-center rounded-lg bg-white text-blue-700 shadow-card sm:size-8">
-                      <LuTrendingUp className="size-3.5 sm:size-4" aria-hidden />
-                    </span>
-                    <span className="text-[11px] font-extrabold text-blue-700 sm:text-xs">
-                      {t("networkSharingLabel", { percent: commissionRates.sharing })}
-                    </span>
-                  </div>
-                  <p
-                    data-network-count={commissionExample.leaderSharing}
-                    className="mt-2.5 font-display text-lg font-extrabold text-navy-900 tabular-nums sm:mt-3 sm:text-xl"
-                  >
-                    {formatRupiah(commissionExample.leaderSharing)}
-                  </p>
-                  <h3 className="mt-0.5 font-display text-xs font-bold text-navy-900 sm:text-sm">
-                    {t("networkSharingTitle")}
-                  </h3>
-                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600 sm:text-xs">
-                    {t("networkSharingText")}
-                  </p>
-                </article>
+              <p className="mt-4 flex items-start gap-2 text-xs leading-snug text-slate-500">
+                <LuUsers className="mt-0.5 size-3.5 shrink-0 text-blue-600" aria-hidden />
+                {t("networkDiagramNote")}
+              </p>
+            </div>
+          </div>
+
+          {/* Reward leader */}
+          <div className="grid content-start gap-4 lg:col-span-7">
+            <article
+              data-network-card
+              data-spotlight
+              className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-9 place-items-center rounded-xl bg-white text-blue-700 shadow-card">
+                    <LuShare2 className="size-4.5" aria-hidden />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-navy-900 sm:text-base">
+                    {t("networkReferralTag")}
+                  </span>
+                </span>
+                {noCutBadge}
               </div>
+              <p className="mt-4 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                {t("networkReferralPrefix")}
+              </p>
+              <p
+                data-network-count={commissionExample.leaderReferralMax}
+                className="font-display text-3xl font-extrabold tracking-tight text-navy-900 tabular-nums sm:text-4xl"
+              >
+                {formatRupiah(commissionExample.leaderReferralMax)}
+              </p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
+                {t("networkReferralText", {
+                  amount: formatRupiah(commissionExample.leaderReferralMax),
+                  percent: commissionRates.referralOfAgentLabel,
+                })}
+              </p>
+            </article>
 
-              {/* Threshold Strip + Animated Progress Accent */}
-              <div data-network-threshold className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs sm:mt-4 sm:px-4 sm:py-3">
+            <article
+              data-network-card
+              data-spotlight
+              className="spotlight-card rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-9 place-items-center rounded-xl bg-white text-blue-700 shadow-card">
+                    <LuTrendingUp className="size-4.5" aria-hidden />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-navy-900 sm:text-base">
+                    {t("networkSharingTag")}
+                  </span>
+                </span>
+                {noCutBadge}
+              </div>
+              <p className="mt-4 font-display text-3xl font-extrabold tracking-tight text-navy-900 tabular-nums sm:text-4xl">
+                {t("networkSharingValue", { percent: commissionRates.sharing })}
+              </p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">{t("networkSharingText")}</p>
+
+              <div data-network-threshold className="mt-4 rounded-xl bg-white/80 px-3.5 py-2.5 text-xs sm:px-4 sm:py-3">
                 <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
                   <span className="font-semibold text-slate-600">{t("networkThresholdLabel")}</span>
                   <span className="font-display font-extrabold text-navy-900 tabular-nums">
@@ -741,25 +849,20 @@ async function NetworkSection() {
                   />
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
+            </article>
 
-        {/* Concentric Double-Bezel Photo with Curtain Reveal & Subtle 3D Hover Tilt */}
-        <div className="[perspective:1000px] lg:col-span-6">
-          <div data-network-tilt className="bezel-shell will-change-transform">
             <div
-              data-network-media
-              className="bezel-core relative aspect-[16/9] overflow-hidden bg-blue-50 will-change-[clip-path,transform] sm:aspect-[4/3]"
+              data-network-card
+              className="rounded-2xl bg-navy-900 px-4 py-4 text-white shadow-popover sm:px-6 sm:py-5"
             >
-              <Image
-                src="/images/agent-network.webp"
-                alt={t("networkImageAlt")}
-                fill
-                sizes="(min-width: 1280px) 580px, (min-width: 1024px) 46vw, 100vw"
-                data-network-img
-                className="object-cover will-change-transform"
-              />
+              <p className="font-display text-lg font-extrabold tracking-tight text-sky-300 sm:text-xl">
+                {t("networkSummaryTitle", {
+                  referral: commissionRates.referralOfAgentLabel,
+                  sharing: commissionRates.sharing,
+                })}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-blue-100">{t("networkSummaryText")}</p>
+              <p className="mt-3 border-t border-white/15 pt-3 text-xs text-blue-200">{t("networkTerms")}</p>
             </div>
           </div>
         </div>

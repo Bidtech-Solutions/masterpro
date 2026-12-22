@@ -163,6 +163,8 @@ export const commissionRates = {
   referral: 5,
   /** Sharing profit leader dari akumulasi omset member (%). */
   sharing: 1,
+  /** Referral leader setara berapa % dari komisi agen member (teks tampilan, koma desimal Indonesia). */
+  referralOfAgentLabel: "6,25",
 } as const;
 
 /** Batas akumulasi omset member agar sharing profit leader dapat ditarik (rupiah). */
@@ -177,6 +179,8 @@ export const commissionExample = {
   /** Leader dari agen closing pada contoh di atas. */
   leaderReferral: 1_125_000,
   leaderSharing: 180_000,
+  /** Referral leader maksimal bila member mengerjakan listing + closing sendiri (1.125.000 + 375.000). */
+  leaderReferralMax: 1_500_000,
 } as const;
 
 /** Fasilitas dari management fee (kunci = awalan teks di messages namespace "landing"). */
