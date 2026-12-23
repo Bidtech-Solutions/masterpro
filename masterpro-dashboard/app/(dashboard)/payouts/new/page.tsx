@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { type FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type { Agent, NetworkSummary, Payout, PayoutInput } from "@/types/agent";
@@ -43,17 +44,27 @@ type Payable = {
 );
 
 export default function PayoutForm() {
-  const { user } = useAuth();
-  const t = useTranslations("dashboard.payouts");
-  if (user?.role !== "admin") return <p role="alert">{t("adminOnly")}</p>;
-  return <AdminPayoutForm key={user.id} />;
+  return (
+    <Suspense fallback={null}>
+      <PayoutFormGate />
+    </Suspense>
+  );
 }
 
-function AdminPayoutForm() {
+/** `?agent_id=` diisi dari tab Pembayaran di detail agen agar agen langsung terpilih. */
+function PayoutFormGate() {
+  const { user } = useAuth();
+  const t = useTranslations("dashboard.payouts");
+  const initialAgentId = useSearchParams().get("agent_id") ?? "";
+  if (user?.role !== "admin") return <p role="alert">{t("adminOnly")}</p>;
+  return <AdminPayoutForm key={user.id} initialAgentId={initialAgentId} />;
+}
+
+function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
   const t = useTranslations("dashboard");
   const format = useFormatter();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
-  const [agentId, setAgentId] = useState("");
+  const [agentId, setAgentId] = useState(initialAgentId);
   const [kind, setKind] = useState<CommissionKind>("listing");
   const [selected, setSelected] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
@@ -141,8 +152,13 @@ function AdminPayoutForm() {
   return (
     <div className="max-w-4xl space-y-6">
       <header>
-        <Link href="/payouts" className="text-sm font-semibold text-sky-700 hover:underline">
-          {t("payouts.back")}
+        <Link
+          href={
+            initialAgentId ? `/agents/${encodeURIComponent(initialAgentId)}?tab=payouts` : "/agents"
+          }
+          className="text-sm font-semibold text-sky-700 hover:underline"
+        >
+          {t(initialAgentId ? "payouts.back" : "agentBackToList")}
         </Link>
         <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 sm:text-3xl">
           {t("payouts.record")}

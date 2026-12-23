@@ -17,8 +17,13 @@ import { type DashboardProperty } from "@/types/property";
 import { useFormatter, useTranslations } from "next-intl";
 import Image from "next/image";
 import NextLink from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+
+import { CommissionRecords } from "../../commissions/commission-records";
+import { CommissionReport } from "../../home/commission-report";
+import { PayoutRecords } from "../../invoices/payout-records";
+import { NetworkDetails } from "../../network/network-details";
 
 interface AgentLeaderChange {
   id: string;
@@ -65,6 +70,20 @@ const STATUS_LABELS: Record<string, string> = {
   inactive: "Nonaktif",
 };
 
+/** Tab detail agen; nilai dipakai di URL (`?tab=`). Komisi s.d. Laporan dipindah dari menu admin. */
+const agentTabs = ["active", "history", "commissions", "network", "payouts", "invoices", "reports"] as const;
+type AgentTab = (typeof agentTabs)[number];
+
+const agentTabLabels = {
+  active: "tabActiveListings",
+  history: "tabTransactionHistory",
+  commissions: "agentTabs.commissions",
+  network: "agentTabs.network",
+  payouts: "agentTabs.payouts",
+  invoices: "agentTabs.invoices",
+  reports: "agentTabs.reports",
+} as const satisfies Record<AgentTab, string>;
+
 function mapPropertyToAgentListing(prop: DashboardProperty): AgentListingItem {
   const specsParts: string[] = [];
   if (prop.location?.district || prop.location?.city?.name) {
@@ -106,12 +125,14 @@ function AgentDetailContent() {
   const params = useParams();
   const searchParams = useSearchParams();
   const agentId = (params?.id as string) || "";
-  const initialTab = searchParams.get("tab") === "history" ? "history" : "active";
+  const router = useRouter();
+  const requestedTab = searchParams.get("tab");
+  const initialTab = agentTabs.find((tab) => tab === requestedTab) ?? "active";
   const [agent, setAgent] = useState<Agent | null>(null);
   const [isLoadingAgent, setIsLoadingAgent] = useState(true);
   const [agentProperties, setAgentProperties] = useState<AgentListingItem[]>([]);
   const [exitNotice, setExitNotice] = useState<string>();
-  const [activeTab, setActiveTab] = useState<"active" | "history">(initialTab);
+  const [activeTab, setActiveTab] = useState<AgentTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
@@ -161,9 +182,14 @@ function AgentDetailContent() {
     setExitNotice(updated.user.name);
     window.dispatchEvent(new CustomEvent("masterpro-summary-refresh"));
   }
-  const handleTabChange = (tab: "active" | "history") => {
+  const handleTabChange = (tab: AgentTab) => {
     setActiveTab(tab);
     setCurrentPage(1);
+    router.replace(`/agents/${agentId}?tab=${tab}`, { scroll: false });
+  };
+  const listingCounts: Partial<Record<AgentTab, number>> = {
+    active: activeListings.length,
+    history: historyListings.length,
   };
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
@@ -173,7 +199,7 @@ function AgentDetailContent() {
     setSearchQuery(q);
     setCurrentPage(1);
   };
-  const rawListings = activeTab === "active" ? activeListings : historyListings;
+  const rawListings = activeTab === "history" ? historyListings : activeListings;
   const filteredListings = useMemo(() => {
     return rawListings.filter((item) => {
       if (selectedCategory !== "all" && item.category !== selectedCategory) {
@@ -355,44 +381,59 @@ function AgentDetailContent() {
 
       <AgentLeaderManagement key={agent.id} agent={agent} onUpdated={setAgent} />
 
-      {/* Main Container Card: Tab Listing Aktif & Riwayat Transaksi */}
+      {/* Main Container Card: tab listing, komisi, jaringan, pembayaran, invoice, laporan */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-        <div className="flex gap-8 border-b border-slate-100 px-6 pt-4">
-          <button
-            type="button"
-            onClick={() => handleTabChange("active")}
-            className={`relative flex items-center gap-2 pb-3 text-xs font-bold transition-all sm:text-sm ${
-              activeTab === "active"
-                ? "text-sky-600 after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-sky-600"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <span>{t("tabActiveListings")}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${activeTab === "active" ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-500"}`}
-            >
-              {activeListings.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("history")}
-            className={`relative flex items-center gap-2 pb-3 text-xs font-bold transition-all sm:text-sm ${
-              activeTab === "history"
-                ? "text-sky-600 after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-sky-600"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <span>{t("tabTransactionHistory")}</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${activeTab === "history" ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-500"}`}
-            >
-              {historyListings.length}
-            </span>
-          </button>
+        <div
+          role="tablist"
+          aria-label={t("agentTabs.label")}
+          className="flex gap-6 overflow-x-auto border-b border-slate-100 px-6 pt-4 sm:gap-8"
+        >
+          {agentTabs.map((tab) => {
+            const selected = activeTab === tab;
+            const count = listingCounts[tab];
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => handleTabChange(tab)}
+                className={`relative flex shrink-0 items-center gap-2 pb-3 text-xs font-bold whitespace-nowrap transition-all sm:text-sm ${
+                  selected
+                    ? "text-sky-600 after:absolute after:right-0 after:bottom-0 after:left-0 after:h-0.5 after:bg-sky-600"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                <span>{t(agentTabLabels[tab])}</span>
+                {count !== undefined && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${selected ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-500"}`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
+        {activeTab !== "active" && activeTab !== "history" ? (
+          <div role="tabpanel" className="space-y-6 bg-slate-50/60 p-5 sm:p-6">
+            {activeTab === "commissions" && <CommissionRecords key={agent.id} agentId={agent.id} />}
+            {activeTab === "network" && <NetworkDetails key={agent.id} agentId={agent.id} />}
+            {activeTab === "payouts" && (
+              <PayoutRecords
+                key={agent.id}
+                agentId={agent.id}
+                invoice={false}
+                recordHref={`/payouts/new?agent_id=${encodeURIComponent(agent.id)}`}
+              />
+            )}
+            {activeTab === "invoices" && <PayoutRecords key={agent.id} agentId={agent.id} invoice />}
+            {activeTab === "reports" && <CommissionReport key={agent.id} agentId={agent.id} />}
+          </div>
+        ) : (
+          <div role="tabpanel">
         {/* Filter Bar */}
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:p-6">
           <div className="relative w-full sm:w-80">
@@ -564,6 +605,8 @@ function AgentDetailContent() {
             </button>
           </div>
         </div>
+          </div>
+        )}
       </div>
     </div>
   );

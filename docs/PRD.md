@@ -326,6 +326,8 @@ Rincian alur, rumus, contoh angka, dan kriteria penerimaan ada di Lampiran A; ta
 | B8 | Laporan komisi perusahaan: pendapatan bersih, komisi terutang, saldo sharing tertahan, filter periode | D, B | modul `report` |
 | B9 | Simulator komisi di landing; hasil sama dengan backend | D, B | §7.8 (satu sumber rumus, lihat catatan) |
 
+> **Tampilan dashboard B3–B8 (v1.2).** **Admin** tidak punya menu Komisi, Jaringan, Pembayaran, Invoice, dan Laporan; semuanya menjadi **tab di halaman detail agen** (`/agents/{id}?tab=commissions|network|payouts|invoices|reports`, di samping tab Listing Aktif dan Riwayat Transaksi). Tombol *Catat Pembayaran* di tab Pembayaran membuka `/payouts/new?agent_id={id}` dengan agen terpilih. **Laporan komisi perusahaan** (B8, semua agen) tampil di bagian bawah **Ringkasan** admin; tab Laporan di detail agen memakai filter `agent_id`. URL lama `/payouts` dialihkan ke `/agents` dan `/reports` ke `/home`. **Agen** tetap memakai menu Komisi, Jaringan, dan Invoice untuk datanya sendiri.
+
 > **Satu sumber rumus (B9).** Rumus komisi ditulis di backend (`internal/modules/commission`) dan diekspos lewat endpoint publik `GET /public/commission/simulate` (API.md §7.10); simulator di landing **memanggil endpoint itu**, tidak menduplikasi rumus di frontend. Persentase tampilan di landing berasal dari `config/commission.ts` hanya untuk teks, bukan perhitungan. **[KONFIRMASI TIM]**
 
 ---
@@ -814,15 +816,14 @@ masterpro-dashboard/
 │   ├── login/                  # page.tsx, page-client.tsx
 │   ├── (dashboard)/            # route group, URL tanpa prefix grup
 │   │   ├── layout.tsx          # Client Component: sesi, AuthContext, kerangka dashboard
-│   │   ├── home/
+│   │   ├── home/               # page.tsx (Ringkasan), commission-report.tsx (laporan B8, dipakai juga tab detail agen)
 │   │   ├── account/
-│   │   ├── agents/
-│   │   ├── commissions/
-│   │   ├── invoices/
-│   │   ├── network/
-│   │   ├── payouts/
+│   │   ├── agents/             # [id]/page.tsx: detail agen bertab (listing, komisi, jaringan, pembayaran, invoice, laporan)
+│   │   ├── commissions/        # page.tsx (menu agen), commission-records.tsx (dipakai juga tab detail agen)
+│   │   ├── invoices/           # page.tsx (menu agen), payout-records.tsx (tab Pembayaran & Invoice)
+│   │   ├── network/            # page.tsx (menu agen), network-details.tsx (dipakai juga tab detail agen)
+│   │   ├── payouts/            # new/page.tsx: formulir Catat Pembayaran (admin)
 │   │   ├── properties/
-│   │   ├── reports/
 │   │   └── users/
 │   └── robots.ts
 ├── i18n/                       # kamus terjemahan

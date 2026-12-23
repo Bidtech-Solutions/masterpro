@@ -34,6 +34,8 @@ import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { CommissionReport } from "./commission-report";
+
 const emptySummary: DashboardSummaryResponse = {
   properties: {
     total: 0,
@@ -245,6 +247,19 @@ export default function DashboardOverviewPage() {
 
       {/* 5. Most Viewed Properties Table */}
       <TopViewedProperties properties={summary.top_viewed} />
+
+      {/* 6. Laporan komisi perusahaan (B8), pindahan dari halaman Laporan */}
+      {isAdmin && (
+        <section aria-labelledby="company-report" className="space-y-4">
+          <header>
+            <h2 id="company-report" className="font-display text-xl font-bold text-slate-900">
+              {t("reports.title")}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">{t("reports.subtitle")}</p>
+          </header>
+          <CommissionReport key={user?.id} />
+        </section>
+      )}
     </div>
   );
 }

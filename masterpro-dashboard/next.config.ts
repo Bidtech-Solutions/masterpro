@@ -6,7 +6,12 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 const nextConfig: NextConfig = {
   output: "standalone",
   async redirects() {
-    return [{ source: "/agents/:id/profile", destination: "/agents/:id", permanent: true }];
+    return [
+      { source: "/agents/:id/profile", destination: "/agents/:id", permanent: true },
+      // Pembayaran & Laporan admin dipindah ke tab detail agen; total perusahaan ada di Ringkasan.
+      { source: "/payouts", destination: "/agents", permanent: false },
+      { source: "/reports", destination: "/home", permanent: false },
+    ];
   },
   poweredByHeader: false,
   reactStrictMode: true,

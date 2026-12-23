@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  LuChartNoAxesColumn,
   LuBuilding2,
   LuChevronRight,
   LuFileText,
@@ -10,7 +9,6 @@ import {
   LuLogOut,
   LuMenu,
   LuNetwork,
-  LuReceipt,
   LuUserCog,
   LuUsers,
   LuWallet,
@@ -119,9 +117,7 @@ const icons: Record<(typeof dashboardNav)[number]["label"], ComponentType<{ clas
   properties: LuBuilding2,
   commissions: LuWallet,
   network: LuNetwork,
-  payouts: LuReceipt,
   invoices: LuFileText,
-  reports: LuChartNoAxesColumn,
   audit: LuHistory,
   agents: LuUsers,
   users: LuUserCog,

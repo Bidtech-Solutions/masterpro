@@ -42,15 +42,16 @@ export const site = {
 
 // ───── navigation ─────
 
-/** Menu sidebar dashboard (DESIGN.md §6.8). */
+/**
+ * Menu sidebar dashboard (DESIGN.md §6.8). Admin melihat komisi, jaringan, pembayaran, invoice, dan laporan
+ * per agen lewat tab di detail agen; menu Komisi, Jaringan, dan Invoice hanya untuk agen.
+ */
 export const dashboardNav = [
   { href: "/home", label: "overview", roles: ["admin", "agent"] },
   { href: "/properties", label: "properties", roles: ["admin", "agent"] },
-  { href: "/commissions", label: "commissions", roles: ["admin", "agent"] },
-  { href: "/network", label: "network", roles: ["admin", "agent"] },
-  { href: "/payouts", label: "payouts", roles: ["admin"] },
-  { href: "/invoices", label: "invoices", roles: ["admin", "agent"] },
-  { href: "/reports", label: "reports", roles: ["admin"] },
+  { href: "/commissions", label: "commissions", roles: ["agent"] },
+  { href: "/network", label: "network", roles: ["agent"] },
+  { href: "/invoices", label: "invoices", roles: ["agent"] },
   { href: "/audit", label: "audit", roles: ["admin"] },
   { href: "/agents", label: "agents", roles: ["admin"] },
   { href: "/users", label: "users", roles: ["admin"] },

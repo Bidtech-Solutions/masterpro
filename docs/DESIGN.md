@@ -248,7 +248,7 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 
 ### 6.8 Dashboard
 
-- **Sidebar** `navy-900`: logo putih di atas, menu ikon+label (Ringkasan, Properti, Komisi, Jaringan, Agen*, Pengguna*, Akun Saya) — *admin saja; item aktif latar `navy-700` + bar kiri `sky-300`; di bawah: kartu profil kecil + Keluar.
+- **Sidebar** `navy-900`: logo putih di atas, menu ikon+label. **Admin**: Ringkasan, Properti, Audit Trail, Agen, Pengguna, Akun Saya (komisi, jaringan, pembayaran, invoice, dan laporan per agen ada di tab detail agen; laporan komisi perusahaan di bawah Ringkasan). **Agen**: Ringkasan, Properti, Komisi, Jaringan, Invoice, Akun Saya. Item aktif latar `navy-700`; di bawah: kartu profil kecil + Keluar.
 - **Topbar** putih: breadcrumb/judul halaman, tombol aksi utama halaman (mis. "+ Tambah Properti"), avatar menu.
 - **Stat card**: ikon dalam lingkaran `blue-50`, angka besar Plus Jakarta Sans 700, label `slate-500`.
 - **Data table**: header `slate-50` teks `slate-500` caption uppercase; baris 56 px dengan thumbnail 48×36 radius `sm`; hover `blue-50`; kolom aksi (ikon lihat, edit, menu ⋯); toolbar di atas (cari, filter, tombol ekspor); paginasi di bawah; state kosong & skeleton.
