@@ -425,6 +425,7 @@ const messages = {
     carportCapacity: "Kapasitas Carport / Garasi",
     electricity: "Daya Listrik",
     waterSource: "Sumber Air",
+    selectPlaceholder: "Pilih…",
     certificateLegal: "Legalitas Sertifikat",
     furnishing: "Kondisi Perabotan",
     facing: "Hadap Bangunan",

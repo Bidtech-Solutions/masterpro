@@ -1884,6 +1884,7 @@ function CardSpecs({
                 onChange={(e) => setElectricity(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               >
+                <option value="">{t("selectPlaceholder")}</option>
                 <option value="2200">2.200 VA</option>
                 <option value="1300">1.300 VA</option>
                 <option value="3500">3.500 VA</option>
@@ -1905,6 +1906,7 @@ function CardSpecs({
                 onChange={(e) => setWaterSource(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               >
+                <option value="">{t("selectPlaceholder")}</option>
                 <option value="PDAM / ATB Batam">PDAM / ATB Batam</option>
                 <option value="Sumur Bor / Tanah">Sumur Bor / Tanah</option>
                 <option value="WTP Pengelola">WTP Pengelola Kawasan</option>
@@ -1919,6 +1921,7 @@ function CardSpecs({
               onChange={(e) => setCertificate(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
             >
+              <option value="">{t("selectPlaceholder")}</option>
               <option value="shm">Sertifikat Hak Milik (SHM)</option>
               <option value="hgb">Hak Guna Bangunan (HGB)</option>
               <option value="strata">Strata Title (Hak Milik Apartemen)</option>
@@ -1938,6 +1941,7 @@ function CardSpecs({
                 onChange={(e) => setFurnishing(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               >
+                <option value="">{t("selectPlaceholder")}</option>
                 <option value="semi_furnished">Semi Furnished</option>
                 <option value="unfurnished">Unfurnished (Kosongan)</option>
                 <option value="full_furnished">Fully Furnished (Lengkap Siap Huni)</option>
@@ -1952,6 +1956,7 @@ function CardSpecs({
               onChange={(e) => setFacing(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
             >
+              <option value="">{t("selectPlaceholder")}</option>
               <option value="north">Utara</option>
               <option value="south">Selatan</option>
               <option value="east">Timur</option>

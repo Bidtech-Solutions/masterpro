@@ -395,7 +395,7 @@ W = wajib · O = opsional · – = tidak dipakai (disimpan `NULL`, disembunyikan
 | `total_rooms` (jumlah kamar kos)    |                –                |    –    |  –  |  W  |  –  |
 | `carports`, `garages`             |                O                |     O     |  O  |  O  |  –  |
 | `electricity_va`                    |                O                |     O     |  O  |  O  |  –  |
-| `water_source`                      |                O                |    –    |  O  |  O  |  –  |
+| `water_source`                      |                O                |     O     |  O  |  O  |  –  |
 | `furnishing`                        |                O                |     O     |  O  |  O  |  –  |
 | `facing`                            |                O                |     O     |  O  |  O  |   O   |
 | `year_built`                        |                O                |     O     |  O  |  O  |  –  |
