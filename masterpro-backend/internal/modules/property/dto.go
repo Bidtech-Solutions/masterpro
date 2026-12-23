@@ -62,11 +62,12 @@ type ImageMini struct {
 	Height int32  `json:"height"`
 }
 
-// AgentContact agen pada PropertyCard (API.md §4.3).
+// AgentContact agen pada PropertyCard (API.md §4.3). PhotoURL nil bila agen belum punya foto profil.
 type AgentContact struct {
-	AgentCode      string `json:"agent_code"`
-	Name           string `json:"name"`
-	WhatsappNumber string `json:"whatsapp_number"`
+	AgentCode      string  `json:"agent_code"`
+	Name           string  `json:"name"`
+	PhotoURL       *string `json:"photo_url"`
+	WhatsappNumber string  `json:"whatsapp_number"`
 }
 
 // Card PropertyCard (API.md §4.3).
@@ -89,6 +90,7 @@ type Card struct {
 	TotalRooms        *int16              `json:"total_rooms"`
 	CoverImage        *ImageMini          `json:"cover_image"`
 	ImageCount        int64               `json:"image_count"`
+	Images            []ImageMini         `json:"images"`
 	Agent             AgentContact        `json:"agent"`
 	PublishedAt       *time.Time          `json:"published_at"`
 	Availability      models.Availability `json:"availability"`

@@ -139,7 +139,54 @@ func TestAPIIntegration(t *testing.T) {
 
 		w := do("GET", "/api/v1/public/properties?listing_type=sale&city=kota-batam", "", nil, false)
 		expect(w, 200, `"total":1`)
-		expect(w, 200, `"agent":{"agent_code":"AG-9000","name":"Budi","whatsapp_number":"6281234567890"}`)
+		expect(w, 200, `"images":[]`)
+		expect(w, 200, `"agent":{"agent_code":"AG-9000","name":"Budi","photo_url":null,"whatsapp_number":"6281234567890"}`)
+
+		// Kartu publik: maks. 5 foto (cover dulu) + foto profil agen (API.md §4.3, PRD WEB-H-07).
+		var activeID string
+		if err := db.Raw("SELECT id::text FROM properties WHERE code = ?", "MP-090001").Scan(&activeID).Error; err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 6; i++ {
+			if err := db.Exec(`INSERT INTO property_images (id, property_id, object_key, width, height, size_bytes, sort_order, is_cover)
+				VALUES (?, ?, ?, 800, 600, 1000, ?, ?)`, uuid.Must(uuid.NewV7()), activeID,
+				"properties/kartu-uji/foto-"+string(rune('0'+i))+".webp", i, i == 3).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.Model(&models.User{}).Where("id = ?", agentUser.ID).Update("avatar_key", "avatars/budi-uji.webp").Error; err != nil {
+			t.Fatal(err)
+		}
+		var withImages struct {
+			Data []struct {
+				ImageCount int64 `json:"image_count"`
+				Images     []struct {
+					URL string `json:"url"`
+				} `json:"images"`
+				Agent struct {
+					PhotoURL *string `json:"photo_url"`
+				} `json:"agent"`
+			} `json:"data"`
+		}
+		cardsResp := do("GET", "/api/v1/public/properties?q=minimalis", "", nil, false)
+		expect(cardsResp, 200, `"total":1`)
+		if err := json.Unmarshal(cardsResp.Body.Bytes(), &withImages); err != nil {
+			t.Fatal(err)
+		}
+		card := withImages.Data[0]
+		if card.ImageCount != 6 || len(card.Images) != 5 || !strings.HasSuffix(card.Images[0].URL, "foto-3.webp") {
+			t.Fatalf("kartu harus memuat 5 dari 6 foto dengan cover dulu: count=%d images=%+v", card.ImageCount, card.Images)
+		}
+		if card.Agent.PhotoURL == nil || !strings.HasSuffix(*card.Agent.PhotoURL, "avatars/budi-uji.webp") {
+			t.Fatalf("kartu harus memuat foto profil agen: %v", card.Agent.PhotoURL)
+		}
+		// Bersihkan agar subtest berikutnya melihat data awal.
+		if err := db.Exec("DELETE FROM property_images WHERE object_key LIKE 'properties/kartu-uji/%'").Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Model(&models.User{}).Where("id = ?", agentUser.ID).Update("avatar_key", nil).Error; err != nil {
+			t.Fatal(err)
+		}
 		if !strings.Contains(w.Header().Get("Cache-Control"), "public") {
 			t.Fatal("endpoint publik harus Cache-Control public")
 		}

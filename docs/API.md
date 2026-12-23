@@ -268,12 +268,24 @@ Melebihi batas → `429 RATE_LIMITED` + header `Retry-After` (detik).
   "total_rooms": null,
   "cover_image": { "url": "/media/properties/.../....webp", "width": 2400, "height": 1600 },
   "image_count": 12,
-  "agent": { "agent_code": "AG-0007", "name": "Budi Santoso", "whatsapp_number": "6281234567890" },
-  "published_at": "2026-10-20T02:00:00Z"
+  "images": [
+    { "url": "/media/properties/.../cover.webp", "width": 2400, "height": 1600 },
+    { "url": "/media/properties/.../ruang-tamu.webp", "width": 2400, "height": 1600 }
+  ],
+  "agent": {
+    "agent_code": "AG-0007",
+    "name": "Budi Santoso",
+    "photo_url": "/media/.../avatar.webp",
+    "whatsapp_number": "6281234567890"
+  },
+  "published_at": "2026-10-20T02:00:00Z",
+  "availability": "open"
 }
 ```
 
-`agent` dimuat agar tombol *Hubungi Agen* di kartu (PRD WEB-H-02) dapat membentuk tautan WhatsApp tanpa request tambahan. **v1.1:** `agent` bernilai `null` untuk listing milik admin/perusahaan (termasuk hasil takeover, PRD §7.9); klien menampilkan MasterPro dengan kontak admin dari konfigurasi.
+`agent` dimuat agar tombol *WhatsApp* di kartu (PRD WEB-H-02) dapat membentuk tautan WhatsApp tanpa request tambahan; `agent.photo_url` (foto profil agen, `null` bila belum ada) ditampilkan di baris agen kartu.
+
+`images` (v1.2, kartu properti baru) berisi **maksimal 5** foto untuk carousel di dalam kartu, berurutan sama dengan detail (cover dulu, lalu `sort_order`); `[]` bila tidak ada foto. `image_count` tetap jumlah seluruh foto. `cover_image` dipertahankan untuk kompatibilitas (= elemen pertama `images`). Foto semua kartu dalam satu respons dimuat dengan satu query (tanpa N+1). **v1.1:** `agent` bernilai `null` untuk listing milik admin/perusahaan (termasuk hasil takeover, PRD §7.9); klien menampilkan MasterPro dengan kontak admin dari konfigurasi.
 
 ### 4.4 PropertyDetail (publik)
 

@@ -105,6 +105,7 @@ type cardRow struct {
 	ProvinceID                          int32
 	ProvinceSlug, ProvinceName          string
 	AgentCode, AgentName, AgentWhatsapp string
+	AgentPhotoKey                       *string
 	CoverKey                            *string
 	CoverWidth, CoverHeight             *int32
 	ImageCount                          int64
@@ -115,7 +116,7 @@ const cardColumns = `p.id, p.code, p.slug, p.title, p.listing_type, p.market_typ
 	pt.id AS pt_id, pt.slug AS pt_slug, pt.name_id AS pt_name_id, pt.name_en AS pt_name_en,
 	c.id AS city_id, c.slug AS city_slug, c.name AS city_name,
 	pr.id AS province_id, pr.slug AS province_slug, pr.name AS province_name,
-	a.agent_code, COALESCE(u.name, 'MasterPro') AS agent_name, a.whatsapp_number AS agent_whatsapp,
+	a.agent_code, COALESCE(u.name, 'MasterPro') AS agent_name, a.whatsapp_number AS agent_whatsapp, u.avatar_key AS agent_photo_key,
 	img.object_key AS cover_key, img.width AS cover_width, img.height AS cover_height,
 	(SELECT COUNT(*) FROM property_images pi WHERE pi.property_id = p.id) AS image_count`
 
@@ -140,6 +141,9 @@ func (r *gormRepository) ListPublic(ctx context.Context, q PublicListQuery, p pa
 	cards := make([]Card, len(rows))
 	for i, row := range rows {
 		cards[i] = r.toCard(row)
+	}
+	if err := r.attachCardImages(ctx, cards); err != nil {
+		return nil, 0, err
 	}
 	return cards, total, nil
 }
@@ -224,6 +228,9 @@ func (r *gormRepository) ListSimilar(ctx context.Context, slug string, limit int
 	for i, row := range rows {
 		cards[i] = r.toCard(row)
 	}
+	if err := r.attachCardImages(ctx, cards); err != nil {
+		return nil, err
+	}
 	return cards, nil
 }
 
@@ -299,6 +306,11 @@ func (r *gormRepository) toCard(row cardRow) Card {
 		Availability: row.Availability,
 	}
 	applyCardPrivacy(&c, row.PrivateFields)
+	if row.AgentPhotoKey != nil && *row.AgentPhotoKey != "" {
+		url := storage.URL(r.mediaURL, *row.AgentPhotoKey)
+		c.Agent.PhotoURL = &url
+	}
+	c.Images = []ImageMini{}
 	if row.CoverKey != nil {
 		img := &ImageMini{URL: storage.URL(r.mediaURL, *row.CoverKey)}
 		if row.CoverWidth != nil {
@@ -310,6 +322,54 @@ func (r *gormRepository) toCard(row cardRow) Card {
 		c.CoverImage = img
 	}
 	return c
+}
+
+// cardImageLimit jumlah foto maksimal per kartu untuk carousel di dalam kartu (API.md §4.3).
+const cardImageLimit = 5
+
+type cardImageRow struct {
+	PropertyID string
+	ObjectKey  string
+	Width      *int32
+	Height     *int32
+}
+
+// attachCardImages mengisi Card.Images (maks. cardImageLimit, urutan sama dengan detail: cover dulu)
+// untuk semua kartu dengan satu query, supaya daftar publik tidak N+1.
+func (r *gormRepository) attachCardImages(ctx context.Context, cards []Card) error {
+	if len(cards) == 0 {
+		return nil
+	}
+	ids := make([]string, len(cards))
+	for i, c := range cards {
+		ids[i] = c.ID
+	}
+	var rows []cardImageRow
+	err := r.db.WithContext(ctx).Raw(`SELECT property_id, object_key, width, height FROM (
+		SELECT property_id, object_key, width, height,
+			ROW_NUMBER() OVER (PARTITION BY property_id ORDER BY is_cover DESC, sort_order ASC, created_at ASC) AS rn
+		FROM property_images WHERE property_id IN ?) t
+		WHERE rn <= ? ORDER BY property_id, rn`, ids, cardImageLimit).Scan(&rows).Error
+	if err != nil {
+		return err
+	}
+	byProperty := make(map[string][]ImageMini, len(cards))
+	for _, row := range rows {
+		img := ImageMini{URL: storage.URL(r.mediaURL, row.ObjectKey)}
+		if row.Width != nil {
+			img.Width = *row.Width
+		}
+		if row.Height != nil {
+			img.Height = *row.Height
+		}
+		byProperty[row.PropertyID] = append(byProperty[row.PropertyID], img)
+	}
+	for i := range cards {
+		if imgs, ok := byProperty[cards[i].ID]; ok {
+			cards[i].Images = imgs
+		}
+	}
+	return nil
 }
 
 func (r *gormRepository) toDetail(p models.Property) *Detail {
