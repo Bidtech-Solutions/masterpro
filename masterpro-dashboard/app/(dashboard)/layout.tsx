@@ -14,7 +14,6 @@ import {
   LuWallet,
   LuX,
 } from "react-icons/lu";
-import { FaCircleUser } from "react-icons/fa6";
 
 import Image from "next/image";
 import NextLink from "next/link";
@@ -121,7 +120,6 @@ const icons: Record<(typeof dashboardNav)[number]["label"], ComponentType<{ clas
   audit: LuHistory,
   agents: LuUsers,
   users: LuUserCog,
-  account: FaCircleUser,
 };
 
 /** Kerangka dashboard (DESIGN.md §6.8): sidebar dark navy + badge pill + profile footer */
@@ -289,27 +287,35 @@ function DashboardShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
 
-        {/* User Profile Footer */}
+        {/* User Profile Footer: foto & nama akun membuka halaman Akun Saya (menggantikan menu Akun Saya) */}
         <div className="border-t border-[#122543] p-4">
-          <div className="flex items-center justify-between rounded-lg bg-[#0C1E36] p-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="relative size-9 shrink-0 overflow-hidden rounded-full ring-1 ring-slate-600">
-                <Image
-                  src="/images/avatar-siti.png"
-                  alt={user.name}
-                  fill
-                  sizes="36px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs leading-tight font-bold text-white">{user.name}</p>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <span className="size-1.5 rounded-full bg-emerald-400" />
-                  <span className="truncate">{roleText}</span>
-                </div>
-              </div>
-            </div>
+          <div
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-lg p-2.5 transition-colors",
+              pathname.startsWith("/account") ? "bg-[#132A4A]" : "bg-[#0C1E36]",
+            )}
+          >
+            <NextLink
+              href="/account"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label={t("openAccount")}
+              aria-current={pathname.startsWith("/account") ? "page" : undefined}
+              className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md"
+            >
+              <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-sky-100 text-sm font-bold text-sky-800 ring-2 ring-slate-600 transition group-hover:ring-sky-400">
+                {user.avatar_url ? (
+                  <Image unoptimized src={user.avatar_url} alt="" fill sizes="40px" className="object-cover" />
+                ) : (
+                  <span aria-hidden>{initials(user.name)}</span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm leading-tight font-bold text-white group-hover:text-sky-200">
+                  {user.name}
+                </span>
+                <span className="block truncate text-xs text-slate-400">{roleText}</span>
+              </span>
+            </NextLink>
 
             <button
               type="button"
@@ -330,4 +336,14 @@ function DashboardShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** Inisial nama untuk avatar tanpa foto, mis. "Admin MasterPro" → "AM". */
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }

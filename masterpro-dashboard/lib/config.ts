@@ -55,7 +55,6 @@ export const dashboardNav = [
   { href: "/audit", label: "audit", roles: ["admin"] },
   { href: "/agents", label: "agents", roles: ["admin"] },
   { href: "/users", label: "users", roles: ["admin"] },
-  { href: "/account", label: "account", roles: ["admin", "agent"] },
 ] as const;
 
 /** Tautan "Tipe Properti" di footer landing → katalog di website publik (sama dengan footer website). */

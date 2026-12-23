@@ -246,6 +246,7 @@ URL lama `/dashboard/login` dan `/dashboard/{modul}` di subdomain dialihkan 301 
 | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | ACC-01 | Edit profil: nama, telepon, foto (avatar). Agen juga: nomor WhatsApp, bio, area layanan. Email hanya dapat diubah oleh admin. |
 | ACC-02 | Ubah password: password lama, password baru, konfirmasi. Sesi lain dicabut, sesi saat ini tetap.                              |
+| ACC-03 | Tidak ada menu *Akun Saya* di sidebar; halaman dibuka dengan mengeklik **kartu profil** di bawah sidebar (foto akun atau inisial nama, nama, peran). |
 
 ### 6.4 Modul Agen (Admin)
 
