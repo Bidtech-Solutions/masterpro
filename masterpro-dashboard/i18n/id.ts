@@ -372,6 +372,11 @@ const messages = {
     updatePassword: "Perbarui Password",
     passwordUpdatedSuccess: "Password berhasil diubah",
     passwordMismatch: "Konfirmasi password baru tidak cocok",
+    passwordWeak:
+      "Password baru wajib memenuhi seluruh syarat Password Complexity Policy (8–72 karakter, huruf besar, huruf kecil, angka, dan karakter spesial).",
+    passwordSameAsCurrent: "Password baru tidak boleh sama dengan password saat ini.",
+    passwordCurrentWrong: "Password saat ini salah.",
+    passwordChangeFailed: "Password gagal diubah. Coba lagi.",
     roleLabel: "Peran Akun",
     joinedSince: "Bergabung Sejak",
     uploadAvatar: "Ganti Foto",

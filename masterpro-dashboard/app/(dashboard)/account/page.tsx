@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { useAuth } from "@/lib/auth";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, isApiError } from "@/lib/api";
 import type { User as UserType } from "@/types/user";
 
 function evaluatePasswordComplexity(pwd: string) {
@@ -152,9 +152,7 @@ export default function AccountDashboardPage() {
     setPasswordError(null);
 
     if (!complexity.valid) {
-      setPasswordError(
-        "Password baru wajib memenuhi seluruh syarat Password Complexity Policy (8–72 karakter, huruf besar, huruf kecil, angka, dan karakter spesial).",
-      );
+      setPasswordError(t("passwordWeak"));
       return;
     }
 
@@ -164,7 +162,7 @@ export default function AccountDashboardPage() {
     }
 
     if (currentPassword === newPassword) {
-      setPasswordError("Password baru tidak boleh sama dengan password saat ini.");
+      setPasswordError(t("passwordSameAsCurrent"));
       return;
     }
 
@@ -175,6 +173,7 @@ export default function AccountDashboardPage() {
         body: {
           current_password: currentPassword,
           new_password: newPassword,
+          new_password_confirmation: confirmPassword,
         },
       });
 
@@ -183,8 +182,15 @@ export default function AccountDashboardPage() {
       setConfirmPassword("");
       showToast(t("passwordUpdatedSuccess"));
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal memperbarui password";
-      setPasswordError(msg);
+      setPasswordError(
+        !isApiError(err)
+          ? t("passwordChangeFailed")
+          : err.code === "INVALID_CURRENT_PASSWORD"
+            ? t("passwordCurrentWrong")
+            : err.code === "RATE_LIMITED"
+              ? t("errorRateLimited", { seconds: err.retryAfter ?? 60 })
+              : (err.details[0]?.message ?? t("passwordChangeFailed")),
+      );
     } finally {
       setIsSavingPassword(false);
     }
