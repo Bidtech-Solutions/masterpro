@@ -108,7 +108,7 @@ Dibagi dua rilis: **v1.0** (katalog + dashboard dasar, sudah dikerjakan) dan **v
 
 ### 4.1 Termasuk
 
-- Website katalog berbahasa Indonesia (tanpa prefix bahasa; versi Inggris ditunda ke v2): Beranda, Properti (katalog + pencarian + filter), Detail Properti, halaman 404. Halaman Daftar Agen di website (§5.5) **dihapus**; kontennya pindah ke landing page program agen di `agen.masterpro.co.id`.
+- Website katalog berbahasa Indonesia (tanpa prefix bahasa; versi Inggris ditunda ke v2): Beranda, Properti (katalog + pencarian + filter), Detail Properti, halaman 404. Halaman Daftar Agen versi rekrutmen (§5.5) **dihapus**; kontennya pindah ke landing page program agen di `agen.masterpro.co.id`. Sejak 24 Des 2026 website punya halaman **Agen** (`/agen`) berupa direktori agen aktif dan profil tiap agen (§5.5.1, WEB-AG-01..03).
 - **Cakupan wilayah: khusus Kota Batam** (Kepulauan Riau). Website hanya menampilkan listing di Kota Batam dan formulir dashboard mengunci kota ke Kota Batam. Data referensi provinsi/kota di DB tetap utuh.
 - SEO teknis: metadata, Open Graph, JSON-LD, `robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`, `/.well-known/security.txt`.
 - Analitik: Google Analytics 4 (gtag) hanya di website publik; aktif bila `NEXT_PUBLIC_GA_ID` terisi (§14). GA memasang cookie non-esensial; halaman Kebijakan Privasi/consent belum ada (lihat WEB-G-02) dan menjadi tindak lanjut.
@@ -148,7 +148,8 @@ Dibagi dua rilis: **v1.0** (katalog + dashboard dasar, sudah dikerjakan) dan **v
 | Beranda          | `/`                                                                        | `app/page.tsx`                    |
 | Katalog properti | `/properti`                                                                | `app/properti/page.tsx`           |
 | Detail properti  | `/properti/{slug}`                                                         | `app/properti/[slug]/page.tsx`    |
-| Daftar Agen      | **Dihapus dari website** (v1.1): `/daftar-agen` → 404. Pengganti: landing `agen.masterpro.co.id` (§5.5) | —                                 |
+| Agen (direktori) | `/agen` (24 Des 2026, §5.5). URL lama `/daftar-agen` tetap 404; rekrutmen agen di landing `agen.masterpro.co.id` | `app/agen/page.tsx`               |
+| Profil agen      | `/agen/{slug}`; profil kantor `/agen/masterpro` (§5.5.1)                    | `app/agen/[slug]/page.tsx`        |
 
 Website berbahasa Indonesia saja (keputusan produk: pasar fokus Indonesia, terutama Kota Batam). Tidak ada segmen `[locale]`, prefix bahasa, `proxy.ts` routing bahasa, maupun pengalih bahasa; versi Inggris ditunda ke v2 (R-05).
 
@@ -158,7 +159,7 @@ Website berbahasa Indonesia saja (keputusan produk: pasar fokus Indonesia, terut
 
 | ID       | Kebutuhan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| WEB-G-01 | **Header** sticky 80 px (desain Stitch): logo (ke beranda); menu *Beranda*, *Properti* (item aktif bergaris bawah biru); kanan: tombol primary *Masuk* → `https://agen.masterpro.co.id/login` (dari `NEXT_PUBLIC_DASHBOARD_URL`, §14). Mobile: menu hamburger (sheet).                                                                                                                                                                                                                                                                  |
+| WEB-G-01 | **Header** sticky 80 px: **logo horizontal** (ke beranda); menu *Beranda*, *Rumah* (`/properti?type=rumah`), *Apartemen* (`?type=apartemen`), *Gudang* (`?type=gudang`), *Lahan* (`?type=tanah`), *Agen* (`/agen`) — item aktif bergaris bawah biru (menu tipe aktif bila filter `type` katalog persis tipe itu); kanan: **tombol ikon** *Masuk* (label "Masuk" untuk pembaca layar + tooltip) → `https://agen.masterpro.co.id/login` (dari `NEXT_PUBLIC_DASHBOARD_URL`, §14). Menu *Properti* dihapus dari header (24 Des 2026); katalog lengkap tetap dari *Lihat Semua* Beranda dan footer. Mobile: menu hamburger (sheet) berisi menu yang sama + tombol *Masuk* berlabel.                                                                                                                                                                                                                                                                  |
 | WEB-G-02 | **Footer** (desain Stitch): kolom brand (logo putih, tagline, alamat, telepon, email, ikon media sosial); kolom *Tipe Properti* (Rumah Dijual, Apartemen Disewa, Ruko, Gedung Kos, Tanah, Perumahan Baru/Primary — masing-masing tautan katalog berfilter); kolom *Area Populer* (kecamatan Kota Batam → katalog `?q={kecamatan}`); kolom *Perusahaan* (Beranda, Properti, Hubungi Kantor); baris hak cipta. Tautan *Tentang Kami*, *KPR Partner*, *Kebijakan Privasi*, *Syarat & Ketentuan* yang ada di desain **belum** dirender sampai halamannya masuk scope — **[KONFIRMASI KLIEN]**. |
 | WEB-G-03 | Data kontak, alamat, & media sosial perusahaan dari `lib/config.ts` (PT Persada Properti Indonesia; telepon/WhatsApp +62 812-6602-2918; email `cs@` & `career@masterpro.co.id`; Instagram, Facebook, TikTok resmi).                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | WEB-G-04 | Semua teks UI berasal dari `i18n/id.ts`. Tidak ada string UI hardcoded di komponen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -210,6 +211,16 @@ Website berbahasa Indonesia saja (keputusan produk: pasar fokus Indonesia, terut
 ### 5.5 Daftar Agen (Program Kemitraan) — **dipindahkan ke `agen.masterpro.co.id`**
 
 Mulai v1.1 website tidak lagi memuat halaman Daftar Agen. Komponen `join-agent/*` dan `config/commission.ts` **dihapus dari `masterpro-web`** (tabel komisi bertingkat v1.0 sudah tidak berlaku) dan digantikan landing page program agen di aplikasi dashboard (§6.7, ID **A3, A4, B9**). Isi wajib landing (Lampiran A §Landing page): alur program agen freelance di bawah lisensi MasterPro; skema komisi + contoh rumah Rp1 M; jaringan leader (referral & sharing profit); fasilitas dari management fee; CTA *Daftar* → WhatsApp admin dengan template pesan. Kebutuhan lama `WEB-A-01..06` **dicabut**; kontak perusahaan tetap di footer (WEB-G-02/03).
+
+#### 5.5.1 Halaman Agen (direktori) — `/agen` **[KEPUTUSAN PM 24 Des 2026]**
+
+Halaman ini **berbeda** dari halaman rekrutmen v1.0: isinya daftar agen untuk pembeli, bukan ajakan bergabung (rekrutmen tetap di landing `agen.masterpro.co.id`).
+
+| ID | Kebutuhan |
+| -- | --------- |
+| WEB-AG-01 | **Direktori agen** dari `GET /public/agents` (API.md §7.11). Kartu pertama **MasterPro (kantor)**: logo, nama, keterangan kantor, jumlah listing tayang milik perusahaan, tombol WhatsApp admin (`lib/config.ts`). Lalu **semua agen aktif** (akun & status agen aktif) urut jumlah listing tayang terbanyak lalu nama: foto profil (inisial bila kosong), nama, **jumlah listing tayang**, tombol **WhatsApp** ke nomor agen dengan pesan otomatis dari `i18n/id.ts`, dan tombol **Lihat info agen** → profil (WEB-AG-02). Kode agen, email, dan data jaringan/komisi tidak ditampilkan. Tanpa agen aktif: hanya kartu kantor. |
+| WEB-AG-02 | **Profil agen** `/agen/{slug}` dari `GET /public/agents/{slug}` (API.md §7.12); kantor di `/agen/masterpro`. Bagian atas: foto bulat besar (kantor: logo; tanpa foto: inisial), nama, keterangan (*Agen Properti* / *Kantor MasterPro Batam*) dan kota layanan, tiga kotak angka **Listing** (total tayang), **Jual**, **Sewa**, serta tombol **WhatsApp** (kantor: WhatsApp admin). Di bawahnya grid kartu properti tayang milik agen itu (WEB-H-07) dari `GET /public/properties?agent={id\|company}`, berpaginasi `?page=n`; tanpa listing: *Belum memiliki properti* + tombol *Ke Beranda*. Tanpa email, kode QR, dan kode agen. Slug tidak dikenal / agen tidak aktif → 404. |
+| WEB-AG-03 | SEO: judul & deskripsi halaman direktori dan profil (nama agen), kanonis `/agen` dan `/agen/{slug}` (tanpa `page`), semua profil aktif + `/agen/masterpro` masuk `sitemap.xml`. |
 
 ---
 
@@ -794,6 +805,7 @@ masterpro-web/
 │   ├── page.tsx                # Beranda
 │   ├── not-found.tsx · error.tsx
 │   ├── properti/               # page.tsx (Katalog), [slug]/page.tsx (Detail)
+│   ├── agen/                   # page.tsx (direktori agen), [slug]/page.tsx (profil agen) — §5.5.1
 │   ├── internal/               # revalidate/route.ts, health/route.ts
 │   └── llms.txt/route.ts · llms-full.txt/route.ts · robots.ts · sitemap.ts
 ├── components/                 # komponen yang dipakai lebih dari satu file
@@ -981,6 +993,7 @@ CREATE TABLE agents (
   id              UUID PRIMARY KEY,
   user_id         UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE RESTRICT,
   agent_code      VARCHAR(12)  NOT NULL UNIQUE,          -- AG-0001
+  slug            VARCHAR(70)  NOT NULL UNIQUE,          -- siti-rahma (000008, diisi trigger)
   whatsapp_number VARCHAR(20)  NOT NULL,                 -- 6281234567890
   bio             TEXT,
   service_area    VARCHAR(160),
@@ -1212,6 +1225,7 @@ Tiap file memiliki pasangan `.up/.down`, backward-compatible satu versi (§17.2:
 | `000004_property_listing_owner` | **expand:** `listing_agent_id` (disalin dari `agent_id`), `original_listing_agent_id`, `taken_over_at`, `owner_name`, `owner_phone`; `agent_id` dibiarkan sementara (nullable), dan down migration menyalin kembali `listing_agent_id` untuk listing beragen. Listing perusahaan perlu dialihkan sebelum kembali ke skema yang mewajibkan agen | A9 |
 | `000005_sales_commission` | `sales`, `commission_entries`, `sharing_profit_ledger`, enum | B1 |
 | `000006_payouts_invoices` | `payouts`, `invoice_counters` | B5 |
+| `000008_agent_slug` | `agents.slug VARCHAR(70) NOT NULL UNIQUE` untuk URL profil agen publik `/agen/{slug}` (§5.5.1). Trigger `BEFORE INSERT` mengisi slug dari `users.name` (huruf kecil, selain huruf/angka → `-`, maks 60 karakter, kosong → `agen`); nama kembar diberi akhiran `-2`, `-3`, …; `masterpro` dicadangkan untuk profil kantor. Slug **tidak berubah** saat nama diedit. Backfill agen lama urut `created_at`. | 24 Des 2026 |
 | `000007_property_lifecycle` | **v1.2.** `properties`: `visibility`, `availability`, `private_fields`, `commission_gross_bps`/`commission_listing_side_bps`/`commission_agent_bps`, kolom data primary developer; `status` menjadi turunan (trigger); kolom wajib dilonggarkan untuk draf (CHECK bersyarat saat Publish); jenis properti `soho`/`gudang`/`villa`; indeks `audit_logs` (aksi, entitas). Backfill dari `status` lama. | v1.2 |
 | `0000NN_drop_property_agent_id` | **contract:** hapus `properties.agent_id` setelah satu rilis stabil | setelah B1 |
 
@@ -1435,7 +1449,7 @@ Butir di bawah menutup celah antara PRD v1.0 dan program agen (Lampiran A). Semu
 | 9 | **Dikonfirmasi untuk B1:** status listing terkunci bila ada penjualan (`PROPERTY_HAS_SALE`). **Celah Lampiran A:** belum ada pembatalan/koreksi penjualan; disarankan sprint lanjutan dengan entri pembalik (reversal), bukan edit ledger | §7.2, §4.2 |
 | 10 | **Dikonfirmasi.** Satu invoice per jenis komisi. Urut harian mengikuti tanggal pencatatan di WIB. Urut keseluruhan terus naik. | §7.10, §13.6 |
 | 11 | **Dikonfirmasi untuk B6.** Gunakan `signintech/gopdf` untuk membuat PDF di backend Go. | §11 |
-| 12 | Halaman Daftar Agen di website **dihapus** (bukan sekadar disembunyikan) | §5.5 |
+| 12 | Halaman Daftar Agen (rekrutmen) di website **dihapus** (bukan sekadar disembunyikan). **Diperbarui 24 Des 2026 (PM):** website kembali punya halaman *Agen* `/agen` sebagai **direktori** agen aktif + jumlah listing tayang; rekrutmen tetap di landing agen | §5.5, §5.5.1 |
 | 13 | `agents.status` disinkronkan dengan `users.status` untuk aktif/nonaktif; `keluar` hanya lewat aksi B7 | §7.9, API.md §16 |
 | 14 | Backend menghubungi website melalui hostname Docker `mp-web`; env baru `DASHBOARD_DOMAIN`, `NEXT_PUBLIC_DASHBOARD_URL`, `NEXT_PUBLIC_WEB_URL`, `APP_TIMEZONE`. **Dikonfirmasi untuk B6:** identitas di PDF adalah PT Persada Properti Indonesia (Masterpro), Kompleks Ruko KBC Tunas Batam Centre A5 No. 3, Kel. Belian, Kec. Batam Kota, Kota Batam, Kepulauan Riau. | §14 |
 | 15 | **Bahasa Indonesia saja (17 Des 2026).** Website dan dashboard berbahasa Indonesia tanpa routing bahasa (tanpa `[locale]`, prefix `/id`, `proxy.ts`, pengalih bahasa, `hreflang`, `en.ts`); URL website `/`, `/properti`, `/properti/{slug}`. Versi Inggris ditunda ke v2 (R-05). Struktur FE diratakan: `lib/config.ts`, `lib/utils.ts`, `lib/api.ts` (+ `lib/api-server.ts` di web), komponen dipindah ke halaman pemakainya | §5.0, §9.1, §12 |

@@ -115,6 +115,7 @@ func NewRouter(d Deps) (*gin.Engine, error) {
 	agentSvc := agent.NewService(agentRepo, d.Storage, storage.PublicPath, reval)
 	agentHandler := agent.NewHandler(agentSvc)
 	agent.RegisterRoutes(dash, admin, agentHandler)
+	agent.RegisterPublicRoutes(public, agentHandler)
 	leader.RegisterRoutes(dash, admin, leader.NewService(leader.NewRepository(d.DB), agentSvc))
 
 	accountRepo := account.NewRepository(d.DB)

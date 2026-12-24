@@ -25,8 +25,13 @@ type PublicListQuery struct {
 	Bathrooms       *int     `form:"bathrooms" binding:"omitempty,min=0,max=50"`
 	Certificate     string   `form:"certificate" binding:"omitempty,max=100"`
 	Furnishing      string   `form:"furnishing" binding:"omitempty,max=100"`
-	Sort            string   `form:"sort" binding:"omitempty,oneof=newest price_asc price_desc popular land_area_desc"`
+	// Agent: id agen listing (uuid) atau "company" untuk listing perusahaan (API.md §7.1).
+	Agent string `form:"agent" binding:"omitempty,max=40"`
+	Sort  string `form:"sort" binding:"omitempty,oneof=newest price_asc price_desc popular land_area_desc"`
 }
+
+// AgentFilterCompany nilai filter `agent` untuk listing milik perusahaan (tanpa agen listing).
+const AgentFilterCompany = "company"
 
 // PublicEventRequest body POST /public/properties/:slug/events (API.md §7.4).
 type PublicEventRequest struct {

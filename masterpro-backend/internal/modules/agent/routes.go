@@ -18,3 +18,9 @@ func RegisterRoutes(authed, admin *gin.RouterGroup, h *Handler) {
 	admin.POST("/agents/:id/exit/preview", h.PreviewExit)
 	admin.POST("/agents/:id/exit", h.Exit)
 }
+
+// RegisterPublicRoutes mendaftarkan direktori agen publik di bawah grup /public (docs/API.md §7.11).
+func RegisterPublicRoutes(public *gin.RouterGroup, h *Handler) {
+	public.GET("/agents", h.ListPublic)
+	public.GET("/agents/:slug", h.GetPublic)
+}

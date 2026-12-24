@@ -2,11 +2,14 @@ package agent
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/apperror"
@@ -23,6 +26,10 @@ type mockRepo struct {
 	updateAvatarFn     func(ctx context.Context, userID uuid.UUID, avatarKey string) error
 	listOptionsFn      func(ctx context.Context, query string, status string) ([]AgentOptionResponse, error)
 	isEmailTakenFn     func(ctx context.Context, email string, excludeUserID *uuid.UUID) (bool, error)
+	listPublicFn       func(ctx context.Context) ([]PublicAgentRow, int64, error)
+	publicAgents       map[string]PublicAgentRow
+	publicCounts       map[uuid.UUID]PublicListingCounts
+	companyCounts      PublicListingCounts
 }
 
 func (m *mockRepo) CreateWithUserTx(ctx context.Context, u *models.User, a *models.Agent, actorID uuid.UUID) error {
@@ -95,6 +102,104 @@ func (m *mockRepo) IsEmailTaken(ctx context.Context, email string, excludeUserID
 		return m.isEmailTakenFn(ctx, email, excludeUserID)
 	}
 	return false, nil
+}
+
+func (m *mockRepo) ListPublic(ctx context.Context) ([]PublicAgentRow, int64, error) {
+	if m.listPublicFn != nil {
+		return m.listPublicFn(ctx)
+	}
+	return nil, 0, nil
+}
+
+func (m *mockRepo) GetPublicBySlug(_ context.Context, slug string) (*PublicAgentRow, error) {
+	row, ok := m.publicAgents[slug]
+	if !ok {
+		return nil, gorm.ErrRecordNotFound
+	}
+	return &row, nil
+}
+
+func (m *mockRepo) CountPublicListings(_ context.Context, agentID *uuid.UUID) (PublicListingCounts, error) {
+	if agentID == nil {
+		return m.companyCounts, nil
+	}
+	return m.publicCounts[*agentID], nil
+}
+
+func TestAgentService_GetPublicProfile(t *testing.T) {
+	agentID := uuid.New()
+	key := "avatars/deny.webp"
+	repo := &mockRepo{
+		publicAgents:  map[string]PublicAgentRow{"deny": {ID: agentID, Slug: "deny", Name: "Deny", AvatarKey: &key, WhatsappNumber: "6281200003333"}},
+		publicCounts:  map[uuid.UUID]PublicListingCounts{agentID: {Total: 3, Sale: 2, Rent: 1}},
+		companyCounts: PublicListingCounts{Total: 1, Sale: 1},
+	}
+	svc := NewService(repo, nil, "/media", nil)
+	ctx := context.Background()
+
+	p, err := svc.GetPublicProfile(ctx, " Deny ")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if p.Kind != "agent" || p.ID == nil || *p.ID != agentID || p.Name != "Deny" || p.ListingCounts.Total != 3 || p.ListingCounts.Rent != 1 {
+		t.Errorf("profil agen salah: %+v", p)
+	}
+	if p.PhotoURL == nil || *p.PhotoURL != "/media/avatars/deny.webp" || p.WhatsappNumber == nil || *p.WhatsappNumber != "6281200003333" {
+		t.Errorf("foto/WhatsApp agen salah: %+v", p)
+	}
+
+	c, err := svc.GetPublicProfile(ctx, CompanySlug)
+	if err != nil {
+		t.Fatalf("profil kantor: %v", err)
+	}
+	if c.Kind != "company" || c.ID != nil || c.WhatsappNumber != nil || c.PhotoURL != nil || c.ListingCounts.Total != 1 {
+		t.Errorf("profil kantor salah: %+v", c)
+	}
+
+	_, err = svc.GetPublicProfile(ctx, "tidak-ada")
+	var appErr *apperror.Error
+	if !errors.As(err, &appErr) || appErr.Status != http.StatusNotFound {
+		t.Errorf("slug tak dikenal seharusnya 404: %v", err)
+	}
+}
+
+func TestAgentService_ListPublic_DirectoryWithoutPrivateData(t *testing.T) {
+	withPhoto, noPhoto := uuid.New(), uuid.New()
+	key, empty := "avatars/siti.webp", ""
+	repo := &mockRepo{
+		listPublicFn: func(context.Context) ([]PublicAgentRow, int64, error) {
+			return []PublicAgentRow{
+				{ID: withPhoto, Name: "Siti Rahma", AvatarKey: &key, WhatsappNumber: "6281200001111", PublicListingCount: 4},
+				{ID: noPhoto, Name: "Budi", AvatarKey: &empty, WhatsappNumber: "6281200002222"},
+			}, 3, nil
+		},
+	}
+	svc := NewService(repo, nil, "/media", nil)
+
+	dir, err := svc.ListPublic(context.Background())
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if dir.CompanyListingCount != 3 || len(dir.Agents) != 2 {
+		t.Fatalf("direktori tidak lengkap: %+v", dir)
+	}
+	first := dir.Agents[0]
+	if first.ID != withPhoto || first.PublicListingCount != 4 || first.WhatsappNumber != "6281200001111" {
+		t.Errorf("urutan/isi agen pertama salah: %+v", first)
+	}
+	if first.PhotoURL == nil || *first.PhotoURL != "/media/avatars/siti.webp" {
+		t.Errorf("photo_url: %v", first.PhotoURL)
+	}
+	if dir.Agents[1].PhotoURL != nil {
+		t.Errorf("agen tanpa foto seharusnya photo_url null, dapat %v", *dir.Agents[1].PhotoURL)
+	}
+
+	// Kosong tetap array (bukan null) agar website tidak perlu menangani null.
+	repo.listPublicFn = func(context.Context) ([]PublicAgentRow, int64, error) { return nil, 0, nil }
+	dir, err = svc.ListPublic(context.Background())
+	if err != nil || dir.Agents == nil || len(dir.Agents) != 0 {
+		t.Errorf("direktori kosong: %+v, %v", dir, err)
+	}
 }
 
 func TestAgentService_Create_Success(t *testing.T) {

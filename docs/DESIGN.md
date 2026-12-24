@@ -13,7 +13,7 @@
 | Area | Keputusan | Implementasi |
 |---|---|---|
 | Font aksen | **Playfair Display** italic (500/600) untuk 1–3 kata penekanan di heading: "Master-nya Properti", "Terbaru", "Kami". Maksimal satu aksen per heading; tidak untuk body/tombol. | `--font-accent`, komponen `SectionHeading` prop `accent` |
-| Header | Tinggi 80 px, putih, shadow tipis. Menu: Beranda · Properti (Daftar Agen disembunyikan, PRD §5.5; aktif: teks `blue-600` bold + garis bawah 2 px). Kanan: tombol primary **Masuk** (ikon login) ke dashboard. | `components/layout/site-header.tsx` |
+| Header | Tinggi 80 px, putih, shadow tipis. Kiri: logo horizontal. Menu: Beranda · Rumah · Apartemen · Gudang · Lahan · Agen (PRD WEB-G-01; aktif: teks `blue-600` bold + garis bawah 2 px). Kanan: **tombol ikon** Masuk (ikon login, persegi 40 px, primary, tooltip "Masuk") ke dashboard. | `app/layout.tsx`, `components/mobile-menu.tsx` |
 | Hero | Foto full-bleed + overlay gradien `navy-950/90 → navy-900/75 → blue-700/40` (kiri→kanan) dan `navy-950/95` dari bawah. Judul putih, aksen `sky-300`. Tidak memakai pita dekoratif. Tinggi minimum `62svh − 5rem` (header 80 px dikurangi), isi dipusatkan vertikal; tidak lagi setinggi layar penuh agar section di bawahnya sudah terlihat di layar pertama. | `components/home/hero-search.tsx`, foto `public/images/hero.jpg` |
 | Kotak pencarian | Kartu putih radius 24 px. Empat field ber-label overline uppercase `slate-500`: **Nama Properti** (isian teks, ikon rumah), **Lokasi** (ikon pin), **Tipe Properti** (ikon gedung), **Rentang Harga** (ikon uang); field latar `slate-50`, border `slate-200`, fokus border `blue-600`. Tombol primary **hanya ikon cari** (persegi 42×42 px, radius `xl`, setinggi field; label *Cari Properti* tetap sebagai `aria-label` dan tooltip). Tanpa tab Beli/Sewa & chip kategori. | sda |
 | Heading section | Plus Jakarta Sans 800 `navy-900` + kata aksen Playfair italic `blue-600`. Kanan: tombol pill "Lihat Semua →" (`blue-50`, teks `blue-700`, hover `blue-600` putih) + tombol panah bulat 40 px. | `components/common/section-heading.tsx` |
@@ -56,7 +56,7 @@ Turunan desain dari logo:
 - Area bebas minimum = tinggi huruf "M" di sekeliling logo.
 - Ukuran minimum: logo lengkap 120 px lebar; di bawah itu pakai **logo-mark** (pin saja) — mis. favicon, avatar default.
 - Aset resmi tersimpan di `public/images/masterpro/` pada `masterpro-web/` dan `masterpro-dashboard/`:
-  - **Header latar terang**: `Maspro-03.png` (simbol pin biru + `"MASTER"` hitam & `"PRO"` biru navy).
+  - **Header latar terang**: `Maspro-04.png` (horizontal: simbol pin biru di kiri + `"MASTER"` hitam & `"PRO"` biru navy; sejak 24 Des 2026). Versi vertikal `Maspro-03.png` dipakai di menu mobile dan tempat sempit.
   - **Latar gelap (horizontal)**: `Maspro-08.png` (simbol pin biru + wordmark `"MASTER PRO REAL ESTATE"` putih).
   - **Varian lainnya**: `Maspro-01.png` / `Maspro-02.png` (`"PRO"` biru terang), `Maspro-04.png` (horizontal navy), `Maspro-07.png` (vertikal latar gelap), dan `Profil.png` (square 1:1).
 - Jangan: mengubah warna wordmark, memberi bayangan/outline, memutar, atau meletakkan versi berwarna di atas foto ramai.
@@ -274,8 +274,9 @@ Kartu putih; header `navy-800` teks putih; baris rentang harga + persentase besa
 | **Beranda** | Header → Hero (foto + overlay gradien, judul, subjudul, kotak pencarian) → Dijual Terbaru (judul section + "Lihat semua", carousel kartu, panah) → Disewa Terbaru (latar `blue-50`) → Partner marquee ("Bermitra dengan bank terpercaya") → CTA Populer (banner gradien brand radius `xl`, ilustrasi pin/rumah, tombol putih) → Footer |
 | **Properti** | Header → judul + bar pencarian sticky → baris: jumlah hasil, chip filter aktif, dropdown urutan → [sidebar filter 280 px | grid kartu 3 kolom] → paginasi → Footer |
 | **Detail** | Header → breadcrumb → galeri → [kolom kiri: judul+badge+lokasi+kode, chip spesifikasi, deskripsi, tabel spesifikasi, fasilitas, video, peta lokasi satelit (Leaflet + Esri World Imagery, pin di koordinat listing, tombol Buka di Google Maps), kalkulator KPR (hanya listing jual) | kolom kanan sticky: kartu harga + agen + tombol WhatsApp + tombol Bagikan] → Properti serupa → CTA → Footer; mobile: bar bawah sticky harga + WhatsApp |
-| **Daftar Agen** | Header → Hero (judul, subjudul, tombol WhatsApp, ilustrasi agen) → Keuntungan (grid ikon) → Struktur Komisi → Alur Pendaftaran (flowchart) → FAQ → Kontak (kartu WhatsApp/telepon, email, alamat + peta statis, sosmed) → Footer |
-| **Header** | lihat §0 (80 px, menu Beranda/Properti, tombol Masuk) |
+| **Agen** (`/agen`, PRD §5.5.1) | Header → judul halaman + subjudul → grid kartu agen (1/2/3/4 kolom: mobile/sm/lg/xl). Kartu: foto bulat 80 px (inisial bila kosong) di tengah, nama, jumlah listing tayang (ikon rumah), tombol WhatsApp hijau + tombol outline *Lihat info agen*. Kartu pertama MasterPro (kantor) dengan logo-mark dan keterangan kantor. → Footer. (Layout rekrutmen v1.0 "Daftar Agen" sudah tidak dipakai.) |
+| **Profil agen** (`/agen/{slug}`, PRD WEB-AG-02) | Header → pita profil berlatar putih dengan bidang diagonal gradien `blue-50 → blue-100` di sisi kanan: [foto bulat 224 px berbingkai putih + shadow (kantor: logo) | nama `navy-900` 800 besar, keterangan peran + kota `slate-600` | tiga kotak angka putih radius 16 px (Listing · Jual · Sewa; angka `navy-900` 800, label `slate-500`) + tombol WhatsApp hijau selebar kotak] (mobile: bertumpuk, rata tengah) → judul *Properti oleh {nama}* → grid kartu properti 3 kolom (WEB-H-07) + paginasi → kosong: ikon gedung `slate-400`, *Belum memiliki properti*, keterangan, tombol outline *Ke Beranda* → Footer |
+| **Header** | lihat §0 (80 px, logo horizontal, menu Beranda/Rumah/Apartemen/Gudang/Lahan/Agen, tombol ikon Masuk) |
 | **Footer** | latar `navy-950`, teks `slate-300`; 4 kolom (brand+alamat+sosmed · Properti · Kota populer · Perusahaan/Bantuan); baris bawah hak cipta + "Masuk Agen" |
 
 ### 7.2 Dashboard

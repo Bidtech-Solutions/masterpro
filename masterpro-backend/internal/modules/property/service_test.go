@@ -259,6 +259,23 @@ func TestPublish_ValidationAndIrreversible(t *testing.T) {
 	}
 }
 
+func TestListPublic_AgentFilterValidation(t *testing.T) {
+	svc := NewService(newMockRepo(), nil, nil, "https://media.test", "https://masterpro.test")
+	p := pagination.Params{Page: 1, PerPage: 12}
+
+	for _, agent := range []string{"", AgentFilterCompany, uuid.NewString()} {
+		if _, _, err := svc.ListPublic(context.Background(), PublicListQuery{Agent: agent}, p); err != nil {
+			t.Errorf("agent=%q seharusnya valid: %v", agent, err)
+		}
+	}
+	for _, agent := range []string{"AG-0001", "semua", "company "} {
+		_, _, err := svc.ListPublic(context.Background(), PublicListQuery{Agent: agent}, p)
+		if appErr := asAppError(t, err); appErr.Code != "VALIDATION_ERROR" || appErr.Details[0].Field != "agent" {
+			t.Errorf("agent=%q seharusnya ditolak: %s %+v", agent, appErr.Code, appErr.Details)
+		}
+	}
+}
+
 func TestPublish_LandAreaRuleFollowsApartmentForSoho(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/apperror"
@@ -31,6 +33,8 @@ type Service interface {
 	Update(ctx context.Context, id uuid.UUID, req UpdateAgentRequest) (*AgentResponse, error)
 	ListOptions(ctx context.Context, query string, status string) ([]AgentOptionResponse, error)
 	UploadPhoto(ctx context.Context, id uuid.UUID, r io.Reader, filename string, size int64, contentType string) (*AgentResponse, error)
+	ListPublic(ctx context.Context) (*PublicDirectory, error)
+	GetPublicProfile(ctx context.Context, slug string) (*PublicProfile, error)
 }
 
 type service struct {
@@ -386,4 +390,61 @@ func (s *service) toResponse(ag *models.Agent, counts AgentListingCounts) *Agent
 		CreatedAt:      ag.CreatedAt,
 		UpdatedAt:      ag.UpdatedAt,
 	}
+}
+
+// ListPublic direktori agen untuk halaman Agen website (PRD §5.5.1, API.md §7.11).
+func (s *service) ListPublic(ctx context.Context) (*PublicDirectory, error) {
+	rows, company, err := s.repo.ListPublic(ctx)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	agents := make([]PublicAgent, len(rows))
+	for i, row := range rows {
+		agents[i] = PublicAgent{
+			ID:                 row.ID,
+			Slug:               row.Slug,
+			Name:               row.Name,
+			PhotoURL:           s.avatarURL(row.AvatarKey),
+			WhatsappNumber:     row.WhatsappNumber,
+			PublicListingCount: row.PublicListingCount,
+		}
+	}
+	return &PublicDirectory{CompanyListingCount: company, Agents: agents}, nil
+}
+
+// GetPublicProfile profil agen aktif atau kantor (slug "masterpro") untuk halaman /agen/{slug} (API.md §7.12).
+func (s *service) GetPublicProfile(ctx context.Context, slug string) (*PublicProfile, error) {
+	slug = strings.ToLower(strings.TrimSpace(slug))
+	if slug == CompanySlug {
+		counts, err := s.repo.CountPublicListings(ctx, nil)
+		if err != nil {
+			return nil, apperror.Internal(err)
+		}
+		return &PublicProfile{Kind: "company", Slug: CompanySlug, Name: "MasterPro", ListingCounts: counts}, nil
+	}
+	row, err := s.repo.GetPublicBySlug(ctx, slug)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, apperror.NotFound("Agen tidak ditemukan")
+	}
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	counts, err := s.repo.CountPublicListings(ctx, &row.ID)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	id, wa := row.ID, row.WhatsappNumber
+	return &PublicProfile{
+		Kind: "agent", ID: &id, Slug: row.Slug, Name: row.Name,
+		PhotoURL: s.avatarURL(row.AvatarKey), WhatsappNumber: &wa, ListingCounts: counts,
+	}, nil
+}
+
+// avatarURL URL publik foto profil; nil bila belum ada foto.
+func (s *service) avatarURL(key *string) *string {
+	if key == nil || *key == "" {
+		return nil
+	}
+	url := storage.URL(s.mediaPublicURL, *key)
+	return &url
 }

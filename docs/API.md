@@ -462,6 +462,8 @@ Semua field `PropertyDetail`, ditambah/diubah:
 | GET | `/public/locations/cities` | 🌐 | Kabupaten/kota |
 | GET | `/public/sitemap/properties` | 🌐 | Slug + `updated_at` untuk sitemap |
 | GET | `/public/commission/simulate` | 🌐 | Simulator komisi (rumus sama dengan mesin komisi) |
+| GET | `/public/agents` | 🌐 | Direktori agen aktif + jumlah listing tayang |
+| GET | `/public/agents/{slug}` | 🌐 | Profil agen / kantor (`masterpro`) + jumlah listing tayang |
 | POST | `/auth/login` | 🌐 | Login |
 | POST | `/auth/refresh` | 🌐 (cookie) | Rotasi sesi |
 | POST | `/auth/logout` | 🔐 | Logout |
@@ -545,6 +547,7 @@ Hanya listing yang memenuhi visibilitas publik (PRD §7.2).
 | `bedrooms`, `bathrooms` | int | minimum |
 | `certificate` | enum, multi | |
 | `furnishing` | enum, multi | |
+| `agent` | uuid \| `company` | Hanya listing agen listing ini (`id` dari §7.11); `company` = listing milik perusahaan (tanpa agen listing). Nilai lain → `422 VALIDATION_ERROR`; uuid yang tidak dikenal menghasilkan daftar kosong. |
 | `sort` | enum | lihat §4.8 |
 | `page`, `per_page` | int | default 1, 12; maks 48 |
 
@@ -632,6 +635,56 @@ Aturan tambahan (B9):
 - Validasi: `price` wajib berupa bilangan bulat tanpa pecahan dan tanpa tanda (**422** `field: price`); `listing_by`/`closing_by` hanya `agent` atau `company`; `*_has_leader` hanya `true` atau `false`. Nilai lain → **422** dengan `field` yang bersangkutan.
 - Endpoint murni hitung: tidak membaca atau menulis database, tidak memakai cookie, dan responsnya ikut `Cache-Control` publik (§2).
 - Simulasi memakai agen dan leader rekaan berstatus aktif; kasus agen listing yang sudah keluar tidak disimulasikan.
+
+### 7.11 `GET /public/agents` 🌐
+
+Direktori agen untuk halaman Agen website (PRD §5.5, WEB-AG-01). Tanpa query dan tanpa paginasi.
+
+```json
+{
+  "data": {
+    "company_listing_count": 3,
+    "agents": [
+      {
+        "id": "0f8b2c1e-3d4a-4b5c-9e6f-7a8b9c0d1e2f",
+        "slug": "siti-rahmawati",
+        "name": "Siti Rahmawati",
+        "photo_url": "/media/avatars/....webp",
+        "whatsapp_number": "6281234567890",
+        "public_listing_count": 5
+      }
+    ]
+  }
+}
+```
+
+- `agents` hanya berisi agen yang **akun dan status agennya aktif** (`users.status = active` dan `agents.status = active`), urut `public_listing_count DESC, name ASC`. Agen tanpa listing tayang tetap muncul dengan `public_listing_count = 0`.
+- `public_listing_count` dan `company_listing_count` menghitung listing yang memenuhi visibilitas publik (PRD §7.2); `company_listing_count` = listing tanpa agen listing.
+- `photo_url` `null` bila agen belum mengunggah foto. Email, kode agen, leader, dan data komisi **tidak** dikirim.
+- `id` adalah id agen yang dipakai filter `agent` pada §7.1; `slug` dipakai URL profil `/agen/{slug}` (§7.12).
+
+### 7.12 `GET /public/agents/{slug}` 🌐
+
+Profil agen untuk halaman `/agen/{slug}` website (PRD WEB-AG-02). Slug `masterpro` = profil kantor (listing tanpa agen listing).
+
+```json
+{
+  "data": {
+    "kind": "agent",
+    "id": "0f8b2c1e-3d4a-4b5c-9e6f-7a8b9c0d1e2f",
+    "slug": "siti-rahmawati",
+    "name": "Siti Rahmawati",
+    "photo_url": "/media/avatars/....webp",
+    "whatsapp_number": "6281234567890",
+    "listing_counts": { "total": 5, "sale": 4, "rent": 1 }
+  }
+}
+```
+
+- `kind`: `agent` | `company`. Untuk `company`: `id`, `photo_url`, dan `whatsapp_number` bernilai `null`, `name` = `"MasterPro"`; website memakai logo dan WhatsApp admin dari `lib/config.ts`.
+- `listing_counts` menghitung listing tayang (PRD §7.2): `total = sale + rent`.
+- Daftar listingnya diambil dari §7.1 dengan `agent={id}` (atau `agent=company`).
+- **404** bila slug tidak dikenal atau agen tidak aktif (akun/status agen bukan `active`). Email, kode agen, leader, dan data komisi tidak dikirim.
 
 ---
 

@@ -96,3 +96,50 @@ type ListFilter struct {
 	LeaderID string
 	Sort     string
 }
+
+// PublicAgentRow baris direktori agen publik dari repository.
+type PublicAgentRow struct {
+	ID                 uuid.UUID
+	Slug               string
+	Name               string
+	AvatarKey          *string
+	WhatsappNumber     string
+	PublicListingCount int64
+}
+
+// PublicAgent kartu direktori agen di website (docs/API.md §7.11). Tanpa email, kode agen, leader, atau data komisi.
+type PublicAgent struct {
+	ID                 uuid.UUID `json:"id"`
+	Slug               string    `json:"slug"`
+	Name               string    `json:"name"`
+	PhotoURL           *string   `json:"photo_url"`
+	WhatsappNumber     string    `json:"whatsapp_number"`
+	PublicListingCount int64     `json:"public_listing_count"`
+}
+
+// PublicDirectory respons GET /public/agents (docs/API.md §7.11).
+type PublicDirectory struct {
+	CompanyListingCount int64         `json:"company_listing_count"`
+	Agents              []PublicAgent `json:"agents"`
+}
+
+// CompanySlug slug profil kantor MasterPro (dicadangkan oleh migrasi 000008, API.md §7.12).
+const CompanySlug = "masterpro"
+
+// PublicListingCounts jumlah listing tayang per jenis listing (API.md §7.12).
+type PublicListingCounts struct {
+	Total int64 `json:"total"`
+	Sale  int64 `json:"sale"`
+	Rent  int64 `json:"rent"`
+}
+
+// PublicProfile respons GET /public/agents/{slug} (API.md §7.12). Kind "company" = profil kantor.
+type PublicProfile struct {
+	Kind           string              `json:"kind"`
+	ID             *uuid.UUID          `json:"id"`
+	Slug           string              `json:"slug"`
+	Name           string              `json:"name"`
+	PhotoURL       *string             `json:"photo_url"`
+	WhatsappNumber *string             `json:"whatsapp_number"`
+	ListingCounts  PublicListingCounts `json:"listing_counts"`
+}

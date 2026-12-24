@@ -284,6 +284,13 @@ func applyPublicFilters(db *gorm.DB, q PublicListQuery) *gorm.DB {
 	if v := splitList(q.Furnishing); len(v) > 0 {
 		db = db.Where("p.furnishing IN ?", v)
 	}
+	switch q.Agent {
+	case "":
+	case AgentFilterCompany:
+		db = db.Where("p.listing_agent_id IS NULL")
+	default:
+		db = db.Where("p.listing_agent_id = ?", q.Agent)
+	}
 	return db
 }
 

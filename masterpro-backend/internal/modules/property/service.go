@@ -78,6 +78,13 @@ func (s *service) ListPublic(ctx context.Context, q PublicListQuery, p paginatio
 			Field: "min_price", Code: "max", Message: "Harga minimum tidak boleh melebihi harga maksimum",
 		})
 	}
+	if q.Agent != "" && q.Agent != AgentFilterCompany {
+		if _, err := uuid.Parse(q.Agent); err != nil {
+			return nil, pagination.Meta{}, apperror.Validation(apperror.FieldError{
+				Field: "agent", Code: "uuid", Message: "Harus id agen atau company",
+			})
+		}
+	}
 	cards, total, err := s.repo.ListPublic(ctx, q, p)
 	if err != nil {
 		return nil, pagination.Meta{}, apperror.Internal(err)

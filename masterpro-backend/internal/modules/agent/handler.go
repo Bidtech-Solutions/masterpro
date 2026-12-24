@@ -93,6 +93,26 @@ func (h *Handler) ListOptions(c *gin.Context) {
 	response.OK(c, options)
 }
 
+// ListPublic GET /api/v1/public/agents (docs/API.md §7.11).
+func (h *Handler) ListPublic(c *gin.Context) {
+	dir, err := h.service.ListPublic(c.Request.Context())
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, dir)
+}
+
+// GetPublic GET /api/v1/public/agents/:slug (docs/API.md §7.12).
+func (h *Handler) GetPublic(c *gin.Context) {
+	profile, err := h.service.GetPublicProfile(c.Request.Context(), c.Param("slug"))
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	response.OK(c, profile)
+}
+
 // Create godoc (POST /api/v1/agents)
 func (h *Handler) Create(c *gin.Context) {
 	var req CreateAgentRequest

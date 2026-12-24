@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -365,6 +366,105 @@ func TestAPIIntegration(t *testing.T) {
 			}
 		}
 		expect(do("GET", "/api/v1/public/properties/"+company.Data.Slug, "", nil, false), 200, `"name":"MasterPro"`)
+
+		// Direktori agen (PRD WEB-AG-01) dan filter agen katalog (WEB-AG-02).
+		dirResp := do("GET", "/api/v1/public/agents", "", nil, false)
+		expect(dirResp, 200, `"success":true`)
+		for _, private := range []string{"email", "agent_code", "leader", "@"} {
+			if strings.Contains(dirResp.Body.String(), private) {
+				t.Fatalf("direktori agen publik memuat %q: %s", private, dirResp.Body.String())
+			}
+		}
+		var dir struct {
+			Data struct {
+				CompanyListingCount int64 `json:"company_listing_count"`
+				Agents              []struct {
+					ID                 string `json:"id"`
+					PublicListingCount int64  `json:"public_listing_count"`
+				} `json:"agents"`
+			}
+		}
+		if err := json.Unmarshal(dirResp.Body.Bytes(), &dir); err != nil {
+			t.Fatal(err)
+		}
+		var activeAgents int64
+		if err := db.Table("agents a").Joins("JOIN users u ON u.id = a.user_id").
+			Where("a.status = 'active' AND u.status = 'active'").Count(&activeAgents).Error; err != nil {
+			t.Fatal(err)
+		}
+		if int64(len(dir.Data.Agents)) != activeAgents {
+			t.Fatalf("direktori berisi %d agen, agen aktif %d", len(dir.Data.Agents), activeAgents)
+		}
+		catalogTotal := func(agent string) int64 {
+			t.Helper()
+			w := do("GET", "/api/v1/public/properties?agent="+agent, "", nil, false)
+			expect(w, 200, `"success":true`)
+			var res struct{ Meta struct{ Total int64 } }
+			if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+				t.Fatal(err)
+			}
+			return res.Meta.Total
+		}
+		if dir.Data.CompanyListingCount < 1 || catalogTotal("company") != dir.Data.CompanyListingCount {
+			t.Fatalf("jumlah listing perusahaan tidak sama dengan katalog: %d", dir.Data.CompanyListingCount)
+		}
+		foundOwner := false
+		for i, a := range dir.Data.Agents {
+			if i > 0 && a.PublicListingCount > dir.Data.Agents[i-1].PublicListingCount {
+				t.Fatal("direktori harus urut jumlah listing tayang terbanyak")
+			}
+			if got := catalogTotal(a.ID); got != a.PublicListingCount {
+				t.Fatalf("agen %s: direktori %d, katalog %d", a.ID, a.PublicListingCount, got)
+			}
+			if a.ID == active.ListingAgentID.String() {
+				foundOwner = a.PublicListingCount >= 1
+			}
+		}
+		if !foundOwner {
+			t.Fatal("agen pemilik listing tayang harus muncul dengan jumlah listing ≥ 1")
+		}
+		expect(do("GET", "/api/v1/public/properties?agent="+uuid.NewString(), "", nil, false), 200, `"total":0`)
+		expect(do("GET", "/api/v1/public/properties?agent=AG-9000", "", nil, false), 422, `"field":"agent"`)
+
+		// Profil agen /agen/{slug} (PRD WEB-AG-02, API.md §7.12).
+		var ownerSlug string
+		if err := db.Table("agents").Where("id = ?", active.ListingAgentID).Pluck("slug", &ownerSlug).Error; err != nil || ownerSlug == "" {
+			t.Fatalf("agen harus punya slug dari trigger: %q %v", ownerSlug, err)
+		}
+		profile := do("GET", "/api/v1/public/agents/"+ownerSlug, "", nil, false)
+		expect(profile, 200, `"kind":"agent"`)
+		var prof struct {
+			Data struct {
+				ID            string                            `json:"id"`
+				ListingCounts struct{ Total, Sale, Rent int64 } `json:"listing_counts"`
+			}
+		}
+		if err := json.Unmarshal(profile.Body.Bytes(), &prof); err != nil {
+			t.Fatal(err)
+		}
+		c := prof.Data.ListingCounts
+		if prof.Data.ID != active.ListingAgentID.String() || c.Total < 1 || c.Total != c.Sale+c.Rent || c.Total != catalogTotal(prof.Data.ID) {
+			t.Fatalf("profil agen tidak konsisten dengan katalog: %+v", prof.Data)
+		}
+		for _, private := range []string{"email", "agent_code", "@"} {
+			if strings.Contains(profile.Body.String(), private) {
+				t.Fatalf("profil agen publik memuat %q", private)
+			}
+		}
+		companyProfile := do("GET", "/api/v1/public/agents/masterpro", "", nil, false)
+		expect(companyProfile, 200, `"kind":"company"`)
+		expect(companyProfile, 200, `"total":`+strconv.FormatInt(dir.Data.CompanyListingCount, 10))
+		expect(do("GET", "/api/v1/public/agents/tidak-ada-agen", "", nil, false), 404, "NOT_FOUND")
+
+		// Aturan slug (migrasi 000008): normalisasi nama, slug cadangan, dan nama kembar.
+		var slugBase, reserved, duplicate string
+		if err := db.Raw("SELECT agent_slug_base('  Siti  Rahma!! '), agent_unique_slug('masterpro', gen_random_uuid()), agent_unique_slug(?, gen_random_uuid())", ownerSlug).
+			Row().Scan(&slugBase, &reserved, &duplicate); err != nil {
+			t.Fatal(err)
+		}
+		if slugBase != "siti-rahma" || reserved != "masterpro-2" || duplicate != ownerSlug+"-2" {
+			t.Fatalf("aturan slug salah: %q %q %q", slugBase, reserved, duplicate)
+		}
 	})
 
 	t.Run("koreksi leader dan penguncian setelah penjualan", func(t *testing.T) {

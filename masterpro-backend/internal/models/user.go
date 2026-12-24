@@ -29,10 +29,12 @@ func (u User) IsActive() bool { return u.Status == UserActive }
 
 // Agent tabel agents (profil 1:1 dengan users ber-role agent).
 type Agent struct {
-	ID             uuid.UUID `gorm:"type:uuid;primaryKey"`
-	UserID         uuid.UUID `gorm:"type:uuid;not null;uniqueIndex"`
-	AgentCode      string    `gorm:"size:12;not null"`
-	WhatsappNumber string    `gorm:"size:20;not null"`
+	ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+	UserID    uuid.UUID `gorm:"type:uuid;not null;uniqueIndex"`
+	AgentCode string    `gorm:"size:12;not null"`
+	// Slug URL profil publik; diisi trigger database saat insert dan tidak berubah (migrasi 000008).
+	Slug           string `gorm:"->;size:70"`
+	WhatsappNumber string `gorm:"size:20;not null"`
 	Bio            *string
 	ServiceArea    *string `gorm:"size:160"`
 	JoinedAt       *time.Time
