@@ -259,7 +259,7 @@ func TestPublish_ValidationAndIrreversible(t *testing.T) {
 	}
 }
 
-func TestAvailability_InactiveCanBeReopenedAndShownAgain(t *testing.T) {
+func TestAvailability_InactiveIsFinal(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
 	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
@@ -294,18 +294,15 @@ func TestAvailability_InactiveCanBeReopenedAndShownAgain(t *testing.T) {
 		t.Errorf("tayang saat nonaktif: %s", appErr.Code)
 	}
 
-	// Buka kembali, lalu tayangkan: tidak boleh gagal dengan "belum memenuhi syarat" (bug lama).
-	if d, err = svc.SetAvailability(ctx, admin, id, AvailabilityRequest{Availability: models.AvailabilityOpen, Confirm: true}); err != nil {
-		t.Fatalf("buka kembali gagal: %v", err)
+	// Nonaktif final (keputusan PM 24 Des 2026): tidak bisa dibuka kembali, termasuk oleh admin.
+	for _, to := range []models.Availability{models.AvailabilityOpen, models.AvailabilityRented, models.AvailabilityInactive} {
+		_, err = svc.SetAvailability(ctx, admin, id, AvailabilityRequest{Availability: to, Confirm: true})
+		if appErr := asAppError(t, err); appErr.Code != "INVALID_STATUS_TRANSITION" || appErr.Status != http.StatusConflict {
+			t.Errorf("nonaktif -> %s: %s (%d)", to, appErr.Code, appErr.Status)
+		}
 	}
-	if d.Visibility != models.VisibilityHidden {
-		t.Errorf("setelah dibuka kembali listing tetap tersembunyi, dapat %s", d.Visibility)
-	}
-	if d, err = svc.SetVisibility(ctx, admin, id, VisibilityRequest{Visibility: models.VisibilityPublic}); err != nil {
-		t.Fatalf("tayangkan ulang gagal: %v", err)
-	}
-	if d.Visibility != models.VisibilityPublic {
-		t.Errorf("seharusnya tayang, dapat %s", d.Visibility)
+	if got := repo.properties[id]; got.Availability != models.AvailabilityInactive || got.Visibility != models.VisibilityHidden {
+		t.Errorf("listing nonaktif seharusnya tidak berubah: %s/%s", got.Availability, got.Visibility)
 	}
 }
 
@@ -350,6 +347,13 @@ func TestAvailability_Rules(t *testing.T) {
 	}
 	if d.Availability != models.AvailabilityRented || d.Visibility != models.VisibilityPublic {
 		t.Errorf("tersewa tetap tayang: %s/%s", d.Availability, d.Visibility)
+	}
+	// Masa sewa berakhir: Tersewa -> Terbuka tetap diizinkan.
+	if d, err = svc.SetAvailability(ctx, admin, rentID, AvailabilityRequest{Availability: models.AvailabilityOpen, Confirm: true}); err != nil {
+		t.Fatalf("tersewa -> terbuka: %v", err)
+	}
+	if d.Availability != models.AvailabilityOpen || d.Visibility != models.VisibilityPublic {
+		t.Errorf("setelah sewa berakhir: %s/%s", d.Availability, d.Visibility)
 	}
 
 	// Terjual final.

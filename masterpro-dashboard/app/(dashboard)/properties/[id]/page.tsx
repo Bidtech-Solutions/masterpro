@@ -225,7 +225,8 @@ export default function PropertyDetailsPage() {
                       {t("actionDeactivate")}
                     </button>
                   )}
-                  {(listing.availability === "inactive" || listing.availability === "rented") && (
+                  {/* Nonaktif final (PRD §7.2); buka kembali hanya saat masa sewa berakhir. */}
+                  {listing.availability === "rented" && (
                     <button
                       type="button"
                       disabled={busy}

@@ -586,11 +586,15 @@ func (s *service) SetAvailability(ctx context.Context, principal middleware.Prin
 			return nil, apperror.Conflict("PROPERTY_HAS_SALE", "Status listing terkunci karena penjualan sudah tercatat")
 		}
 		from, to := p.Availability, req.Availability
+		// Nonaktif bersifat final seperti Terjual (PRD §7.2, keputusan PM 24 Des 2026).
+		if from == models.AvailabilityInactive {
+			return nil, apperror.Conflict(apperror.CodeInvalidStatusTransition, "Properti nonaktif bersifat permanen dan tidak dapat dibuka kembali")
+		}
 		valid := false
 		switch from {
 		case models.AvailabilityOpen:
 			valid = to == models.AvailabilityInactive || (to == models.AvailabilityRented && p.ListingType == models.ListingRent)
-		case models.AvailabilityInactive, models.AvailabilityRented:
+		case models.AvailabilityRented:
 			valid = to == models.AvailabilityOpen
 		}
 		if to == models.AvailabilityRented && p.ListingType != models.ListingRent {

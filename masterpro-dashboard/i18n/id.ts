@@ -101,14 +101,14 @@ const messages = {
     confirmShow: "Tayangkan listing ini di website publik?",
     confirmHide: "Sembunyikan listing ini dari website publik?",
     confirmDeactivate:
-      "Nonaktifkan properti ini? Listing otomatis disembunyikan dan data serta skema komisinya terkunci.",
-    confirmReopen: "Buka kembali properti ini? Listing tetap tersembunyi sampai Anda menayangkannya.",
+      "Nonaktifkan properti ini secara permanen? Listing tidak bisa diaktifkan lagi: otomatis disembunyikan dan data serta skema komisinya terkunci selamanya. Untuk menurunkan listing sementara, gunakan Sembunyikan.",
+    confirmReopen: "Masa sewa sudah berakhir? Status properti kembali Terbuka untuk disewa.",
     confirmRented:
       "Tandai properti ini sebagai sedang disewa? Listing tetap tampil dengan label Sedang disewa.",
     confirmYes: "Ya, lanjutkan",
     confirmCancel: "Batal",
     lockedBanner:
-      "Listing terkunci karena berstatus {status}. Data dan skema komisi tidak dapat diubah; buka kembali listing untuk mengubahnya.",
+      "Listing terkunci permanen karena berstatus {status}. Data dan skema komisi tidak dapat diubah lagi.",
     lifecycleFailed: "Perubahan gagal disimpan. Coba lagi.",
     publishRequirementsFailed: "Listing belum bisa dipublikasikan. Lengkapi dulu:",
     publishWaitSaving: "Menyimpan perubahan… tunggu sebentar sebelum publikasi.",

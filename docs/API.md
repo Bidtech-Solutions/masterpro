@@ -1389,7 +1389,7 @@ Hanya setelah Publish dan saat `availability` `open`/`rented`; selain itu `409 I
 ```json
 { "availability": "inactive", "confirm": true }
 ```
-Transisi PRD §7.2 (`open→inactive|rented`, `inactive→open`, `rented→open`). `sold` → `422 SALE_STATUS_NOT_ALLOWED` (pakai §14). `confirm: true` wajib (`422 CONFIRMATION_REQUIRED`). Nonaktif otomatis menjadikan `visibility = hidden`.
+Transisi PRD §7.2 (`open→inactive|rented`, `rented→open`). `inactive` bersifat final: perubahan apa pun darinya → `409 INVALID_STATUS_TRANSITION`. `sold` → `422 SALE_STATUS_NOT_ALLOWED` (pakai §14). `confirm: true` wajib (`422 CONFIRMATION_REQUIRED`). Nonaktif otomatis menjadikan `visibility = hidden`.
 
 ### 20.6 `GET|PATCH /properties/{id}/commission-scheme` 👑
 
