@@ -18,7 +18,7 @@
 | Kotak pencarian | Kartu putih radius 24 px. Empat field ber-label overline uppercase `slate-500`: **Nama Properti** (isian teks, ikon rumah), **Lokasi** (ikon pin), **Tipe Properti** (ikon gedung), **Rentang Harga** (ikon uang); field latar `slate-50`, border `slate-200`, fokus border `blue-600`. Tombol primary **hanya ikon cari** (persegi 42×42 px, radius `xl`, setinggi field; label *Cari Properti* tetap sebagai `aria-label` dan tooltip). Tanpa tab Beli/Sewa & chip kategori. | sda |
 | Heading section | Plus Jakarta Sans 800 `navy-900` + kata aksen Playfair italic `blue-600`. Kanan: tombol pill "Lihat Semua →" (`blue-50`, teks `blue-700`, hover `blue-600` putih) + tombol panah bulat 40 px. | `components/common/section-heading.tsx` |
 | Kartu ringkas (Beranda) | Radius 16 px, border `slate-200/80`, shadow `card` → `card-hover`; foto 4:3 zoom 1.05 saat hover; **harga `blue-600`** Plus Jakarta 800 dalam format lengkap (`Rp 1.450.000.000`, sewa + "/tahun"); judul 18 px bold `navy-900` (hover `blue-600`); lokasi `slate-500` + ikon pin; garis `slate-100`; dua tombol sama lebar: **Detail →** (secondary) dan **Hubungi Agen** (WhatsApp). 3 kartu terlihat di desktop. | `components/property/property-card.tsx` (`variant="compact"`) |
-| Kartu katalog | Varian `full` = kartu ringkas + badge (Dijual/Disewa, Primary/Secondary) di kiri atas foto, jumlah foto di kanan atas, dan baris ikon spesifikasi (§6.3) di atas tombol. | `variant="full"` |
+| Kartu katalog | Varian `full` = kartu ringkas + badge (Dijual/Disewa, Primary/Secondary) di kiri atas foto dan baris ikon spesifikasi (§6.3) di atas tombol. | `variant="full"` |
 | Mitra | Judul "Mitra *Kami*" di tengah, marquee logo grayscale → berwarna saat hover, fade tepi, 28 dtk per putaran. | `app/page.tsx` |
 | CTA Populer | Banner gradien brand radius 24 px, lingkaran dekoratif putih transparan, foto arsitektur samar (mask gradien) di sisi kanan, tombol putih teks `navy-950`. | `app/page.tsx` |
 | Footer | `navy-950`; 4 kolom (Brand · Tipe Properti · Kota Populer · Perusahaan), ikon kontak `sky-400`, judul kolom 20 px putih bold. | `components/layout/site-footer.tsx` |
@@ -211,26 +211,34 @@ Tinggi: `sm 36` · `md 44` (default, area sentuh) · `lg 52` (hero). Radius `md`
 
 ### 6.3 Kartu Properti
 
+Satu komponen untuk beranda, katalog, dan properti serupa (PRD WEB-H-07, v1.2; referensi gaya: kartu Brighton).
+
 ```
 ┌─────────────────────────────┐
-│ [Dijual] [Primary]   ⧉ 12   │  ← badge kiri atas, jumlah foto kanan atas
-│        FOTO 4:3             │
-│ [Rumah]                     │  ← badge tipe kiri bawah foto
+│ (Dijual – Baru)             │  ← badge status pil kiri atas (tanpa penanda jumlah foto)
+│ ‹      FOTO 4:3        ›    │  ← carousel maks. 5 foto: panah (muncul saat hover di desktop)
+│        ━ • • • •            │  ← titik posisi foto di tengah bawah
 ├─────────────────────────────┤
-│ Rp 1,25 M          Bisa nego│  ← price, blue-600
-│ Rumah Minimalis 2 Lantai…   │  ← h3 16/24 600, maks 2 baris
-│ 📍 Batam Kota, Kota Batam   │  ← body-sm slate-500
+│ Rp 1,25 M        08 Des 2026│  ← harga ringkas (WEB-G-05) navy-950 tebal; tanggal tayang slate-500
+│ (RUMAH) Rumah Minimalis 2…  │  ← pil tipe blue-600 di depan judul, judul maks 2 baris
+│ 📍 Batam Kota, Kota Batam   │  ← caption slate-500
+│ LT: 120 m²  LB: 90 m²  KT: 3  KM: 2 │  ← label tebal + nilai (yang kosong dilewati)
 │ ─────────────────────────── │
-│ 🛏 3   🛁 2   LT 120 m²  LB 140 m² │  ← ikon spesifikasi, caption
-└─────────────────────────────┘
+│ (foto) Budi Santoso  [WhatsApp]│  ← avatar 48 px, nama + "Agen MasterPro Real Estate",
+└─────────────────────────────┘     tombol WhatsApp (tanpa tombol telepon)
 ```
 
-Sewa: harga + "/bulan" atau "/tahun" lebih kecil `slate-500`. Kos: tampilkan jumlah kamar. Tanah: hanya LT. Kartu seluruhnya satu tautan, radius `lg`, border `slate-200`.
+- **Badge status** (kiri atas foto): *Dijual – Baru*, *Dijual – Bekas*, *Disewa* memakai warna aktif (`blue-600` teks putih); *Tersewa* dan *Terjual* memakai warna nonaktif (`slate-500` teks putih). *Terjual* hanya gaya cadangan (listing terjual tidak tampil publik, PRD §7.2).
+- **Badge tipe**: pil `blue-600` teks putih kapital, di depan judul.
+- **Harga** ringkas (`Rp 1,25 M`, `Rp 850 jt`, PRD WEB-G-05); **tanggal tayang** (`published_at`, zona WIB) di kanan harga.
+- **Agen**: foto profil 48 px (fallback inisial nama di lingkaran `blue-50`) + nama + keterangan "Agen MasterPro Real Estate"; listing perusahaan memakai logo, nama MasterPro, dan keterangan "Kantor MasterPro Batam". Kode agen tidak ditampilkan (PRD §7.3). Kontak hanya lewat tombol WhatsApp (tidak ada tombol telepon): `#25D366` membuka `wa.me` dengan template PRD §7.6 di tab baru.
+- Sewa: harga + "/bulan" atau "/tahun" lebih kecil `slate-500`. Kos: tampilkan jumlah kamar. Tanah: hanya LT.
+- Foto, judul, dan harga menaut ke detail; tombol WhatsApp dan panah carousel **bukan** bagian tautan (tidak ada elemen interaktif bersarang). Radius `lg`, border `slate-200`.
 
 ### 6.4 Detail Properti
 
 - **Galeri**: grid 2 kolom — kiri 1 foto besar (rasio 16:10), kanan 2×2 foto kecil; foto ke-5 berisi overlay "+N foto". Radius `lg` pada sudut luar grid. Lightbox latar `navy-950/95%`.
-- **Kartu agen (sticky)**: kartu putih radius `lg`, harga besar di atas, avatar 56 px + nama, tombol WhatsApp penuh, tombol Secondary "Bagikan", catatan kecil "Respon cepat via WhatsApp".
+- **Kartu agen (sticky)**: kartu putih radius `lg`, harga besar di atas, foto agen **sama dengan kartu properti** (komponen bersama `components/agent-avatar.tsx`, 48 px: logo MasterPro untuk listing perusahaan, foto akun agen, atau inisial; tanpa titik status) + nama + keterangan kantor, tombol WhatsApp penuh (listing perusahaan ke WhatsApp admin), tombol Secondary "Bagikan".
 - **Tabel spesifikasi**: 2 kolom label–nilai, zebra `slate-50`, ikon di label.
 - **Kalkulator KPR**: kartu `blue-50`, slider + input angka untuk DP/tenor/bunga, hasil cicilan besar `price-lg` `blue-600`, rincian kecil di bawah, disclaimer `caption`.
 

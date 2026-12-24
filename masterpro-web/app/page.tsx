@@ -1,7 +1,7 @@
 import { LuArrowRight } from "react-icons/lu";
 import { JsonLd } from "@/components/json-ld";
-import { partners, paths } from "@/lib/config";
-import { getLatestProperties, getPropertyTypes } from "@/lib/api-server";
+import { homeSections, partners, paths } from "@/lib/config";
+import { getHomeSectionProperties, getPropertyTypes } from "@/lib/api-server";
 import Link from "next/link";
 import { buildMetadata, websiteJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,9 @@ import { type Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import Image from "next/image";
-import { HeroSearch, PropertyCard, PropertyCarousel, Reveal } from "./page-client";
+import { PropertyCard } from "@/components/property-card";
+
+import { HeroSearch, PropertyCarousel, Reveal } from "./page-client";
 
 /** Judul section dengan kata aksen Playfair italic (DESIGN.md §0). */
 function SectionHeading({
@@ -144,11 +146,14 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Beranda (PRD §5.2, desain docs/stitch/home.png). */
 export default async function HomePage() {
   const t = await getTranslations("home");
-  const [sale, rent, propertyTypes] = await Promise.all([
-    getLatestProperties("sale"),
-    getLatestProperties("rent"),
+  const [propertyTypes, ...sectionData] = await Promise.all([
     getPropertyTypes(),
+    ...homeSections.map((section) => getHomeSectionProperties(section.query)),
   ]);
+  // Carousel tanpa data disembunyikan (WEB-H-06); latar bergantian putih / blue-50.
+  const sections = homeSections
+    .map((section, i) => ({ ...section, properties: sectionData[i] ?? [] }))
+    .filter((section) => section.properties.length > 0);
   return (
     <>
       <section className="relative flex min-h-[calc(62svh-5rem)] min-h-[calc(62vh-5rem)] flex-col justify-center overflow-hidden bg-navy-950 px-4 py-12 text-white sm:px-6 md:py-16 lg:px-8">
@@ -171,28 +176,18 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {sale.length > 0 ? (
+      {sections.map((section, i) => (
         <PropertyCarousel
-          heading={<SectionHeading title={t("latestSale")} accent={t("latestAccent")} />}
-          seeAllHref={{ pathname: paths.properties, query: { listing: "sale" } }}
+          key={section.key}
+          variant={i % 2 === 0 ? "light" : "tinted"}
+          heading={<SectionHeading title={t(section.title)} accent={t(section.accent)} />}
+          seeAllHref={{ pathname: paths.properties, query: { ...section.query } }}
         >
-          {sale.map((p) => (
+          {section.properties.map((p) => (
             <PropertyCard key={p.id} property={p} />
           ))}
         </PropertyCarousel>
-      ) : null}
-
-      {rent.length > 0 ? (
-        <PropertyCarousel
-          variant="tinted"
-          heading={<SectionHeading title={t("latestRent")} accent={t("latestAccent")} />}
-          seeAllHref={{ pathname: paths.properties, query: { listing: "rent" } }}
-        >
-          {rent.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </PropertyCarousel>
-      ) : null}
+      ))}
 
       <PartnerMarquee />
       <PopularCta />

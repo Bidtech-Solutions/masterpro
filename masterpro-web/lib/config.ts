@@ -138,8 +138,32 @@ export const priceRanges = [
   max?: number;
 }>;
 
-/** Jumlah item carousel Beranda (WEB-H-02/03). */
+/** Jumlah item tiap carousel Beranda (WEB-H-02). */
 export const homeCarouselSize = 10;
+
+/** Batas harga "terjangkau" untuk carousel Beranda (rupiah, WEB-H-02). */
+export const affordablePriceMax = 1_000_000_000;
+
+/**
+ * Empat carousel Beranda (PRD WEB-H-02), berurutan. `query` memakai kunci URL website (PRD §5.0),
+ * dipakai untuk mengambil data sekaligus tautan *Lihat Semua* ke katalog dengan filter yang sama.
+ */
+export const homeSections = [
+  { key: "latestSale", title: "latestSale", accent: "latestAccent", query: { listing: "sale", sort: "newest" } },
+  {
+    key: "affordableHouse",
+    title: "affordableHouse",
+    accent: "affordableAccent",
+    query: { listing: "sale", type: "rumah", max_price: String(affordablePriceMax), sort: "price_asc" },
+  },
+  {
+    key: "affordableApartment",
+    title: "affordableApartment",
+    accent: "affordableAccent",
+    query: { listing: "sale", type: "apartemen", max_price: String(affordablePriceMax), sort: "price_asc" },
+  },
+  { key: "land", title: "landTitle", accent: "landAccent", query: { listing: "sale", type: "tanah", sort: "newest" } },
+] as const;
 
 /** Item per halaman katalog (WEB-P-06). */
 export const catalogPageSize = 8;

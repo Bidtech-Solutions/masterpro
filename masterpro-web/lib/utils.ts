@@ -35,6 +35,13 @@ export function formatPriceFull(value: number): string {
   return `Rp ${nf(0).format(value)}`;
 }
 
+/** Harga ringkas untuk kartu: "Rp 1,25 M", "Rp 850 jt", "Rp 3,5 jt". PRD WEB-G-05. */
+export function formatPriceShort(value: number): string {
+  if (value >= 1_000_000_000) return `Rp ${nf(2).format(value / 1_000_000_000)} M`;
+  if (value >= 1_000_000) return `Rp ${nf(2).format(value / 1_000_000)} jt`;
+  return formatPriceFull(value);
+}
+
 /** Luas: "120 m²" / "120,5 m²". */
 export function formatArea(value: number): string {
   return `${nf(2).format(value)} m²`;

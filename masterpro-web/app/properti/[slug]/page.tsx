@@ -14,17 +14,19 @@ import { getPublicProperty, getSimilarProperties } from "@/lib/api-server";
 import Link from "next/link";
 import { absoluteUrl, buildMetadata, realEstateListingJsonLd } from "@/lib/seo";
 import { propertyShareDescription } from "@/lib/utils";
+import messages from "@/i18n/id";
 import { type PropertyCard as PropertyCardData, type PropertyDetail } from "@/types/property";
 
 import { type Metadata } from "next";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { PropertyCard } from "@/components/property-card";
+
 import {
   BackButton,
   KprCalculatorCard,
   PhotoGallery,
-  PropertyCard,
   PropertyDescription,
   PropertyDetailSidebar,
 } from "./page-client";
@@ -219,6 +221,11 @@ interface PropertySpecsProps {
   property: PropertyDetail;
 }
 
+/** Memastikan kode enum dari API punya label di `i18n/id.ts`. */
+function isKeyOf<T extends object>(key: string, labels: T): key is Extract<keyof T, string> {
+  return Object.hasOwn(labels, key);
+}
+
 function PropertySpecs({ property: p }: PropertySpecsProps) {
   const t = useTranslations("propertyDetail");
   const place = [p.location.district, p.location.city.name, p.location.province.name]
@@ -236,8 +243,17 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       ? t("electricity", { va: p.electricity_va.toLocaleString("id-ID") })
       : "—";
   const certificateVal = p.certificate ? p.certificate.toUpperCase() : "—";
-  const furnishingVal = p.furnishing ? p.furnishing.replace(/_/g, " ").toUpperCase() : "—";
-  const facingVal = p.facing ? p.facing.toUpperCase() : "—";
+  // Kode enum API → label Indonesia; nilai tak dikenal ditampilkan apa adanya.
+  const furnishingVal = p.furnishing
+    ? isKeyOf(p.furnishing, messages.propertyDetail.furnishingValue)
+      ? t(`furnishingValue.${p.furnishing}`)
+      : p.furnishing
+    : "—";
+  const facingVal = p.facing
+    ? isKeyOf(p.facing, messages.propertyDetail.facingValue)
+      ? t(`facingValue.${p.facing}`)
+      : p.facing
+    : "—";
   const parkingVal = p.carports != null && p.carports > 0 ? t("cars", { n: p.carports }) : "—";
   const waterVal = p.water_source ? p.water_source : "—";
   const quickBadges = [
@@ -415,7 +431,7 @@ function SimilarProperties({ properties, cityName }: SimilarPropertiesProps) {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
         {properties.slice(0, 3).map((prop) => (
-          <PropertyCard key={prop.id} property={prop} variant="compact" />
+          <PropertyCard key={prop.id} property={prop} />
         ))}
       </div>
     </section>

@@ -10,7 +10,9 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import Image from "next/image";
-import { HeroSearch, PropertyCard, PropertyFilterSidebar } from "./page-client";
+import { PropertyCard } from "@/components/property-card";
+
+import { HeroSearch, PropertyFilterSidebar } from "./page-client";
 
 // Halaman membaca searchParams → dirender dinamis; data API di-cache 60 dtk (PRD §9.2).
 const STAGGER = 70;

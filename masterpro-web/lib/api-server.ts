@@ -2,14 +2,7 @@ import "server-only";
 
 import { catalogPageSize, homeCarouselSize, serviceCity } from "@/lib/config";
 import type { ApiResponse, PaginationMeta } from "@/lib/api";
-import type {
-  ListingType,
-  PropertyCard,
-  PropertyDetail,
-  PropertyType,
-  PublicPropertyQuery,
-  PublicSort,
-} from "@/types/property";
+import type { PropertyCard, PropertyDetail, PropertyType, PublicPropertyQuery, PublicSort } from "@/types/property";
 
 // ───── server ─────
 
@@ -79,11 +72,12 @@ export async function serverGet<T>(
 
 /** Endpoint publik untuk Server Component. Lihat docs/API.md §7. */
 
-export async function getLatestProperties(listing: ListingType) {
+/** Data satu carousel Beranda (WEB-H-02) dari kunci query URL website yang sama dengan *Lihat Semua*. */
+export async function getHomeSectionProperties(query: Record<string, string>) {
   const res = await serverGet<PropertyCard[]>("/public/properties", {
     revalidate: 0,
     tags: [cacheTags.propertiesList],
-    query: { listing_type: listing, city: serviceCity.slug, sort: "newest", per_page: homeCarouselSize },
+    query: { ...webQueryToApi(query), per_page: homeCarouselSize },
   });
   return res?.data ?? [];
 }

@@ -35,10 +35,15 @@ export interface PropertyCard {
   total_rooms: number | null;
   cover_image: ImageMini | null;
   image_count: number;
-  agent: { agent_code: string; name: string; whatsapp_number: string };
+  /** Maks. 5 foto untuk carousel kartu, cover dulu (API.md §4.3). */
+  images: ImageMini[];
+  agent: { agent_code: string; name: string; photo_url: string | null; whatsapp_number: string };
   published_at: string | null;
-  /** `rented` ditampilkan sebagai label Sedang disewa (PRD §7.2). */
-  availability: "open" | "rented";
+  /**
+   * `rented` ditampilkan sebagai Tersewa (PRD §7.2). `sold` hanya gaya cadangan kartu:
+   * API publik tidak pernah mengirim listing terjual.
+   */
+  availability: "open" | "rented" | "sold";
 }
 
 export interface PropertyDetailImage {

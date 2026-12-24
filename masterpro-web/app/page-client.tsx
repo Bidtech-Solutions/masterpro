@@ -1,30 +1,24 @@
 "use client";
 
-import { cn, formatArea, formatPriceFull, propertyInquiryMessage, whatsappUrl } from "@/lib/utils";
-import { trackPropertyEvent } from "@/lib/api";
-import { paths, priceRanges, propertiesUrl, serviceCity, site } from "@/lib/config";
-import Image from "next/image";
-import { FaWhatsapp } from "react-icons/fa6";
+import { cn } from "@/lib/utils";
+
+import { paths, priceRanges, propertiesUrl, serviceCity } from "@/lib/config";
+
 import {
   LuArrowRight,
   LuBanknote,
-  LuBath,
-  LuBedDouble,
   LuBuilding2,
   LuChevronDown,
   LuChevronLeft,
   LuChevronRight,
   LuHouse,
-  LuImages,
-  LuLandPlot,
   LuMapPin,
-  LuRuler,
   LuSearch,
 } from "react-icons/lu";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { PropertyCard as PropertyCardData, PropertyType } from "@/types/property";
+import type { PropertyType } from "@/types/property";
 import useEmblaCarousel from "embla-carousel-react";
 
 import { useTranslations } from "next-intl";
@@ -420,172 +414,4 @@ function HeroSearch({ propertyTypes }: HeroSearchProps) {
   );
 }
 
-interface PropertyCardProps {
-  property: PropertyCardData;
-  /** compact = kartu Beranda & Katalog standar; full = katalog dengan spesifikasi teknis tambahan. */
-  variant?: "compact" | "full";
-  priority?: boolean;
-  className?: string;
-}
-
-/** Kartu listing properti dengan rasio arsitektural 3:2 dan elevasi mewah (PRD WEB-H-02/03, WEB-P-04). */
-function PropertyCard({ property: p, variant = "compact", priority, className }: PropertyCardProps) {
-  const t = useTranslations("common");
-  const href = paths.property(p.slug);
-  const detailUrl = new URL(href, site.url).toString();
-  const period =
-    p.rent_period === "monthly" ? t("perMonth") : p.rent_period === "yearly" ? t("perYear") : null;
-  const place = [p.location.district, p.location.city.name].filter(Boolean).join(", ");
-
-  return (
-    <article
-      className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_16px_32px_-8px_rgba(15,23,42,0.12)]",
-        className,
-      )}
-    >
-      <Link
-        href={href}
-        className="relative block aspect-[3/2] overflow-hidden border-b border-slate-100 bg-slate-100 ring-1 ring-slate-900/10 ring-inset"
-        tabIndex={-1}
-        aria-hidden
-      >
-        {p.cover_image ? (
-          <Image
-            unoptimized
-            src={p.cover_image.url}
-            alt={t("photoAlt", { title: p.title, n: 1 })}
-            fill
-            priority={priority}
-            sizes="(min-width: 1280px) 400px, (min-width: 768px) 50vw, 100vw"
-            className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-slate-300">
-            <LuHouse className="size-12" aria-hidden />
-          </div>
-        )}
-
-        {/* Gradasi Vignette Bawah untuk Kontras Badge Kaca */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
-
-        {/* Indikator Jumlah Foto */}
-        {p.image_count > 0 ? (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-md bg-navy-950/70 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
-            <LuImages className="size-3" aria-hidden />
-            {p.image_count}
-          </span>
-        ) : null}
-
-        {/* Lencana Khusus Varian Full */}
-        {variant === "full" ? (
-          <div className="absolute top-3 left-3 flex gap-1.5">
-            <span
-              className={cn(
-                "rounded-md px-2 py-0.5 text-[11px] font-bold text-white shadow-sm",
-                p.listing_type === "sale" ? "bg-navy-900/90" : "bg-blue-600/90",
-              )}
-            >
-              {t(p.listing_type)}
-            </span>
-            <span
-              className={cn(
-                "rounded-md px-2 py-0.5 text-[11px] font-semibold shadow-sm",
-                p.market_type === "primary"
-                  ? "border border-amber-300 bg-amber-50 text-amber-800"
-                  : "bg-white/90 text-slate-700",
-              )}
-            >
-              {t(p.market_type)}
-            </span>
-          </div>
-        ) : null}
-      </Link>
-
-      <div className="flex flex-1 flex-col justify-between p-5 sm:p-5.5">
-        <div>
-          {/* Harga Listing */}
-          <div className="mb-1.5 text-xl font-extrabold tracking-tight text-blue-600 tabular-nums sm:text-2xl">
-            {formatPriceFull(p.price)}
-            {period ? (
-              <span className="font-sans text-xs font-semibold text-slate-400 sm:text-sm"> {period}</span>
-            ) : null}
-          </div>
-
-          {/* Judul Properti */}
-          {p.availability === "rented" && (
-            <span className="mb-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-              {t("rentedNow")}
-            </span>
-          )}
-          <h3 className="mb-2 line-clamp-1 font-display text-base leading-snug font-bold text-slate-900 transition-colors group-hover:text-blue-600 sm:text-lg">
-            <Link href={href}>{p.title}</Link>
-          </h3>
-
-          {/* Lokasi */}
-          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500 sm:text-sm">
-            <LuMapPin className="size-3.5 shrink-0 text-blue-500 sm:size-4" aria-hidden />
-            <span className="truncate">{place}</span>
-          </p>
-
-          {variant === "full" ? <Specs p={p} /> : null}
-        </div>
-
-        {/* Baris Tombol Aksi (Dual CTA) */}
-        <div className="mt-5 grid gap-2.5 border-t border-slate-100 pt-3.5 has-[a:nth-child(2)]:grid-cols-[2fr_3fr] sm:gap-3 sm:has-[a:nth-child(2)]:grid-cols-2">
-          <Link
-            href={href}
-            className="group/btn flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xs font-bold text-slate-700 transition-all hover:border-blue-600 hover:bg-blue-50/50 hover:text-blue-600 active:scale-95 sm:text-sm"
-          >
-            <span>{t("detail")}</span>
-            <LuArrowRight
-              className="size-3.5 transition-transform group-hover/btn:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
-          {p.agent.whatsapp_number && (
-            <a
-              href={whatsappUrl(p.agent.whatsapp_number, propertyInquiryMessage(p, detailUrl))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackPropertyEvent(p.slug, "whatsapp_click")}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-3 py-2.5 text-center text-xs font-bold whitespace-nowrap text-white shadow-sm shadow-emerald-600/20 transition-all hover:bg-[#15803D] hover:shadow-md hover:shadow-emerald-600/30 active:scale-95 sm:text-sm"
-            >
-              <FaWhatsapp className="size-4 shrink-0 fill-current" aria-hidden />
-              <span>{t("contactAgent")}</span>
-            </a>
-          )}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function Specs({ p }: { p: PropertyCardData }) {
-  const t = useTranslations("common.spec");
-  const items = [
-    p.bedrooms != null && { icon: LuBedDouble, label: t("bedrooms", { n: p.bedrooms }) },
-    p.bathrooms != null && { icon: LuBath, label: t("bathrooms", { n: p.bathrooms }) },
-    p.land_area != null && {
-      icon: LuLandPlot,
-      label: t("landArea", { area: formatArea(p.land_area) }),
-    },
-    p.building_area != null && {
-      icon: LuRuler,
-      label: t("buildingArea", { area: formatArea(p.building_area) }),
-    },
-  ].filter(Boolean) as { icon: typeof LuBath; label: string }[];
-  if (items.length === 0) return null;
-  return (
-    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-slate-700">
-      {items.map(({ icon: Icon, label }) => (
-        <li key={label} className="inline-flex items-center gap-1">
-          <Icon className="size-3.5 text-slate-400" aria-hidden />
-          {label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export { PropertyCard, HeroSearch, PropertyCarousel, Reveal };
+export { HeroSearch, PropertyCarousel, Reveal };
