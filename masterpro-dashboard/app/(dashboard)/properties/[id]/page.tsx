@@ -34,7 +34,7 @@ import { useParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 
 import { AuditTable } from "../../audit/audit-table";
-import { PropertyEditor } from "../property-editor";
+import { PropertyEditor, type PublishNotice } from "../property-editor";
 
 const primaryActionClass =
   "inline-flex items-center gap-2 rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-60";
@@ -56,10 +56,21 @@ export default function PropertyDetailsPage() {
   const [pending, setPending] = useState<LifecycleAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [publishNotice, setPublishNotice] = useState<PublishNotice | null>(null);
   const listing = property?.id === id ? property : null;
   const isAdmin = user?.role === "admin";
   const canEdit = isAdmin || Boolean(user?.agent && listing?.agent?.id === user.agent.id);
   const locked = listing ? listing.availability === "sold" || listing.availability === "inactive" : false;
+  // Alasan listing (Terbuka/Tersewa) tidak tampil di website (PRD §7.2, visibilitas publik).
+  const offlineReason: "draft" | "hidden" | "agentInactive" | null = !listing
+    ? null
+    : !listing.published
+      ? "draft"
+      : listing.visibility === "hidden"
+        ? "hidden"
+        : listing.agent?.status === "inactive"
+          ? "agentInactive"
+          : null;
   useEffect(() => {
     const controller = new AbortController();
     getDashboardProperty(id, controller.signal)
@@ -76,6 +87,7 @@ export default function PropertyDetailsPage() {
     if (!listing) return;
     setBusy(true);
     setNotice(null);
+    setPublishNotice(null);
     try {
       const result =
         action.kind === "publish"
@@ -88,11 +100,16 @@ export default function PropertyDetailsPage() {
       setPending(null);
     } catch (err) {
       setPending(null);
-      setNotice(
-        isApiError(err) && err.code === "PUBLISH_REQUIREMENTS_NOT_MET"
-          ? t("publishRequirementsFailed")
-          : t("lifecycleFailed"),
-      );
+      if (action.kind === "publish") {
+        // Tampil di bawah tombol Publikasikan, lengkap dengan syarat yang belum terpenuhi.
+        setPublishNotice(
+          isApiError(err) && err.code === "PUBLISH_REQUIREMENTS_NOT_MET"
+            ? { message: t("publishRequirementsFailed"), items: err.details.map((d) => d.message) }
+            : { message: isApiError(err) ? err.message : t("lifecycleFailed"), items: [] },
+        );
+      } else {
+        setNotice(isApiError(err) ? err.message : t("lifecycleFailed"));
+      }
     } finally {
       setBusy(false);
     }
@@ -240,6 +257,30 @@ export default function PropertyDetailsPage() {
                 {t("lockedBanner", { status: availabilityLabel(listing.availability) })}
               </p>
             )}
+            {!locked && offlineReason && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
+              >
+                <p>
+                  {offlineReason === "draft"
+                    ? t("draftNotice")
+                    : offlineReason === "hidden"
+                      ? t("hiddenNotice")
+                      : t("agentInactiveNotice", { name: listing.agent?.name ?? "" })}
+                </p>
+                {offlineReason === "hidden" && canEdit && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setPending({ kind: "visibility", to: "public" })}
+                    className={primaryActionClass}
+                  >
+                    {t("actionShow")}
+                  </button>
+                )}
+              </div>
+            )}
             {notice && (
               <p role="alert" className="text-sm text-rose-700">
                 {notice}
@@ -295,6 +336,7 @@ export default function PropertyDetailsPage() {
                 onSaved={(detail) => setProperty((current) => (current?.id === detail.id ? detail : current))}
                 onPublish={() => setPending({ kind: "publish" })}
                 isPublishing={busy && pending?.kind === "publish"}
+                publishNotice={publishNotice}
               />
             ) : (
               <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700">

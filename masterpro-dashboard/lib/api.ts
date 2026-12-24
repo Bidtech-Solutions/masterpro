@@ -14,6 +14,7 @@ import type {
   CommissionScheme,
   DashboardProperty,
   DashboardPropertyDetail,
+  Facility,
   Visibility,
 } from "@/types/property";
 
@@ -381,6 +382,11 @@ export function patchProperty(id: string, body: PropertyPatch, signal?: AbortSig
     body,
     signal,
   });
+}
+
+/** Daftar fasilitas properti (API.md §7.6), urut `sort_order`. */
+export function listFacilities(signal: AbortSignal) {
+  return apiRequest<Facility[]>("/public/facilities", { signal });
 }
 
 export function publishProperty(id: string) {

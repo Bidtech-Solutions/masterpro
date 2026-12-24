@@ -36,6 +36,7 @@ import {
   deletePropertyImage,
   getDashboardProperty,
   isApiError,
+  listFacilities,
   patchProperty,
   reorderPropertyImages,
   updateFieldPrivacy,
@@ -46,6 +47,7 @@ import { cn, parseCoordinates, roundCoordinate } from "@/lib/utils";
 import { type AgentOption } from "@/types/agent";
 import {
   type DashboardPropertyDetail,
+  type Facility,
   type ListingType,
   type MarketType,
   type RentPeriod,
@@ -97,6 +99,12 @@ const developerTextKeys = [
 ] as const;
 type DeveloperTextKey = (typeof developerTextKeys)[number];
 
+/** Pesan gagal publikasi beserta daftar syarat yang belum terpenuhi dari backend. */
+export interface PublishNotice {
+  message: string;
+  items: string[];
+}
+
 export interface PropertyEditorProps {
   listing: DashboardPropertyDetail;
   /** Listing Terjual/Nonaktif: seluruh form hanya-baca (PRD §7.2). */
@@ -105,10 +113,19 @@ export interface PropertyEditorProps {
   /** Dipanggil saat tombol Publikasikan ditekan (hanya tampil untuk draf). */
   onPublish: () => void;
   isPublishing: boolean;
+  /** Ditampilkan tepat di bawah tombol Publikasikan agar terlihat saat tombol ditekan. */
+  publishNotice?: PublishNotice | null;
 }
 
 /** Editor informasi properti dengan simpan otomatis (PRD PRP-05, PRP-15, PRP-16). */
-export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishing }: PropertyEditorProps) {
+export function PropertyEditor({
+  listing,
+  locked,
+  onSaved,
+  onPublish,
+  isPublishing,
+  publishNotice = null,
+}: PropertyEditorProps) {
   const t = useTranslations("dashboard");
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -168,6 +185,22 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
   const [clusterFacilities, setClusterFacilities] = useState(
     (listing.developer?.cluster_facilities ?? []).join(", "),
   );
+  const [facilityIds, setFacilityIds] = useState<number[]>(() => listing.facilities.map((f) => f.id));
+  const [facilityOptions, setFacilityOptions] = useState<Facility[] | null>(null);
+  const [facilitiesFailed, setFacilitiesFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    listFacilities(controller.signal)
+      .then((options) => {
+        if (!controller.signal.aborted) setFacilityOptions(options ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFacilitiesFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+  const toggleFacility = (id: number) =>
+    setFacilityIds((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
   const [privateFields, setPrivateFields] = useState<string[]>(listing.private_fields);
   const [photos, setPhotos] = useState<PhotoItem[]>(() => toPhotoItems(listing.images));
   const [autosave, setAutosave] = useState<AutosaveState>("idle");
@@ -212,9 +245,13 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
     ...Object.fromEntries(developerTextKeys.map((key) => [key, developer[key].trim()])),
     kpr_banks: splitList(kprBanks),
     cluster_facilities: splitList(clusterFacilities),
+    facility_ids: [...facilityIds].sort((a, b) => a - b),
   });
   const payloadJson = JSON.stringify(buildPayload());
   const lastSaved = useRef(payloadJson);
+  // Salinan state dari payload terakhir yang tersimpan, untuk menahan Publikasikan selama ada perubahan
+  // yang belum terkirim (publikasi divalidasi dari data di server).
+  const [savedPayload, setSavedPayload] = useState(payloadJson);
   const saveSeq = useRef(0);
   useEffect(() => {
     if (locked || payloadJson === lastSaved.current) return;
@@ -225,6 +262,7 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
         .then((detail) => {
           if (seq !== saveSeq.current) return;
           lastSaved.current = payloadJson;
+          setSavedPayload(payloadJson);
           setAutosave("idle");
           onSaved(detail);
         })
@@ -314,25 +352,14 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
       });
   };
 
+  // Daftar kelengkapan mengikuti syarat publikasi di backend (validatePublishRequirements).
+  const storedPhotoCount = photos.filter((p) => !p.rawFile && !p.isUploading).length;
   const completionItems: CompletionItem[] = useMemo(() => {
+    const needsLandArea = propertyType !== "apartemen";
+    const needsBuildingArea = propertyType !== "tanah";
     const isSpecsComplete =
-      base === "tanah"
-        ? landArea !== "" && landArea > 0
-        : base === "apartemen"
-          ? buildingArea !== "" &&
-            buildingArea > 0 &&
-            bedrooms !== "" &&
-            bedrooms >= 0 &&
-            bathrooms !== "" &&
-            bathrooms >= 0
-          : landArea !== "" &&
-            landArea > 0 &&
-            buildingArea !== "" &&
-            buildingArea > 0 &&
-            bedrooms !== "" &&
-            bedrooms >= 0 &&
-            bathrooms !== "" &&
-            bathrooms >= 0;
+      (!needsLandArea || (landArea !== "" && landArea > 0)) &&
+      (!needsBuildingArea || (buildingArea !== "" && buildingArea > 0));
     return [
       {
         id: "c-title-desc",
@@ -342,7 +369,7 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
       {
         id: "c-price-cert",
         label: t("checkPriceCert"),
-        isComplete: price > 0 && certificate.trim() !== "",
+        isComplete: price > 0 && (listingType === "rent" || certificate.trim() !== ""),
       },
       {
         id: "c-location",
@@ -353,7 +380,7 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
       {
         id: "c-cover-photo",
         label: t("checkCoverPhoto"),
-        isComplete: photos.some((p) => p.isCover && !p.isUploading),
+        isComplete: storedPhotoCount > 0,
       },
       {
         id: "c-map-coords",
@@ -366,17 +393,16 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
     title,
     description,
     price,
+    listingType,
     certificate,
     address,
     district,
     landArea,
     buildingArea,
-    bedrooms,
-    bathrooms,
-    photos,
+    storedPhotoCount,
     latitude,
     longitude,
-    base,
+    propertyType,
     t,
   ]);
   const completionPercent = useMemo(() => {
@@ -385,6 +411,8 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
     if (completedCount === 5) return 85;
     return Math.round((completedCount / completionItems.length) * 100);
   }, [completionItems]);
+  const hasUnsavedChanges =
+    payloadJson !== savedPayload || autosave === "saving" || photos.some((p) => p.rawFile || p.isUploading);
   const autosaveText =
     autosave === "idle"
       ? t("autosaveIdle")
@@ -589,6 +617,13 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
             </section>
           )}
 
+          <CardFacilities
+            options={facilityOptions}
+            failed={facilitiesFailed}
+            selected={facilityIds}
+            onToggle={toggleFacility}
+          />
+
           <CardMedia photos={photos} setPhotos={setPhotos} />
         </div>
 
@@ -599,6 +634,8 @@ export function PropertyEditor({ listing, locked, onSaved, onPublish, isPublishi
             showPublish={!listing.published && !locked}
             onPublish={onPublish}
             isPublishing={isPublishing}
+            hasUnsavedChanges={hasUnsavedChanges}
+            publishNotice={publishNotice}
             autosaveText={autosaveText}
             autosaveFailed={autosave === "failed" || typeof autosave === "object"}
           />
@@ -628,6 +665,75 @@ function toPhotoItems(images: DashboardPropertyDetail["images"]): PhotoItem[] {
 }
 
 /** Daftar saklar Publik/Privat untuk setiap field informasi (PRD §7.11). */
+interface CardFacilitiesProps {
+  /** null = masih dimuat. */
+  options: Facility[] | null;
+  failed: boolean;
+  selected: number[];
+  onToggle: (id: number) => void;
+}
+
+/** Fasilitas unit (facility_ids, API.md §4.5): tampil di halaman detail website. */
+function CardFacilities({ options, failed, selected, onToggle }: CardFacilitiesProps) {
+  const t = useTranslations("dashboard");
+  return (
+    <section
+      aria-labelledby="facilities-heading"
+      className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6"
+    >
+      <div className="flex items-start gap-3.5 border-b border-slate-100 pb-5">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-[#EBF5FF] text-[#2563EB]">
+          <LuCircleCheck className="size-5" aria-hidden />
+        </div>
+        <div>
+          <h2 id="facilities-heading" className="text-base font-bold text-slate-900">
+            {t("facilitiesTitle")}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">{t("facilitiesHint")}</p>
+        </div>
+      </div>
+      <div className="mt-5">
+        {failed ? (
+          <p role="alert" className="text-xs text-rose-700">
+            {t("facilitiesLoadFailed")}
+          </p>
+        ) : options === null ? (
+          <p role="status" className="text-xs text-slate-500">
+            {t("facilitiesLoading")}
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {options.map((facility) => {
+              const active = selected.includes(facility.id);
+              return (
+                <button
+                  key={facility.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggle(facility.id)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    active
+                      ? "border-sky-600 bg-sky-50 text-sky-800"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
+                  )}
+                >
+                  {active ? (
+                    <LuCircleCheck className="size-3.5" aria-hidden />
+                  ) : (
+                    <LuPlus className="size-3.5" aria-hidden />
+                  )}
+                  {facility.name_id}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function CardFieldPrivacy({
   privateFields,
   onToggle,
@@ -923,6 +1029,9 @@ interface CardCompletionSidebarProps {
   showPublish: boolean;
   onPublish: () => void;
   isPublishing?: boolean;
+  /** Ada perubahan/foto yang belum tersimpan: publikasi ditahan sampai tersimpan. */
+  hasUnsavedChanges: boolean;
+  publishNotice: PublishNotice | null;
   autosaveText: string;
   autosaveFailed: boolean;
 }
@@ -933,6 +1042,8 @@ function CardCompletionSidebar({
   showPublish,
   onPublish,
   isPublishing = false,
+  hasUnsavedChanges,
+  publishNotice,
   autosaveText,
   autosaveFailed,
 }: CardCompletionSidebarProps) {
@@ -979,12 +1090,27 @@ function CardCompletionSidebar({
           <button
             type="button"
             onClick={onPublish}
-            disabled={isPublishing}
+            disabled={isPublishing || hasUnsavedChanges}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0284C7] px-4 py-3 text-xs font-bold text-white shadow-xs transition-all hover:bg-[#0369A1] active:scale-[0.98] disabled:opacity-50 sm:text-sm"
           >
             <LuNavigation className="size-4 rotate-45 text-white" aria-hidden />
             <span>{isPublishing ? "…" : t("actionPublish")}</span>
           </button>
+        )}
+        {showPublish && hasUnsavedChanges && !isPublishing && (
+          <p className="text-center text-xs text-slate-500">{t("publishWaitSaving")}</p>
+        )}
+        {showPublish && publishNotice && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-800">
+            <p className="font-semibold">{publishNotice.message}</p>
+            {publishNotice.items.length > 0 && (
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-4">
+                {publishNotice.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
         <p
           aria-live="polite"

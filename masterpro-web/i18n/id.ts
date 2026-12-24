@@ -193,6 +193,7 @@ const messages = {
     specWater: "Sumber Air",
     specYear: "Tahun Dibangun",
     specMaidBedrooms: "Kamar Pembantu",
+    maidBedrooms: "{n} Kamar",
     cars: "{n} Mobil",
     description: "Deskripsi Properti",
     readMore: "Baca Selengkapnya +",

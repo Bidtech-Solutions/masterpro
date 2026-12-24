@@ -233,29 +233,49 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
     .join(", ");
   const typeName = p.property_type.name_id;
   const isLand = p.property_type.slug === "tanah";
-  // Format nilai aktual dari database tanpa fallback palsu
-  const landAreaVal = p.land_area != null && p.land_area > 0 ? t("landArea", { area: p.land_area }) : "—";
+  // Nilai aktual dari database; null = tidak diisi/privat sehingga barisnya disembunyikan.
+  const landAreaVal = p.land_area != null && p.land_area > 0 ? t("landArea", { area: p.land_area }) : null;
   const buildingAreaVal =
-    p.building_area != null && p.building_area > 0 ? t("buildingArea", { area: p.building_area }) : "—";
-  const floorsVal = p.floors != null && p.floors > 0 ? t("floors", { n: p.floors }) : "—";
+    !isLand && p.building_area != null && p.building_area > 0
+      ? t("buildingArea", { area: p.building_area })
+      : null;
+  const floorsVal = !isLand && p.floors != null && p.floors > 0 ? t("floors", { n: p.floors }) : null;
   const electricityVal =
-    p.electricity_va != null && p.electricity_va > 0
+    !isLand && p.electricity_va != null && p.electricity_va > 0
       ? t("electricity", { va: p.electricity_va.toLocaleString("id-ID") })
-      : "—";
-  const certificateVal = p.certificate ? p.certificate.toUpperCase() : "—";
+      : null;
+  const certificateVal = p.certificate ? p.certificate.toUpperCase() : null;
   // Kode enum API → label Indonesia; nilai tak dikenal ditampilkan apa adanya.
-  const furnishingVal = p.furnishing
-    ? isKeyOf(p.furnishing, messages.propertyDetail.furnishingValue)
-      ? t(`furnishingValue.${p.furnishing}`)
-      : p.furnishing
-    : "—";
+  const furnishingVal =
+    !isLand && p.furnishing
+      ? isKeyOf(p.furnishing, messages.propertyDetail.furnishingValue)
+        ? t(`furnishingValue.${p.furnishing}`)
+        : p.furnishing
+      : null;
   const facingVal = p.facing
     ? isKeyOf(p.facing, messages.propertyDetail.facingValue)
       ? t(`facingValue.${p.facing}`)
       : p.facing
-    : "—";
-  const parkingVal = p.carports != null && p.carports > 0 ? t("cars", { n: p.carports }) : "—";
-  const waterVal = p.water_source ? p.water_source : "—";
+    : null;
+  const parkingVal = !isLand && p.carports != null && p.carports > 0 ? t("cars", { n: p.carports }) : null;
+  const waterVal = !isLand && p.water_source ? p.water_source : null;
+  const yearVal = !isLand && p.year_built != null && p.year_built > 0 ? String(p.year_built) : null;
+  const maidVal =
+    !isLand && p.maid_bedrooms != null && p.maid_bedrooms > 0 ? t("maidBedrooms", { n: p.maid_bedrooms }) : null;
+  const specRows = [
+    { key: "type", label: t("specPropertyType"), value: typeName },
+    { key: "certificate", label: t("specCertificate"), value: certificateVal },
+    { key: "landArea", label: t("landAreaLabel"), value: landAreaVal },
+    { key: "buildingArea", label: t("buildingAreaLabel"), value: buildingAreaVal },
+    { key: "facing", label: t("specFacing"), value: facingVal },
+    { key: "furnishing", label: t("specFurnishing"), value: furnishingVal },
+    { key: "electricity", label: t("electricityLabel"), value: electricityVal },
+    { key: "water", label: t("specWater"), value: waterVal },
+    { key: "carport", label: t("specCarport"), value: parkingVal },
+    { key: "floors", label: t("floorsLabel"), value: floorsVal },
+    { key: "maidBedrooms", label: t("specMaidBedrooms"), value: maidVal },
+    { key: "yearBuilt", label: t("specYear"), value: yearVal },
+  ].filter((row): row is { key: string; label: string; value: string } => row.value !== null);
   const quickBadges = [
     !isLand && p.bedrooms != null && p.bedrooms > 0
       ? {
@@ -277,7 +297,7 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       ? {
           key: "landArea",
           icon: LuLandPlot,
-          value: landAreaVal,
+          value: t("landArea", { area: p.land_area }),
           label: t("landAreaLabel"),
         }
       : null,
@@ -285,7 +305,7 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       ? {
           key: "buildingArea",
           icon: LuRuler,
-          value: buildingAreaVal,
+          value: t("buildingArea", { area: p.building_area }),
           label: t("buildingAreaLabel"),
         }
       : null,
@@ -293,7 +313,7 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       ? {
           key: "floors",
           icon: LuLayers,
-          value: floorsVal,
+          value: t("floors", { n: p.floors }),
           label: t("floorsLabel"),
         }
       : null,
@@ -301,7 +321,7 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       ? {
           key: "electricity",
           icon: LuZap,
-          value: electricityVal,
+          value: t("electricity", { va: p.electricity_va.toLocaleString("id-ID") }),
           label: t("electricityLabel"),
         }
       : null,
@@ -340,65 +360,20 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
         </div>
       )}
 
-      {/* Grid Tabel Spesifikasi Detail 2-Kolom */}
-      <div className="mt-8 border-t border-slate-100 pt-6">
-        <h2 className="mb-4 text-base font-bold text-navy-900">{t("overviewAndSpecs")}</h2>
-        <div className="grid grid-cols-1 gap-x-8 gap-y-3.5 text-sm md:grid-cols-2">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <span className="text-slate-500">{t("specPropertyType")}</span>
-            <span className="font-semibold text-slate-800">{typeName}</span>
-          </div>
-
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <span className="text-slate-500">{t("specCertificate")}</span>
-            <span className="font-semibold text-slate-800">{certificateVal}</span>
-          </div>
-
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <span className="text-slate-500">{t("landAreaLabel")}</span>
-            <span className="font-semibold text-slate-800">{landAreaVal}</span>
-          </div>
-
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <span className="text-slate-500">{t("specFacing")}</span>
-            <span className="font-semibold text-slate-800">{facingVal}</span>
-          </div>
-
-          {!isLand && (
-            <>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("buildingAreaLabel")}</span>
-                <span className="font-semibold text-slate-800">{buildingAreaVal}</span>
+      {/* Tabel spesifikasi 2 kolom: hanya field yang terisi (PRD WEB-D-04) */}
+      {specRows.length > 0 && (
+        <div className="mt-8 border-t border-slate-100 pt-6">
+          <h2 className="mb-4 text-base font-bold text-navy-900">{t("overviewAndSpecs")}</h2>
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-3.5 text-sm md:grid-cols-2">
+            {specRows.map(({ key, label, value }) => (
+              <div key={key} className="flex items-center justify-between gap-4 border-b border-slate-100 pb-2.5">
+                <dt className="text-slate-500">{label}</dt>
+                <dd className="text-right font-semibold text-slate-800">{value}</dd>
               </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("specFurnishing")}</span>
-                <span className="font-semibold text-slate-800">{furnishingVal}</span>
-              </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("electricityLabel")}</span>
-                <span className="font-semibold text-slate-800">{electricityVal}</span>
-              </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("specCarport")}</span>
-                <span className="font-semibold text-slate-800">{parkingVal}</span>
-              </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("floorsLabel")}</span>
-                <span className="font-semibold text-slate-800">{floorsVal}</span>
-              </div>
-
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <span className="text-slate-500">{t("specWater")}</span>
-                <span className="font-semibold text-slate-800">{waterVal}</span>
-              </div>
-            </>
-          )}
+            ))}
+          </dl>
         </div>
-      </div>
+      )}
     </div>
   );
 }

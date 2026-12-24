@@ -119,9 +119,18 @@ export interface DashboardPropertyDetail extends DashboardProperty {
   commission_scheme: CommissionScheme | null;
   private_fields: string[];
   developer: DeveloperInfo | null;
-  facilities: { id: number; slug: string; name_id: string; name_en: string; icon: string }[];
+  facilities: Facility[];
   images: { id: string; url: string; width: number; height: number; sort_order: number; is_cover: boolean }[];
   updated_at: string;
+}
+
+/** Fasilitas properti (docs/API.md §4.1, §7.6). */
+export interface Facility {
+  id: number;
+  slug: string;
+  name_id: string;
+  name_en: string;
+  icon: string;
 }
 
 /** Data referensi (docs/API.md §4.1). */
