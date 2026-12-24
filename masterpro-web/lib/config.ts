@@ -14,7 +14,8 @@ export const site = {
   gaId: process.env.NEXT_PUBLIC_GA_ID ?? "",
   logo: "/images/masterpro/Maspro-03.png",
   logoWhite: "/images/masterpro/Maspro-08.png",
-  logoHorizontal: "/images/masterpro/Maspro-02.png",
+  /** Logo horizontal header (DESIGN.md §1, PRD WEB-G-01). */
+  logoHorizontal: "/images/masterpro/Maspro-04.png",
   logoVertical: "/images/masterpro/Maspro-03.png",
   logoVerticalWhite: "/images/masterpro/Maspro-07.png",
   ogImage: "/brand/og-default.jpg",
@@ -49,6 +50,8 @@ export const paths = {
   home: "/",
   properties: "/properti",
   property: (slug: string) => `/properti/${slug}`,
+  agents: "/agen",
+  agent: (slug: string) => `/agen/${slug}`,
 } as const;
 
 /** URL katalog dengan query (tanpa tanda tanya bila kosong). */
@@ -57,11 +60,18 @@ export function propertiesUrl(query: Record<string, string> = {}): string {
   return qs ? `${paths.properties}?${qs}` : paths.properties;
 }
 
-/** Menu header (PRD WEB-G-01). `label` = kunci di messages namespace "nav". Halaman Daftar Agen dihapus dari website (PRD §5.5). */
-export const headerNav = [
-  { href: paths.home, label: "home" },
-  { href: paths.properties, label: "properties" },
-] as const;
+/**
+ * Menu header (PRD WEB-G-01). `label` = kunci di messages namespace "nav".
+ * Item ber-`type` menuju katalog berfilter tipe dan aktif bila filter `type` katalog persis tipe itu.
+ */
+export const headerNav: readonly { label: "home" | "house" | "apartment" | "warehouse" | "land" | "agents"; href: string; type?: string }[] = [
+  { label: "home", href: paths.home },
+  { label: "house", href: propertiesUrl({ type: "rumah" }), type: "rumah" },
+  { label: "apartment", href: propertiesUrl({ type: "apartemen" }), type: "apartemen" },
+  { label: "warehouse", href: propertiesUrl({ type: "gudang" }), type: "gudang" },
+  { label: "land", href: propertiesUrl({ type: "tanah" }), type: "tanah" },
+  { label: "agents", href: paths.agents },
+];
 
 /** Tautan kolom "Tipe Properti" footer (PRD WEB-G-02). `label` = kunci namespace "footer". */
 export const footerPropertyLinks = [
@@ -164,6 +174,12 @@ export const homeSections = [
   },
   { key: "land", title: "landTitle", accent: "landAccent", query: { listing: "sale", type: "tanah", sort: "newest" } },
 ] as const;
+
+/** Slug profil kantor di halaman Agen (API.md §7.12, PRD WEB-AG-02). */
+export const companyAgentSlug = "masterpro";
+
+/** Item per halaman daftar properti di profil agen (PRD WEB-AG-02). */
+export const agentListingPageSize = 9;
 
 /** Item per halaman katalog (WEB-P-06). */
 export const catalogPageSize = 8;

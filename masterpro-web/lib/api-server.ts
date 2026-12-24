@@ -2,7 +2,15 @@ import "server-only";
 
 import { catalogPageSize, homeCarouselSize, serviceCity } from "@/lib/config";
 import type { ApiResponse, PaginationMeta } from "@/lib/api";
-import type { PropertyCard, PropertyDetail, PropertyType, PublicPropertyQuery, PublicSort } from "@/types/property";
+import type {
+  PropertyCard,
+  PropertyDetail,
+  PropertyType,
+  PublicAgentDirectory,
+  PublicAgentProfile,
+  PublicPropertyQuery,
+  PublicSort,
+} from "@/types/property";
 
 // ───── server ─────
 
@@ -115,6 +123,24 @@ export async function getSimilarProperties(slug: string, limit = 3) {
     query: { limit },
   });
   return res?.data ?? [];
+}
+
+/** Direktori agen aktif + jumlah listing tayang (API.md §7.11, PRD WEB-AG-01). */
+export async function getPublicAgents(): Promise<PublicAgentDirectory> {
+  const res = await serverGet<PublicAgentDirectory>("/public/agents", {
+    revalidate: 0,
+    tags: [cacheTags.propertiesList],
+  });
+  return res?.data ?? { company_listing_count: 0, agents: [] };
+}
+
+/** Profil agen atau kantor (`masterpro`) (API.md §7.12); null bila tidak ada / agen tidak aktif. */
+export async function getPublicAgentProfile(slug: string) {
+  const res = await serverGet<PublicAgentProfile>(`/public/agents/${encodeURIComponent(slug)}`, {
+    revalidate: 0,
+    tags: [cacheTags.propertiesList],
+  });
+  return res?.data ?? null;
 }
 
 const sorts: PublicSort[] = ["newest", "price_asc", "price_desc", "popular", "land_area_desc"];

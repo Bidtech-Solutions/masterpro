@@ -45,7 +45,7 @@ gtag('config', ${JSON.stringify(id)});`}
 }
 
 /**
- * Tombol "Masuk" di header website.
+ * Tombol ikon "Masuk" di header website (PRD WEB-G-01): label untuk pembaca layar + tooltip.
  * Sejak v1.1 dashboard berada di subdomain sendiri dan cookie sesi bersifat host-only, sehingga website
  * tidak pernah mengetahui status login: tombol ini selalu menuju halaman login dashboard (PRD §10.1, §12.2).
  */
@@ -55,10 +55,11 @@ export async function HeaderAuthButton() {
     <a
       href={dashboardLoginUrl}
       rel="noopener"
-      className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 font-display text-body-sm font-bold text-white shadow-card transition-all hover:bg-blue-700 hover:shadow-card-hover active:scale-95"
+      aria-label={t("login")}
+      title={t("login")}
+      className="inline-flex size-10 items-center justify-center rounded-md bg-blue-600 text-white shadow-card transition-all hover:bg-blue-700 hover:shadow-card-hover active:scale-95"
     >
-      <LuLogIn className="size-4" aria-hidden />
-      {t("login")}
+      <LuLogIn className="size-5" aria-hidden />
     </a>
   );
 }
@@ -76,13 +77,13 @@ export async function SiteHeader() {
           aria-label={t("home")}
         >
           <Image
-            src={site.logo}
+            src={site.logoHorizontal}
             alt={site.name}
-            width={1048}
-            height={863}
+            width={1640}
+            height={500}
             priority
-            sizes="(max-width: 640px) 140px, 180px"
-            className="h-12 w-auto object-contain sm:h-14"
+            sizes="(max-width: 640px) 145px, 185px"
+            className="h-11 w-auto object-contain sm:h-14"
           />
         </Link>
         <nav className="hidden md:block" aria-label={t("mainNav")}>

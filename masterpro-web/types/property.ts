@@ -136,9 +136,27 @@ export interface PublicPropertyQuery {
   bathrooms?: number;
   certificate?: string;
   furnishing?: string;
+  /** Id agen listing atau "company" (API.md §7.1, PRD WEB-AG-02). */
+  agent?: string;
   sort?: PublicSort;
   page?: number;
   per_page?: number;
+}
+
+/** Agen di direktori publik (docs/API.md §7.11). */
+export interface PublicAgent {
+  id: string;
+  slug: string;
+  name: string;
+  photo_url: string | null;
+  whatsapp_number: string;
+  public_listing_count: number;
+}
+
+/** Respons GET /public/agents (docs/API.md §7.11). */
+export interface PublicAgentDirectory {
+  company_listing_count: number;
+  agents: PublicAgent[];
 }
 
 /** DashboardProperty (docs/API.md §4.5). */
@@ -200,4 +218,15 @@ export interface Province {
   id: number;
   slug: string;
   name: string;
+}
+
+/** Profil agen / kantor (docs/API.md §7.12). Untuk `company`, id/foto/WhatsApp null (pakai lib/config.ts). */
+export interface PublicAgentProfile {
+  kind: "agent" | "company";
+  id: string | null;
+  slug: string;
+  name: string;
+  photo_url: string | null;
+  whatsapp_number: string | null;
+  listing_counts: { total: number; sale: number; rent: number };
 }

@@ -4,29 +4,49 @@ import { LuLogIn, LuMenu, LuX } from "react-icons/lu";
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
-import { dashboardLoginUrl, headerNav, site } from "@/lib/config";
+import { dashboardLoginUrl, headerNav, paths, site } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
-/** Menu utama header dengan penanda halaman aktif (DESIGN.md §0 Header). */
-export function NavLinks({
-  orientation = "horizontal",
-  onNavigate,
-}: {
+interface NavLinksProps {
   orientation?: "horizontal" | "vertical";
   onNavigate?: () => void;
-}) {
+}
+
+/**
+ * Menu utama header dengan penanda halaman aktif (PRD WEB-G-01, DESIGN.md §0 Header).
+ * Penanda menu tipe membaca `?type=` katalog; `useSearchParams` dibungkus Suspense agar halaman statis
+ * tetap bisa di-prerender (fallback: menu tanpa penanda tipe).
+ */
+export function NavLinks(props: NavLinksProps) {
+  return (
+    <Suspense fallback={<NavList {...props} activeType={null} />}>
+      <NavLinksWithType {...props} />
+    </Suspense>
+  );
+}
+
+function NavLinksWithType(props: NavLinksProps) {
+  const activeType = useSearchParams().get("type");
+  return <NavList {...props} activeType={activeType} />;
+}
+
+function NavList({ orientation = "horizontal", onNavigate, activeType }: NavLinksProps & { activeType: string | null }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
   return (
-    <ul className={cn(orientation === "horizontal" ? "flex items-center gap-8" : "flex flex-col gap-1")}>
+    <ul className={cn(orientation === "horizontal" ? "flex items-center gap-5 lg:gap-8" : "flex flex-col gap-1")}>
       {headerNav.map((item) => {
-        const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const active = item.type
+          ? pathname === paths.properties && activeType === item.type
+          : item.href === paths.home
+            ? pathname === paths.home
+            : pathname.startsWith(item.href);
         return (
-          <li key={item.href}>
+          <li key={item.label}>
             <Link
               href={item.href}
               onClick={onNavigate}
