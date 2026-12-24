@@ -308,7 +308,7 @@ type CreatePropertyRequest struct {
 	ElectricityVA     *int32              `json:"electricity_va" binding:"omitempty,min=0"`
 	WaterSource       *string             `json:"water_source" binding:"omitempty,max=40"`
 	Certificate       *models.Certificate `json:"certificate" binding:"omitempty,oneof=shm hgb girik ajb strata other"`
-	Furnishing        *models.Furnishing  `json:"furnishing" binding:"omitempty,oneof=unfurnished semi_furnished full_furnished"`
+	Furnishing        *models.Furnishing  `json:"furnishing" binding:"omitempty,oneof=unfurnished semi_furnished fully_furnished"`
 	Facing            *models.Facing      `json:"facing" binding:"omitempty,oneof=north south east west northeast northwest southeast southwest"`
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`
@@ -359,7 +359,7 @@ type UpdatePropertyRequest struct {
 	ElectricityVA     *int32              `json:"electricity_va" binding:"omitempty,min=0"`
 	WaterSource       *string             `json:"water_source" binding:"omitempty,max=40"`
 	Certificate       *models.Certificate `json:"certificate" binding:"omitempty,oneof=shm hgb girik ajb strata other"`
-	Furnishing        *models.Furnishing  `json:"furnishing" binding:"omitempty,oneof=unfurnished semi_furnished full_furnished"`
+	Furnishing        *models.Furnishing  `json:"furnishing" binding:"omitempty,oneof=unfurnished semi_furnished fully_furnished"`
 	Facing            *models.Facing      `json:"facing" binding:"omitempty,oneof=north south east west northeast northwest southeast southwest"`
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`

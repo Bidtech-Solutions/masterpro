@@ -1944,7 +1944,7 @@ function CardSpecs({
                 <option value="">{t("selectPlaceholder")}</option>
                 <option value="semi_furnished">Semi Furnished</option>
                 <option value="unfurnished">Unfurnished (Kosongan)</option>
-                <option value="full_furnished">Fully Furnished (Lengkap Siap Huni)</option>
+                <option value="fully_furnished">Fully Furnished (Lengkap Siap Huni)</option>
               </select>
             </div>
           )}

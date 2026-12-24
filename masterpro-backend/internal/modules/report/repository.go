@@ -208,8 +208,8 @@ func (r *gormRepository) GetPropertiesForExport(ctx context.Context, q ExportQue
 				furnishing = "Unfurnished"
 			case "semi_furnished":
 				furnishing = "Semi Furnished"
-			case "full_furnished":
-				furnishing = "Full Furnished"
+			case "fully_furnished":
+				furnishing = "Fully Furnished"
 			default:
 				furnishing = *r.Furnishing
 			}
