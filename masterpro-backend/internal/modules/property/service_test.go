@@ -259,6 +259,44 @@ func TestPublish_ValidationAndIrreversible(t *testing.T) {
 	}
 }
 
+func TestPublish_LandAreaRuleFollowsApartmentForSoho(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+
+	// Rumah tanpa luas tanah tetap ditolak.
+	rumahID := uuid.New()
+	rumah := completeDraft(rumahID, uuid.New())
+	rumah.LandArea = nil
+	repo.properties[rumahID] = rumah
+	_, err := svc.Publish(context.Background(), admin, rumahID)
+	appErr := asAppError(t, err)
+	if appErr.Code != "PUBLISH_REQUIREMENTS_NOT_MET" || len(appErr.Details) != 1 || appErr.Details[0].Field != "land_area" {
+		t.Fatalf("rumah tanpa luas tanah: %s %+v", appErr.Code, appErr.Details)
+	}
+
+	// Soho memakai aturan apartemen (PRD §7.1): luas tanah tidak wajib, luas bangunan tetap wajib.
+	sohoID := uuid.New()
+	soho := completeDraft(sohoID, uuid.New())
+	soho.PropertyType = &models.PropertyType{ID: 6, Slug: "soho"}
+	soho.LandArea = nil
+	repo.properties[sohoID] = soho
+	if _, err := svc.Publish(context.Background(), admin, sohoID); err != nil {
+		t.Fatalf("soho tanpa luas tanah seharusnya bisa publish: %v", err)
+	}
+
+	sohoNoLB := uuid.New()
+	noLB := completeDraft(sohoNoLB, uuid.New())
+	noLB.PropertyType = &models.PropertyType{ID: 6, Slug: "soho"}
+	noLB.LandArea, noLB.BuildingArea = nil, nil
+	repo.properties[sohoNoLB] = noLB
+	_, err = svc.Publish(context.Background(), admin, sohoNoLB)
+	appErr = asAppError(t, err)
+	if len(appErr.Details) != 1 || appErr.Details[0].Field != "building_area" {
+		t.Errorf("soho tanpa luas bangunan: %+v", appErr.Details)
+	}
+}
+
 func TestAvailability_InactiveIsFinal(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")

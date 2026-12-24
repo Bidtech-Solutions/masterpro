@@ -349,7 +349,7 @@ Rincian alur, rumus, contoh angka, dan kriteria penerimaan ada di Lampiran A; ta
 | `gudang`    | Gudang / Warehouse          |      ✅      |      ✅      |
 | `villa`     | Villa / Villa               |      ✅      |      ✅      |
 
-Daftar jenis properti **baku di sistem** (bukan diatur admin). `soho` memakai aturan field seperti `apartemen`, `gudang` seperti `ruko` (tanpa kamar tidur), dan `villa` seperti `rumah` **[KONFIRMASI TIM]**. Data primary developer (§7.11) mengikuti format lembar *Data Listing Primary Developer* per jenis.
+Daftar jenis properti **baku di sistem** (bukan diatur admin). `soho` memakai aturan field seperti `apartemen`, termasuk syarat publikasi (tanpa luas tanah; **dikonfirmasi 24 Des 2026**). `gudang` seperti `ruko` (tanpa kamar tidur) dan `villa` seperti `rumah` **[KONFIRMASI TIM]**. Data primary developer (§7.11) mengikuti format lembar *Data Listing Primary Developer* per jenis.
 
 ### 7.2 Siklus Listing: Publikasi, Tayang, dan Status Properti **[KETETAPAN v1.2]**
 

@@ -355,8 +355,8 @@ export function PropertyEditor({
   // Daftar kelengkapan mengikuti syarat publikasi di backend (validatePublishRequirements).
   const storedPhotoCount = photos.filter((p) => !p.rawFile && !p.isUploading).length;
   const completionItems: CompletionItem[] = useMemo(() => {
-    const needsLandArea = propertyType !== "apartemen";
-    const needsBuildingArea = propertyType !== "tanah";
+    const needsLandArea = base !== "apartemen";
+    const needsBuildingArea = base !== "tanah";
     const isSpecsComplete =
       (!needsLandArea || (landArea !== "" && landArea > 0)) &&
       (!needsBuildingArea || (buildingArea !== "" && buildingArea > 0));
@@ -402,7 +402,7 @@ export function PropertyEditor({
     storedPhotoCount,
     latitude,
     longitude,
-    propertyType,
+    base,
     t,
   ]);
   const completionPercent = useMemo(() => {

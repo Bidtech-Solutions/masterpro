@@ -895,7 +895,8 @@ func (s *service) validatePublishRequirements(p *models.Property) []apperror.Fie
 			Field: "certificate", Code: "required_for_type", Message: "Sertifikat wajib untuk properti dijual",
 		})
 	}
-	if p.PropertyType != nil && p.PropertyType.Slug != "apartemen" && (p.LandArea == nil || *p.LandArea <= 0) {
+	// Soho memakai aturan field apartemen: unit tanpa luas tanah (PRD §7.1, §7.4).
+	if p.PropertyType != nil && p.PropertyType.Slug != "apartemen" && p.PropertyType.Slug != "soho" && (p.LandArea == nil || *p.LandArea <= 0) {
 		errs = append(errs, apperror.FieldError{
 			Field: "land_area", Code: "required", Message: "Luas tanah wajib diisi",
 		})
