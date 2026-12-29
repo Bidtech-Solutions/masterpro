@@ -68,7 +68,7 @@ const messages = {
     apartmentForRent: "Apartemen Disewa",
     shophouse: "Ruko Komersil",
     boardingHouse: "Gedung Kos",
-    land: "Tanah Kavling",
+    land: "Lahan",
     newDevelopment: "Perumahan Baru (Primary)",
     aboutUs: "Tentang Kami",
     kprPartner: "Mitra KPR",
@@ -84,7 +84,7 @@ const messages = {
     heroTitleSuffix: "Properti",
     heroTitleAccent: "Master-nya",
     heroSubtitle:
-      "Rumah, apartemen, ruko, kos, dan tanah — dijual maupun disewa — didampingi agen profesional terpercaya untuk keamanan transaksi Anda.",
+      "Rumah, apartemen, ruko, kos, dan lahan — dijual maupun disewa — didampingi agen profesional terpercaya untuk keamanan transaksi Anda.",
     searchLocation: "Lokasi",
     searchLocationAll: "Seluruh {city}",
     searchType: "Tipe Properti",
@@ -100,7 +100,7 @@ const messages = {
     affordableApartment: "Apartemen",
     affordableAccent: "Terjangkau",
     landTitle: "Dijual",
-    landAccent: "Tanah",
+    landAccent: "Lahan",
     partnersTitle: "Mitra",
     partnersAccent: "Kami",
     popularTitle: "Jelajahi Properti Paling Banyak Dilihat Pekan Ini",
@@ -270,7 +270,7 @@ const messages = {
   seo: {
     defaultTitle: "MasterPro Real Estate — Jual Beli & Sewa Properti Batam",
     defaultDescription:
-      "Cari rumah, apartemen, ruko, kos, dan tanah dijual maupun disewa di Batam Kota, Lubuk Baja, dan sekitarnya bersama agen properti profesional MasterPro.",
+      "Cari rumah, apartemen, ruko, kos, dan lahan (tanah) dijual maupun disewa di Batam Kota, Lubuk Baja, dan sekitarnya bersama agen properti profesional MasterPro.",
     agentsTitle: "Agen Properti Batam",
     agentProfileTitle: "{name} — Agen Properti Batam",
     agentProfileDescription:
@@ -278,7 +278,7 @@ const messages = {
     agentsDescription:
       "Daftar agen properti MasterPro di Batam beserta jumlah listing yang sedang tayang. Hubungi agen lewat WhatsApp atau lihat listing yang mereka pasarkan.",
     propertiesDescription:
-      "Katalog properti Batam dijual dan disewa dari agen MasterPro: rumah, apartemen, ruko, kos, dan tanah. Filter lokasi, tipe, dan harga sesuai kebutuhan Anda.",
+      "Katalog properti Batam dijual dan disewa dari agen MasterPro: rumah, apartemen, ruko, kos, dan lahan (tanah). Filter lokasi, tipe, dan harga sesuai kebutuhan Anda.",
   },
 };
 

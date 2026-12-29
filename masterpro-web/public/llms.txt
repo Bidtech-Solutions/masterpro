@@ -1,6 +1,6 @@
 # MasterPro Real Estate
 
-> MasterPro Real Estate adalah perusahaan yang menaungi jaringan agen properti untuk penjualan properti primary (baru) dan secondary (bekas) — rumah, apartemen, ruko, gedung kos, dan tanah — serta penyewaan rumah, ruko, dan apartemen di Kota Batam, Kepulauan Riau.
+> MasterPro Real Estate adalah perusahaan yang menaungi jaringan agen properti untuk penjualan properti primary (baru) dan secondary (bekas) — rumah, apartemen, ruko, gedung kos, dan lahan (tanah) — serta penyewaan rumah, ruko, dan apartemen di Kota Batam, Kepulauan Riau.
 
 ## Halaman utama
 

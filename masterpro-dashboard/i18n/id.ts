@@ -975,7 +975,7 @@ const messages = {
     footerApartmentForRent: "Apartemen Disewa",
     footerShophouse: "Ruko Komersil",
     footerBoardingHouse: "Gedung Kos",
-    footerLand: "Tanah Kavling",
+    footerLand: "Lahan",
     footerNewDevelopment: "Perumahan Baru (Primary)",
     footerPopularAreas: "Area Populer {city}",
     footerHome: "Beranda",

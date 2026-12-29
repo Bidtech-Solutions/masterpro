@@ -345,7 +345,7 @@ export default function PropertiesDashboardPage() {
       case "kos":
         return "Gedung Kos";
       case "tanah":
-        return "Tanah";
+        return "Lahan";
       default:
         return slug;
     }
@@ -691,7 +691,7 @@ export default function PropertiesDashboardPage() {
               <option value="apartemen">Apartemen</option>
               <option value="ruko">Ruko</option>
               <option value="kos">Gedung Kos</option>
-              <option value="tanah">Tanah</option>
+              <option value="tanah">Lahan</option>
             </select>
           </div>
 

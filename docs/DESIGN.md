@@ -232,7 +232,7 @@ Satu komponen untuk beranda, katalog, dan properti serupa (PRD WEB-H-07, v1.2; r
 - **Badge tipe**: pil `blue-600` teks putih kapital, di depan judul.
 - **Harga** ringkas (`Rp 1,25 M`, `Rp 850 jt`, PRD WEB-G-05); **tanggal tayang** (`published_at`, zona WIB) di kanan harga.
 - **Agen**: foto profil 48 px (fallback inisial nama di lingkaran `blue-50`) + nama + keterangan "Agen MasterPro Real Estate"; listing perusahaan memakai logo, nama MasterPro, dan keterangan "Kantor MasterPro Batam". Kode agen tidak ditampilkan (PRD §7.3). Kontak hanya lewat tombol WhatsApp (tidak ada tombol telepon): `#25D366` membuka `wa.me` dengan template PRD §7.6 di tab baru.
-- Sewa: harga + "/bulan" atau "/tahun" lebih kecil `slate-500`. Kos: tampilkan jumlah kamar. Tanah: hanya LT.
+- Sewa: harga + "/bulan" atau "/tahun" lebih kecil `slate-500`. Kos: tampilkan jumlah kamar. Lahan: hanya LT.
 - Foto, judul, dan harga menaut ke detail; tombol WhatsApp dan panah carousel **bukan** bagian tautan (tidak ada elemen interaktif bersarang). Radius `lg`, border `slate-200`.
 
 ### 6.4 Detail Properti
@@ -436,7 +436,7 @@ Kartu **Ekspor Laporan Excel** pada Ringkasan tampil untuk Admin.
 ```text
 Design the "Tambah Properti" FORM page of the MasterPro dashboard.
 Two-column layout. LEFT (2/3) — stacked white section cards with numbered headers:
-1 "Informasi Dasar": segmented control Dijual/Disewa, segmented Primary/Secondary, property-type selector as 5 icon tiles (Rumah, Apartemen, Ruko, Kos, Tanah), Judul (with character counter 0/160), Deskripsi (textarea with counter).
+1 "Informasi Dasar": segmented control Dijual/Disewa, segmented Primary/Secondary, property-type selector as 5 icon tiles (Rumah, Apartemen, Ruko, Kos, Lahan), Judul (with character counter 0/160), Deskripsi (textarea with counter).
 2 "Harga": price input with "Rp" prefix and live formatted helper "Rp 1,25 miliar", rent period select (shown when Disewa), checkbox "Harga bisa nego".
 3 "Lokasi": Provinsi, Kota/Kabupaten, Kecamatan, Alamat lengkap, optional Latitude/Longitude with a "Pilih di peta" hint.
 4 "Spesifikasi": fields that adapt to the selected type (for Rumah: Luas tanah m², Luas bangunan m², Kamar tidur, Kamar mandi, Kamar pembantu, Jumlah lantai, Carport, Garasi, Daya listrik VA, Sumber air, Sertifikat select, Furnishing, Hadap, Tahun dibangun), using number steppers where appropriate.

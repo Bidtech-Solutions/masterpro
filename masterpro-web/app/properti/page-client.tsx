@@ -129,7 +129,6 @@ function PropertyFilterSidebar({ propertyTypes, searchParams }: Props) {
     if (pt.slug === "apartemen") return "Apartemen & Kondominium";
     if (pt.slug === "ruko") return "Ruko / Shophouse";
     if (pt.slug === "kos") return "Kost / Guesthouse";
-    if (pt.slug === "tanah") return "Tanah & Lahan Kavling";
     return pt.name_id;
   }
   const filterContent = (

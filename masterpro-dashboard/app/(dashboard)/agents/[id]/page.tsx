@@ -457,7 +457,7 @@ function AgentDetailContent() {
               { id: "apartment", label: "Apartemen" },
               { id: "shophouse", label: "Ruko" },
               { id: "boarding", label: "Gedung Kos" },
-              { id: "land", label: "Tanah" },
+              { id: "land", label: "Lahan" },
             ].map((cat) => {
               const isSelected = selectedCategory === cat.id;
               return (

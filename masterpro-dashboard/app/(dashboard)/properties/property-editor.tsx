@@ -832,7 +832,7 @@ const propertyTypes = [
   { slug: "apartemen", label: "Apartemen", icon: LuBuilding },
   { slug: "ruko", label: "Ruko", icon: LuStore },
   { slug: "kos", label: "Gedung Kos", icon: LuBuilding2 },
-  { slug: "tanah", label: "Tanah", icon: LuMountain },
+  { slug: "tanah", label: "Lahan", icon: LuMountain },
   { slug: "soho", label: "", labelKey: "typeSoho", icon: LuBuilding },
   { slug: "gudang", label: "", labelKey: "typeGudang", icon: LuWarehouse },
   { slug: "villa", label: "", labelKey: "typeVilla", icon: FaHouse },
@@ -893,7 +893,7 @@ function CardBasicInfo({
               <button
                 type="button"
                 onClick={() => {
-                  // Tanah & Kos don't allow rent in PRD §7.1
+                  // Lahan & Kos don't allow rent in PRD §7.1
                   if (propertyType === "tanah" || propertyType === "kos") {
                     setPropertyType("rumah");
                   }
@@ -951,7 +951,7 @@ function CardBasicInfo({
             {propertyTypes.map((pt) => {
               const Icon = pt.icon;
               const isSelected = propertyType === pt.slug;
-              // Kos and Tanah can only be sold (PRD §7.1)
+              // Kos and Lahan can only be sold (PRD §7.1)
               const isDisabled = listingType === "rent" && (pt.slug === "kos" || pt.slug === "tanah");
               return (
                 <button
