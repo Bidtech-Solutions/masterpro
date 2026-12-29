@@ -308,6 +308,7 @@ func (s *service) Create(ctx context.Context, principal middleware.Principal, re
 		Facing:            req.Facing,
 		YearBuilt:         req.YearBuilt,
 		VideoURL:          req.VideoURL,
+		CustomFacilities:  models.StringList(cleanUniqueList(req.CustomFacilities)),
 		CreatedAt:         time.Now().UTC(),
 		UpdatedAt:         time.Now().UTC(),
 	}
@@ -488,6 +489,10 @@ func (s *service) Update(ctx context.Context, principal middleware.Principal, id
 	if req.VideoURL != nil {
 		existing.VideoURL = req.VideoURL
 		fields = append(fields, "VideoURL")
+	}
+	if req.CustomFacilities != nil {
+		existing.CustomFacilities = models.StringList(cleanUniqueList(*req.CustomFacilities))
+		fields = append(fields, "CustomFacilities")
 	}
 	fields = append(fields, applyDeveloper(existing, req.DeveloperRequest)...)
 	changesListingContent := len(fields) > 0
@@ -1030,32 +1035,33 @@ func (s *service) toDashboardDetail(p *models.Property) *PropertyDashboardDetail
 				City:     cityMini,
 				Province: provMini,
 			},
-			LandArea:      p.LandArea,
-			BuildingArea:  p.BuildingArea,
-			Bedrooms:      p.Bedrooms,
-			Bathrooms:     p.Bathrooms,
-			TotalRooms:    p.TotalRooms,
-			CoverImage:    cover,
-			ImageCount:    int64(len(p.Images)),
-			PublishedAt:   p.PublishedAt,
-			Description:   p.Description,
-			Address:       p.Address,
-			Latitude:      p.Latitude,
-			Longitude:     p.Longitude,
-			MaidBedrooms:  p.MaidBedrooms,
-			Floors:        p.Floors,
-			FloorLevel:    p.FloorLevel,
-			Carports:      p.Carports,
-			Garages:       p.Garages,
-			ElectricityVA: p.ElectricityVA,
-			WaterSource:   p.WaterSource,
-			Certificate:   p.Certificate,
-			Furnishing:    p.Furnishing,
-			Facing:        p.Facing,
-			YearBuilt:     p.YearBuilt,
-			VideoURL:      p.VideoURL,
-			Facilities:    facilities,
-			Images:        detailImages,
+			LandArea:         p.LandArea,
+			BuildingArea:     p.BuildingArea,
+			Bedrooms:         p.Bedrooms,
+			Bathrooms:        p.Bathrooms,
+			TotalRooms:       p.TotalRooms,
+			CoverImage:       cover,
+			ImageCount:       int64(len(p.Images)),
+			PublishedAt:      p.PublishedAt,
+			Description:      p.Description,
+			Address:          p.Address,
+			Latitude:         p.Latitude,
+			Longitude:        p.Longitude,
+			MaidBedrooms:     p.MaidBedrooms,
+			Floors:           p.Floors,
+			FloorLevel:       p.FloorLevel,
+			Carports:         p.Carports,
+			Garages:          p.Garages,
+			ElectricityVA:    p.ElectricityVA,
+			WaterSource:      p.WaterSource,
+			Certificate:      p.Certificate,
+			Furnishing:       p.Furnishing,
+			Facing:           p.Facing,
+			YearBuilt:        p.YearBuilt,
+			VideoURL:         p.VideoURL,
+			Facilities:       facilities,
+			CustomFacilities: customFacilitiesList(p),
+			Images:           detailImages,
 			Agent: DetailAgent{
 				AgentCode:      agentCode,
 				Name:           agentName,

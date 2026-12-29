@@ -150,6 +150,28 @@ func nonEmpty(v *string) *string {
 	return &t
 }
 
+// cleanUniqueList seperti cleanList, ditambah membuang duplikat tanpa membedakan huruf besar/kecil.
+func cleanUniqueList(items []string) []string {
+	seen := make(map[string]bool, len(items))
+	out := make([]string, 0, len(items))
+	for _, it := range cleanList(items) {
+		key := strings.ToLower(it)
+		if !seen[key] {
+			seen[key] = true
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// customFacilitiesList mengembalikan fasilitas tambahan sebagai slice non-nil untuk respons JSON.
+func customFacilitiesList(p *models.Property) []string {
+	if p.CustomFacilities == nil {
+		return []string{}
+	}
+	return slices.Clone([]string(p.CustomFacilities))
+}
+
 func cleanList(items []string) []string {
 	out := make([]string, 0, len(items))
 	for _, it := range items {
@@ -302,6 +324,7 @@ func applyPrivacy(d *Detail, fields []string) {
 	}
 	if private["facilities"] {
 		d.Facilities = []DetailFacility{}
+		d.CustomFacilities = []string{}
 	}
 	if d.Developer != nil {
 		dev := d.Developer
@@ -516,6 +539,9 @@ func (s *service) applyCreateDefaults(p *models.Property) {
 	}
 	if p.ClusterFacilities == nil {
 		p.ClusterFacilities = models.StringList{}
+	}
+	if p.CustomFacilities == nil {
+		p.CustomFacilities = models.StringList{}
 	}
 }
 

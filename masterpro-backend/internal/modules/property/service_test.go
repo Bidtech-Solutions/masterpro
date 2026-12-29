@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -484,6 +485,42 @@ func TestFieldPrivacy_ValidationAndPublicFilter(t *testing.T) {
 	}
 	if detail.Developer != nil {
 		t.Errorf("developer tanpa field publik harus nil: %+v", detail.Developer)
+	}
+}
+
+func TestUpdate_CustomFacilities(t *testing.T) {
+	repo := newMockRepo()
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+	admin := middleware.Principal{UserID: uuid.New(), Role: models.RoleAdmin}
+	ctx := context.Background()
+	id := uuid.New()
+	repo.properties[id] = completeDraft(id, uuid.New())
+
+	// Dirapikan: spasi dipangkas, kosong dibuang, duplikat (beda huruf besar/kecil) dibuang.
+	in := []string{"  Rooftop ", "", "Smart Lock", "rooftop"}
+	d, err := svc.Update(ctx, admin, id, UpdatePropertyRequest{CustomFacilities: &in})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"Rooftop", "Smart Lock"}; !slices.Equal(d.CustomFacilities, want) {
+		t.Fatalf("custom_facilities = %v, want %v", d.CustomFacilities, want)
+	}
+
+	// Tanpa field: nilai lama tetap. Daftar kosong: semua dihapus.
+	title := "Rumah Keren Batam Centre"
+	if d, err = svc.Update(ctx, admin, id, UpdatePropertyRequest{Title: &title}); err != nil || len(d.CustomFacilities) != 2 {
+		t.Fatalf("custom_facilities seharusnya tetap: %v, err %v", d.CustomFacilities, err)
+	}
+	empty := []string{}
+	if d, err = svc.Update(ctx, admin, id, UpdatePropertyRequest{CustomFacilities: &empty}); err != nil || len(d.CustomFacilities) != 0 {
+		t.Fatalf("custom_facilities seharusnya kosong: %v, err %v", d.CustomFacilities, err)
+	}
+
+	// Fasilitas privat ikut menyembunyikan fasilitas tambahan di DTO publik.
+	detail := &Detail{Facilities: []DetailFacility{{ID: 1}}, CustomFacilities: []string{"Rooftop"}}
+	applyPrivacy(detail, []string{"facilities"})
+	if len(detail.Facilities) != 0 || len(detail.CustomFacilities) != 0 {
+		t.Errorf("fasilitas privat harus hilang: %+v / %v", detail.Facilities, detail.CustomFacilities)
 	}
 }
 

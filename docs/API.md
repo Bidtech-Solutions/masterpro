@@ -310,6 +310,7 @@ Semua field `PropertyCard`, ditambah:
   "year_built": 2019,
   "video_url": "https://www.youtube.com/watch?v=xxxx",
   "facilities": [ { "id": 1, "slug": "carport", "name_id": "Carport", "name_en": "Carport", "icon": "car" } ],
+  "custom_facilities": ["Rooftop", "Smart Lock"],   // fasilitas tambahan per listing (PRD PRP-18); [] bila kosong/privat
   "images": [ { "id": "...", "url": "...", "width": 2400, "height": 1600, "sort_order": 0, "is_cover": true } ],
   "agent": {                       // memperluas agent dari PropertyCard
     "agent_code": "AG-0007",
@@ -915,9 +916,12 @@ Selalu membuat listing berstatus **`draft`** (foto diunggah setelahnya, lalu tay
   "facing": "north",
   "year_built": 2019,
   "video_url": "https://www.youtube.com/watch?v=xxxx",
-  "facility_ids": [1, 3, 6]
+  "facility_ids": [1, 3, 6],
+  "custom_facilities": ["Rooftop", "Smart Lock"]
 }
 ```
+
+- `custom_facilities` (opsional): fasilitas tambahan khusus listing ini (PRD PRP-18), maks. 20 item, masing-masing ≤ 40 karakter. Spasi dipangkas, item kosong dan duplikat (tanpa membedakan huruf besar/kecil) dibuang. Pada `PATCH`, field yang dikirim **mengganti seluruh daftar** (`[]` = hapus semua); tidak dikirim = tidak berubah. Ikut disembunyikan di respons publik bila `facilities` termasuk `private_fields`.
 
 - `agent_id`: untuk admin **opsional**: UUID agen `active`, atau `null`/dihilangkan = **listing milik admin/perusahaan**; untuk agen diabaikan (diisi agen pemanggil). Agen `exited` tidak boleh dipilih (`422 AGENT_EXITED`).
 - `owner_name` (≤ 120), `owner_phone` (`phone_id`) — opsional, kontak pemilik properti; hanya tampil di dashboard (§4.5).

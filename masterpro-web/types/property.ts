@@ -113,6 +113,8 @@ export interface PropertyDetail extends Omit<PropertyCard, "agent"> {
   year_built: number | null;
   video_url: string | null;
   facilities: PropertyDetailFacility[];
+  /** Fasilitas tambahan khusus listing ini (PRD PRP-18). */
+  custom_facilities: string[];
   images: PropertyDetailImage[];
   agent: PropertyDetailAgent;
   updated_at: string;

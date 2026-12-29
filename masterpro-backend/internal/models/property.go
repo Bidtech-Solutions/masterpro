@@ -138,6 +138,8 @@ type Property struct {
 	Facing        *Facing      `gorm:"type:facing_direction"`
 	YearBuilt     *int16
 	VideoURL      *string `gorm:"size:255"`
+	// CustomFacilities fasilitas tambahan khusus listing ini, di luar daftar tetap `facilities`.
+	CustomFacilities StringList `gorm:"type:jsonb"`
 
 	PrivateFields StringList `gorm:"type:jsonb"`
 

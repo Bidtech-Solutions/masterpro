@@ -66,7 +66,11 @@ export default async function PropertyDetailPage({ params }: PageProps<"/propert
           {/* Kolom Kiri: Spesifikasi, Deskripsi, Lokasi, Simulasi KPR */}
           <div className="min-w-0 space-y-6 md:space-y-8 lg:col-span-8">
             <PropertySpecs property={p} />
-            <PropertyDescription description={p.description} facilities={p.facilities} />
+            <PropertyDescription
+              description={p.description}
+              facilities={p.facilities}
+              customFacilities={p.custom_facilities}
+            />
             {p.developer && <DeveloperInfoCard developer={p.developer} />}
             <PropertyLocation
               address={p.address}

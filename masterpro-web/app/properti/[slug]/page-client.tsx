@@ -435,9 +435,11 @@ function PhotoGallery({ images, title }: PhotoGalleryProps) {
 interface PropertyDescriptionProps {
   description: string;
   facilities?: PropertyDetailFacility[];
+  /** Fasilitas tambahan per listing (PRD PRP-18), tampil setelah fasilitas baku. */
+  customFacilities?: string[];
 }
 
-function PropertyDescription({ description, facilities = [] }: PropertyDescriptionProps) {
+function PropertyDescription({ description, facilities = [], customFacilities = [] }: PropertyDescriptionProps) {
   const t = useTranslations("propertyDetail");
   const [expanded, setExpanded] = useState(false);
   // Tombol "Selengkapnya" hanya muncul bila isi melebihi tinggi ringkas.
@@ -471,17 +473,20 @@ function PropertyDescription({ description, facilities = [] }: PropertyDescripti
           ))}
 
           {/* Fasilitas Terdaftar (jika ada) */}
-          {facilities.length > 0 && (
+          {(facilities.length > 0 || customFacilities.length > 0) && (
             <div className="not-prose pt-4">
-              <h4 className="mb-2.5 text-sm font-bold text-navy-900">Fasilitas Unit</h4>
+              <h4 className="mb-2.5 text-sm font-bold text-navy-900">{t("unitFacilities")}</h4>
               <div className="flex flex-wrap gap-2">
-                {facilities.map((f) => (
+                {[
+                  ...facilities.map((f) => ({ key: `f-${f.id}`, name: f.name_id })),
+                  ...customFacilities.map((name, i) => ({ key: `c-${i}`, name })),
+                ].map((item) => (
                   <span
-                    key={f.id}
+                    key={item.key}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700"
                   >
                     <LuCircleCheck className="size-3.5 text-blue-600" aria-hidden />
-                    {f.name_id}
+                    {item.name}
                   </span>
                 ))}
               </div>

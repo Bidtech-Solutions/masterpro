@@ -198,7 +198,7 @@ Website berbahasa Indonesia saja (keputusan produk: pasar fokus Indonesia, terut
 | WEB-D-02 | **Galeri**: grid 1 foto besar + 4 foto kecil (judul listing di atas foto besar, tanpa label tambahan); tombol *Lihat semua foto (n)* membuka lightbox (geser, keyboard, swipe mobile). Mobile: carousel penuh dengan indikator.                                                                                                 |
 | WEB-D-03 | Judul, badge (Dijual/Disewa, Primary/Secondary, Tipe), lokasi, **harga** (+ label "Bisa nego" bila `is_price_negotiable`), tanggal tayang.                                                                                                     |
 | WEB-D-04 | **Spesifikasi**: chip ringkas (KT, KM, LT, LB) + tabel lengkap (sertifikat, listrik, jumlah lantai, lantai unit, carport, garasi, furnishing, hadap, tahun dibangun, jumlah kamar kos, sumber air) — hanya field yang terisi.                                           |
-| WEB-D-05 | **Deskripsi** (teks dengan baris baru dipertahankan, tombol *Baca selengkapnya* bila panjang) dan **fasilitas** (ikon + label).                                                                                                                                  |
+| WEB-D-05 | **Deskripsi** (teks dengan baris baru dipertahankan, tombol *Baca selengkapnya* bila panjang) dan **fasilitas** (ikon + label), termasuk fasilitas tambahan per listing (PRP-18) dengan ikon umum.                                                                                                                                  |
 | WEB-D-06 | **Kartu agen**: foto, nama, tombol **Hubungi via WhatsApp** dengan pesan template otomatis (§7.6). Listing tanpa agen (milik admin/takeover, §7.9) menampilkan **MasterPro** dengan kontak admin dari `lib/config.ts`. **Data pemilik properti (`owner_*`) tidak pernah ditampilkan.** Desktop: sidebar sticky; mobile: bar bawah sticky berisi harga + tombol WhatsApp. Klik tombol mengirim event `whatsapp_click` (§API).            |
 | WEB-D-07 | **Simulasi KPR** (hanya `listing=sale`): input harga (terisi otomatis, berformat ribuan), DP (%, slider), tenor (tahun, pilihan dari `lib/config.ts`), bunga (% p.a.); output plafon pinjaman, cicilan per bulan, total pembayaran, estimasi penghasilan minimum. Rumus di §7.7. Disclaimer "estimasi, bukan penawaran bank". |
 | WEB-D-08 | **Lokasi**: kartu alamat lengkap (alamat, kecamatan, kota, provinsi) **tanpa peta dan tanpa tautan Google Maps** (keputusan pemilik produk, 11 Des 2026). Koordinat tetap disimpan dan diisi lewat dashboard (PRP-03). Video (YouTube) tersemat bila `video_url` terisi. |
@@ -290,6 +290,7 @@ URL lama `/dashboard/login` dan `/dashboard/{modul}` di subdomain dialihkan 301 
 | PRP-15 | Admin, Agen | **Draf otomatis**: formulir tambah listing menyimpan draf otomatis; draf muncul lagi di daftar properti dengan tombol *Lanjutkan*. |
 | PRP-16 | Admin | **Toggle Publik/Privat** per field informasi properti (§7.11). |
 | PRP-17 | Admin | **Audit Trail**: modul daftar dengan pencarian/filter (§7.12) dan tab per properti. |
+| PRP-18 | Admin, Agen | **Fasilitas tambahan per listing** di kartu *Fasilitas Unit*: bila daftar fasilitas tetap kurang, pengguna mengetik fasilitas lain (maks. 20 item, masing-masing ≤ 40 karakter) yang bisa **ditambah, diubah, dan dihapus**. Hanya berlaku untuk listing tersebut (daftar `facilities` tidak berubah); spasi dipangkas dan duplikat (tanpa membedakan huruf besar/kecil) dibuang. Tampil di halaman detail website bersama fasilitas lain (WEB-D-05) dan ikut tersembunyi bila field *Fasilitas* privat (§7.11). |
 
 ### 6.6 Spesifikasi Ekspor Excel **[KETETAPAN]**
 
@@ -1100,6 +1101,7 @@ CREATE TABLE properties (
   facing               facing_direction,
   year_built           SMALLINT CHECK (year_built BETWEEN 1900 AND 2100),
   video_url            VARCHAR(255),
+  custom_facilities    JSONB NOT NULL DEFAULT '[]',   -- fasilitas tambahan per listing (000010, PRP-18)
 
   view_count           INTEGER NOT NULL DEFAULT 0,
   whatsapp_click_count INTEGER NOT NULL DEFAULT 0,
@@ -1227,6 +1229,7 @@ Tiap file memiliki pasangan `.up/.down`, backward-compatible satu versi (§17.2:
 | `000006_payouts_invoices` | `payouts`, `invoice_counters` | B5 |
 | `000008_agent_slug` | `agents.slug VARCHAR(70) NOT NULL UNIQUE` untuk URL profil agen publik `/agen/{slug}` (§5.5.1). Trigger `BEFORE INSERT` mengisi slug dari `users.name` (huruf kecil, selain huruf/angka → `-`, maks 60 karakter, kosong → `agen`); nama kembar diberi akhiran `-2`, `-3`, …; `masterpro` dicadangkan untuk profil kantor. Slug **tidak berubah** saat nama diedit. Backfill agen lama urut `created_at`. | 24 Des 2026 |
 | `000009_rename_tanah_to_lahan` | Nama tampilan tipe `tanah` diganti **Lahan** (`property_types.name_id`; `name_en` tetap *Land*). Slug `tanah` dan URL `?type=tanah` tidak berubah agar tautan lama tetap berlaku. Istilah ukuran *Luas Tanah* (LT) tetap. | 28 Des 2026 |
+| `000010_property_custom_facilities` | `properties.custom_facilities JSONB NOT NULL DEFAULT '[]'`: daftar teks fasilitas tambahan khusus listing (PRP-18), di luar daftar tetap `facilities`. | 28 Des 2026 |
 | `000007_property_lifecycle` | **v1.2.** `properties`: `visibility`, `availability`, `private_fields`, `commission_gross_bps`/`commission_listing_side_bps`/`commission_agent_bps`, kolom data primary developer; `status` menjadi turunan (trigger); kolom wajib dilonggarkan untuk draf (CHECK bersyarat saat Publish); jenis properti `soho`/`gudang`/`villa`; indeks `audit_logs` (aksi, entitas). Backfill dari `status` lama. | v1.2 |
 | `0000NN_drop_property_agent_id` | **contract:** hapus `properties.agent_id` setelah satu rilis stabil | setelah B1 |
 

@@ -106,6 +106,8 @@ export interface DashboardPropertyDetail extends DashboardProperty {
   longitude: number | null;
   maid_bedrooms: number | null;
   total_rooms: number | null;
+  /** Fasilitas tambahan khusus listing ini (PRD PRP-18). */
+  custom_facilities: string[];
   floors: number | null;
   floor_level: number | null;
   carports: number | null;

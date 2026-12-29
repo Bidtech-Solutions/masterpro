@@ -166,6 +166,7 @@ type Detail struct {
 	YearBuilt         *int16              `json:"year_built"`
 	VideoURL          *string             `json:"video_url"`
 	Facilities        []DetailFacility    `json:"facilities"`
+	CustomFacilities  []string            `json:"custom_facilities"`
 	Images            []DetailImage       `json:"images"`
 	Agent             DetailAgent         `json:"agent"`
 	Availability      models.Availability `json:"availability"`
@@ -318,6 +319,7 @@ type CreatePropertyRequest struct {
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`
 	FacilityIDs       []int16             `json:"facility_ids"`
+	CustomFacilities  []string            `json:"custom_facilities" binding:"omitempty,max=20,dive,max=40"`
 	DeveloperRequest
 }
 
@@ -369,6 +371,7 @@ type UpdatePropertyRequest struct {
 	YearBuilt         *int16              `json:"year_built" binding:"omitempty,min=1800,max=2100"`
 	VideoURL          *string             `json:"video_url" binding:"omitempty,url,max=255"`
 	FacilityIDs       *[]int16            `json:"facility_ids"`
+	CustomFacilities  *[]string           `json:"custom_facilities" binding:"omitempty,max=20,dive,max=40"`
 	DeveloperRequest
 	// ExpectedUpdatedAt (opsional) mencegah tabrakan autosave antar tab (409 CONFLICT).
 	ExpectedUpdatedAt *time.Time `json:"expected_updated_at"`

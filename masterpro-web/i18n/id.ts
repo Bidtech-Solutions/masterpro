@@ -152,6 +152,7 @@ const messages = {
     whatsappMessage: "Halo {name}, saya melihat profil Anda di website MasterPro dan ingin bertanya tentang properti.",
   },
   propertyDetail: {
+    unitFacilities: "Fasilitas Unit",
     developerTitle: "Informasi Proyek",
     developerFields: {
       developer_name: "Developer",

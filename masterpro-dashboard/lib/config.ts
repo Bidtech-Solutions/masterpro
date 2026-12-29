@@ -275,6 +275,9 @@ export const auditActions = [
 
 export type AuditAction = (typeof auditActions)[number];
 
+/** Batas fasilitas tambahan per listing (PRD PRP-18, sama dengan validasi API). */
+export const customFacilityLimits = { maxItems: 20, maxLength: 40 } as const;
+
 /** Skema komisi bawaan sistem untuk tampilan awal form (nilai resmi diambil dari GET /commission/defaults). */
 export const propertyTypeIds = {
   rumah: 1,

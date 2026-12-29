@@ -4,6 +4,7 @@ import { FaHouse, FaStar } from "react-icons/fa6";
 import {
   LuBuilding,
   LuBuilding2,
+  LuCheck,
   LuCircleCheck,
   LuImage,
   LuInfo,
@@ -13,6 +14,7 @@ import {
   LuMapPin,
   LuMountain,
   LuNavigation,
+  LuPencil,
   LuPlus,
   LuWarehouse,
   LuStore,
@@ -20,9 +22,11 @@ import {
   LuTrash2,
   LuCloudUpload,
   LuCircleX,
+  LuX,
 } from "react-icons/lu";
 
 import {
+  customFacilityLimits,
   defaultDistrict,
   mapConfig,
   privacyFieldKeys,
@@ -209,6 +213,7 @@ export function PropertyEditor({
       });
     return () => controller.abort();
   }, []);
+  const [customFacilities, setCustomFacilities] = useState<string[]>(() => listing.custom_facilities ?? []);
   const toggleFacility = (id: number) =>
     setFacilityIds((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
   const [privateFields, setPrivateFields] = useState<string[]>(listing.private_fields);
@@ -264,6 +269,7 @@ export function PropertyEditor({
     kpr_banks: splitList(kprBanks),
     cluster_facilities: splitList(clusterFacilities),
     facility_ids: [...facilityIds].sort((a, b) => a - b),
+    custom_facilities: customFacilities,
   });
   const payloadJson = JSON.stringify(buildPayload());
   const lastSaved = useRef(payloadJson);
@@ -646,6 +652,8 @@ export function PropertyEditor({
             failed={facilitiesFailed}
             selected={facilityIds}
             onToggle={toggleFacility}
+            custom={customFacilities}
+            onCustomChange={setCustomFacilities}
           />
 
           <CardMedia photos={photos} setPhotos={setPhotos} />
@@ -695,10 +703,13 @@ interface CardFacilitiesProps {
   failed: boolean;
   selected: number[];
   onToggle: (id: number) => void;
+  /** Fasilitas tambahan khusus listing ini (PRD PRP-18). */
+  custom: string[];
+  onCustomChange: (next: string[]) => void;
 }
 
 /** Fasilitas unit (facility_ids, API.md §4.5): tampil di halaman detail website. */
-function CardFacilities({ options, failed, selected, onToggle }: CardFacilitiesProps) {
+function CardFacilities({ options, failed, selected, onToggle, custom, onCustomChange }: CardFacilitiesProps) {
   const t = useTranslations("dashboard");
   return (
     <section
@@ -754,7 +765,192 @@ function CardFacilities({ options, failed, selected, onToggle }: CardFacilitiesP
           </div>
         )}
       </div>
+      <CustomFacilities
+        items={custom}
+        onChange={onCustomChange}
+        listedNames={options?.map((facility) => facility.name_id) ?? []}
+      />
     </section>
+  );
+}
+
+/** Fasilitas tambahan per listing: tambah, ubah, dan hapus (PRD PRP-18). */
+function CustomFacilities({
+  items,
+  onChange,
+  listedNames,
+}: {
+  items: string[];
+  onChange: (next: string[]) => void;
+  /** Nama fasilitas di daftar tetap; tidak boleh diketik ulang sebagai tambahan. */
+  listedNames: string[];
+}) {
+  const t = useTranslations("dashboard");
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<{ index: number; value: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { maxItems, maxLength } = customFacilityLimits;
+
+  /** Mengembalikan pesan error, atau null bila nama boleh dipakai. `skip` = indeks yang sedang diubah. */
+  const problem = (name: string, skip?: number): string | null => {
+    const key = name.toLowerCase();
+    if (listedNames.some((listed) => listed.toLowerCase() === key)) return t("customFacilityErrorListed");
+    if (items.some((item, i) => i !== skip && item.toLowerCase() === key)) return t("customFacilityErrorDuplicate");
+    return null;
+  };
+
+  const add = () => {
+    const name = draft.trim();
+    if (!name) return;
+    if (items.length >= maxItems) return setError(t("customFacilityErrorMax", { max: maxItems }));
+    const message = problem(name);
+    if (message) return setError(message);
+    onChange([...items, name]);
+    setDraft("");
+    setError(null);
+  };
+
+  const save = () => {
+    if (!editing) return;
+    const name = editing.value.trim();
+    if (!name) return setError(t("customFacilityErrorEmpty"));
+    const message = problem(name, editing.index);
+    if (message) return setError(message);
+    onChange(items.map((item, i) => (i === editing.index ? name : item)));
+    setEditing(null);
+    setError(null);
+  };
+
+  const remove = (index: number) => {
+    onChange(items.filter((_, i) => i !== index));
+    if (editing?.index === index) setEditing(null);
+    setError(null);
+  };
+
+  const inputClass =
+    "rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-hidden";
+
+  return (
+    <div className="mt-6 border-t border-slate-100 pt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-bold text-slate-900">{t("customFacilitiesTitle")}</h3>
+        <span className="text-[11px] font-semibold text-slate-400">
+          {t("customFacilitiesCount", { count: items.length, max: maxItems })}
+        </span>
+      </div>
+
+      {items.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {items.map((item, index) =>
+            editing?.index === index ? (
+              <li key={`edit-${index}`} className="inline-flex items-center gap-1">
+                <input
+                  autoFocus
+                  value={editing.value}
+                  maxLength={maxLength}
+                  aria-label={t("customFacilityEdit", { name: item })}
+                  onChange={(e) => setEditing({ index, value: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      save();
+                    } else if (e.key === "Escape") {
+                      setEditing(null);
+                      setError(null);
+                    }
+                  }}
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={save}
+                  aria-label={t("customFacilitySave")}
+                  title={t("customFacilitySave")}
+                  className="inline-flex size-7 items-center justify-center rounded-full bg-sky-600 text-white hover:bg-sky-700"
+                >
+                  <LuCheck className="size-3.5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(null);
+                    setError(null);
+                  }}
+                  aria-label={t("customFacilityCancel")}
+                  title={t("customFacilityCancel")}
+                  className="inline-flex size-7 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
+                >
+                  <LuX className="size-3.5" aria-hidden />
+                </button>
+              </li>
+            ) : (
+              <li
+                key={`${item}-${index}`}
+                className="inline-flex items-center gap-1 rounded-full border border-sky-600 bg-sky-50 py-1 pr-1 pl-3 text-xs font-semibold text-sky-800"
+              >
+                <LuCircleCheck className="size-3.5" aria-hidden />
+                <span className="ml-0.5">{item}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing({ index, value: item });
+                    setError(null);
+                  }}
+                  aria-label={t("customFacilityEdit", { name: item })}
+                  title={t("customFacilityEdit", { name: item })}
+                  className="ml-1 inline-flex size-6 items-center justify-center rounded-full text-sky-700 hover:bg-sky-100"
+                >
+                  <LuPencil className="size-3" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(index)}
+                  aria-label={t("customFacilityDelete", { name: item })}
+                  title={t("customFacilityDelete", { name: item })}
+                  className="inline-flex size-6 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50"
+                >
+                  <LuX className="size-3.5" aria-hidden />
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <input
+          value={draft}
+          maxLength={maxLength}
+          placeholder={t("customFacilityPlaceholder")}
+          aria-label={t("customFacilitiesTitle")}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          className={cn(inputClass, "min-w-0 flex-1 sm:max-w-xs")}
+        />
+        <button
+          type="button"
+          onClick={add}
+          disabled={!draft.trim() || items.length >= maxItems}
+          className="inline-flex items-center gap-1.5 rounded-full border border-sky-600 bg-white px-3.5 py-1.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <LuPlus className="size-3.5" aria-hidden />
+          {t("customFacilityAdd")}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-rose-700">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -416,6 +416,7 @@ func (r *gormRepository) toDetail(p models.Property) *Detail {
 		Availability:      p.Availability,
 		Developer:         developerInfo(&p),
 		Facilities:        make([]DetailFacility, 0, len(p.Facilities)),
+		CustomFacilities:  customFacilitiesList(&p),
 		Images:            make([]DetailImage, 0, len(p.Images)),
 	}
 
