@@ -105,6 +105,7 @@ export interface DashboardPropertyDetail extends DashboardProperty {
   latitude: number | null;
   longitude: number | null;
   maid_bedrooms: number | null;
+  total_rooms: number | null;
   floors: number | null;
   floor_level: number | null;
   carports: number | null;

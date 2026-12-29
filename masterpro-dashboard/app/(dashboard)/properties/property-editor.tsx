@@ -168,6 +168,16 @@ export function PropertyEditor({
   const [maidBedrooms, setMaidBedrooms] = useState<number | "">(numberOrEmpty(listing.maid_bedrooms));
   const [floors, setFloors] = useState(textOrEmpty(listing.floors));
   const [carports, setCarports] = useState(textOrEmpty(listing.carports));
+  const [garages, setGarages] = useState<number | "">(numberOrEmpty(listing.garages));
+  // Data lama: form sebelumnya menyimpan lantai unit apartemen di `floors` dan jumlah kamar kos di
+  // `bedrooms`; nilainya dipakai sebagai isian awal agar tersimpan ke field yang benar saat diedit.
+  const initialBase = baseType(initialSlug);
+  const [floorLevel, setFloorLevel] = useState<number | "">(
+    numberOrEmpty(listing.floor_level ?? (initialBase === "apartemen" ? listing.floors : null)),
+  );
+  const [totalRooms, setTotalRooms] = useState<number | "">(
+    numberOrEmpty(listing.total_rooms ?? (initialBase === "kos" ? listing.bedrooms : null)),
+  );
   const [electricity, setElectricity] = useState(textOrEmpty(listing.electricity_va));
   const [waterSource, setWaterSource] = useState(textOrEmpty(listing.water_source));
   const [certificate, setCertificate] = useState(textOrEmpty(listing.certificate));
@@ -231,11 +241,19 @@ export function PropertyEditor({
     longitude: longitude ?? undefined,
     land_area: landArea !== "" && base !== "apartemen" ? Number(landArea) : undefined,
     building_area: buildingArea !== "" && base !== "tanah" ? Number(buildingArea) : undefined,
-    bedrooms: bedrooms !== "" && base !== "tanah" ? Number(bedrooms) : undefined,
+    // Field per tipe mengikuti PRD §7.4.
+    bedrooms: bedrooms !== "" && base !== "tanah" && base !== "kos" ? Number(bedrooms) : undefined,
     bathrooms: bathrooms !== "" && base !== "tanah" ? Number(bathrooms) : undefined,
-    maid_bedrooms: maidBedrooms !== "" && base !== "tanah" ? Number(maidBedrooms) : undefined,
-    floors: floors && base !== "tanah" ? Number(floors.replace(/\D/g, "")) || undefined : undefined,
+    maid_bedrooms:
+      maidBedrooms !== "" && (base === "rumah" || base === "apartemen") ? Number(maidBedrooms) : undefined,
+    floors:
+      floors && base !== "tanah" && base !== "apartemen"
+        ? Number(floors.replace(/\D/g, "")) || undefined
+        : undefined,
+    floor_level: floorLevel !== "" && base === "apartemen" ? Number(floorLevel) : undefined,
+    total_rooms: totalRooms !== "" && base === "kos" ? Number(totalRooms) : undefined,
     carports: carports && base !== "tanah" ? Number(carports.replace(/\D/g, "")) || undefined : undefined,
+    garages: garages !== "" && base !== "tanah" ? Number(garages) : undefined,
     electricity_va: electricity ? Number(electricity) : undefined,
     water_source: waterSource || undefined,
     certificate: certificate || undefined,
@@ -554,8 +572,14 @@ export function PropertyEditor({
             setMaidBedrooms={setMaidBedrooms}
             floors={floors}
             setFloors={setFloors}
+            floorLevel={floorLevel}
+            setFloorLevel={setFloorLevel}
+            totalRooms={totalRooms}
+            setTotalRooms={setTotalRooms}
             carports={carports}
             setCarports={setCarports}
+            garages={garages}
+            setGarages={setGarages}
             electricity={electricity}
             setElectricity={setElectricity}
             waterSource={waterSource}
@@ -1824,8 +1848,14 @@ interface CardSpecsProps {
   setMaidBedrooms: (n: number | "") => void;
   floors: string;
   setFloors: (f: string) => void;
+  floorLevel: number | "";
+  setFloorLevel: (n: number | "") => void;
+  totalRooms: number | "";
+  setTotalRooms: (n: number | "") => void;
   carports: string;
   setCarports: (c: string) => void;
+  garages: number | "";
+  setGarages: (n: number | "") => void;
   electricity: string;
   setElectricity: (e: string) => void;
   waterSource: string;
@@ -1854,8 +1884,14 @@ function CardSpecs({
   setMaidBedrooms,
   floors,
   setFloors,
+  floorLevel,
+  setFloorLevel,
+  totalRooms,
+  setTotalRooms,
   carports,
   setCarports,
+  garages,
+  setGarages,
   electricity,
   setElectricity,
   waterSource,
@@ -1873,6 +1909,7 @@ function CardSpecs({
   const isApartment = propertyType === "apartemen";
   const isLand = propertyType === "tanah";
   const isKos = propertyType === "kos";
+  const hasMaidRoom = propertyType === "rumah" || propertyType === "apartemen";
   return (
     <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs sm:p-6">
       {/* Header */}
@@ -1928,28 +1965,43 @@ function CardSpecs({
           )}
         </div>
 
-        {/* Row 2: KT & KM */}
+        {/* Row 2: KT & KM (kos memakai jumlah kamar, PRD §7.4) */}
         {!isLand && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700">
-                {isKos ? "Total Kamar Kos" : t("bedrooms")} *
-              </label>
-              <input
+            {isKos ? (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">{t("totalRooms")} *</label>
+                <input
+                type="number"
+                min={1}
+                max={200}
+                value={totalRooms}
+                onChange={(e) => setTotalRooms(e.target.value ? parseInt(e.target.value, 10) : "")}
+                placeholder="12"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
+              />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">{t("bedrooms")} *</label>
+                <input
                 type="number"
                 min={0}
+                max={50}
                 value={bedrooms}
                 onChange={(e) => setBedrooms(e.target.value ? parseInt(e.target.value, 10) : "")}
                 placeholder="3"
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               />
-            </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold text-slate-700">{t("bathrooms")} *</label>
               <input
                 type="number"
                 min={0}
+                max={50}
                 value={bathrooms}
                 onChange={(e) => setBathrooms(e.target.value ? parseInt(e.target.value, 10) : "")}
                 placeholder="2"
@@ -1959,37 +2011,53 @@ function CardSpecs({
           </div>
         )}
 
-        {/* Row 3: Kamar Pembantu & Jumlah Lantai */}
+        {/* Row 3: Kamar Pembantu & Jumlah Lantai / Lantai Unit */}
         {!isLand && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-bold text-slate-700">{t("maidBedrooms")}</label>
-              <input
+            {hasMaidRoom && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">{t("maidBedrooms")}</label>
+                <input
                 type="number"
                 min={0}
+                max={20}
                 value={maidBedrooms}
                 onChange={(e) => setMaidBedrooms(e.target.value ? parseInt(e.target.value, 10) : "")}
                 placeholder="1"
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               />
-            </div>
+              </div>
+            )}
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700">
-                {isApartment ? "Lantai Unit (Tower)" : t("floors")}
-              </label>
-              <input
-                type="text"
-                value={floors}
-                onChange={(e) => setFloors(e.target.value)}
-                placeholder={isApartment ? "Lantai 15" : "2 Lantai"}
+            {isApartment ? (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">{t("floorLevel")}</label>
+                <input
+                type="number"
+                min={1}
+                max={100}
+                value={floorLevel}
+                onChange={(e) => setFloorLevel(e.target.value ? parseInt(e.target.value, 10) : "")}
+                placeholder="15"
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
               />
-            </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-slate-700">{t("floors")}</label>
+                <input
+                  type="text"
+                  value={floors}
+                  onChange={(e) => setFloors(e.target.value)}
+                  placeholder="2 Lantai"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {/* Row 4: Carport & Daya Listrik */}
+        {/* Row 4: Carport & Garasi */}
         {!isLand && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -2003,6 +2071,24 @@ function CardSpecs({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-bold text-slate-700">{t("garages")}</label>
+              <input
+                type="number"
+                min={0}
+                max={20}
+                value={garages}
+                onChange={(e) => setGarages(e.target.value ? parseInt(e.target.value, 10) : "")}
+                placeholder="1"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Row 5: Daya Listrik & Sumber Air */}
+        {!isLand && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-bold text-slate-700">{t("electricity")}</label>
               <select
@@ -2019,12 +2105,7 @@ function CardSpecs({
                 <option value="7700">7.700 VA+</option>
               </select>
             </div>
-          </div>
-        )}
 
-        {/* Row 5: Sumber Air & Legalitas Sertifikat */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {!isLand && (
             <div>
               <label className="block text-xs font-bold text-slate-700">{t("waterSource")}</label>
               <select
@@ -2038,8 +2119,11 @@ function CardSpecs({
                 <option value="WTP Pengelola">WTP Pengelola Kawasan</option>
               </select>
             </div>
-          )}
+          </div>
+        )}
 
+        {/* Row 6: Legalitas Sertifikat & Perabotan */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className={isLand ? "sm:col-span-2" : ""}>
             <label className="block text-xs font-bold text-slate-700">{t("certificateLegal")} *</label>
             <select
@@ -2055,10 +2139,7 @@ function CardSpecs({
               <option value="other">Lainnya</option>
             </select>
           </div>
-        </div>
 
-        {/* Row 6: Perabotan & Hadap Bangunan */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!isLand && (
             <div>
               <label className="block text-xs font-bold text-slate-700">{t("furnishing")}</label>
@@ -2074,8 +2155,11 @@ function CardSpecs({
               </select>
             </div>
           )}
+        </div>
 
-          <div>
+        {/* Row 7: Hadap Bangunan & Tahun Dibangun */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={isLand ? "sm:col-span-2" : ""}>
             <label className="block text-xs font-bold text-slate-700">{t("facing")}</label>
             <select
               value={facing}
@@ -2093,21 +2177,20 @@ function CardSpecs({
               <option value="southwest">Barat Daya</option>
             </select>
           </div>
-        </div>
 
-        {/* Row 7: Tahun Dibangun / Renovasi */}
-        {!isLand && (
-          <div>
-            <label className="block text-xs font-bold text-slate-700">{t("yearBuilt")}</label>
-            <input
-              type="text"
-              value={yearBuilt}
-              onChange={(e) => setYearBuilt(e.target.value)}
-              placeholder="2025"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-hidden"
-            />
-          </div>
-        )}
+          {!isLand && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700">{t("yearBuilt")}</label>
+              <input
+                type="text"
+                value={yearBuilt}
+                onChange={(e) => setYearBuilt(e.target.value)}
+                placeholder="2025"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-hidden"
+              />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
