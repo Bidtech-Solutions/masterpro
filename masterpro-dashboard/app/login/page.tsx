@@ -1,10 +1,8 @@
-import { LuArrowLeft } from "react-icons/lu";
 import { site } from "@/lib/config";
 
 import { type Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
-import NextLink from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "./page-client";
 
@@ -30,8 +28,13 @@ export default async function DashboardLoginPage() {
           className="pointer-events-none absolute -bottom-24 -left-20 size-80 rounded-full border border-white/[0.05]"
         />
 
-        {/* Logo MasterPro */}
-        <div className="relative z-10 flex items-center gap-3">
+        {/* Logo MasterPro → website utama */}
+        <a
+          href={site.webUrl}
+          aria-label={t("loginLogoLink")}
+          title={t("loginLogoLink")}
+          className="relative z-10 flex w-fit items-center gap-3 rounded-md focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+        >
           <Image
             src={site.logoWhite}
             alt={site.name}
@@ -41,7 +44,7 @@ export default async function DashboardLoginPage() {
             priority
             className="h-11 w-auto object-contain"
           />
-        </div>
+        </a>
 
         {/* Headline Singkat & Elegan */}
         <div className="relative z-10 max-w-md space-y-3">
@@ -62,38 +65,29 @@ export default async function DashboardLoginPage() {
       </aside>
 
       {/* Panel Kanan: Form Login di Sebelah Kanan */}
-      <main className="flex flex-col justify-between p-6 sm:p-10 lg:p-14">
-        {/* Navigasi Atas: Logo Mobile & Link Kembali ke Web */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 lg:hidden">
-            <Image
-              src={site.logo}
-              alt={site.name}
-              width={1048}
-              height={863}
-              sizes="120px"
-              className="h-11 w-auto object-contain"
-            />
-          </div>
-          <NextLink
-            href="/id"
-            className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900"
-          >
-            <LuArrowLeft className="size-3.5" aria-hidden />
-            <span>{t("loginBackToWeb")}</span>
-          </NextLink>
-        </div>
+      <main className="flex flex-col p-6 sm:p-10 lg:p-14">
+        {/* Logo (mobile) → website utama */}
+        <a
+          href={site.webUrl}
+          aria-label={t("loginLogoLink")}
+          title={t("loginLogoLink")}
+          className="flex w-fit items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none lg:hidden"
+        >
+          <Image
+            src={site.logo}
+            alt={site.name}
+            width={1048}
+            height={863}
+            sizes="120px"
+            className="h-11 w-auto object-contain"
+          />
+        </a>
 
         {/* Area Form Login */}
         <div className="mx-auto my-auto w-full max-w-sm py-8">
           <Suspense>
             <LoginForm />
           </Suspense>
-        </div>
-
-        {/* Footer Bawah */}
-        <div className="text-center text-[11px] text-slate-400 lg:text-left">
-          <p>{t("loginSecurityNote")}</p>
         </div>
       </main>
     </div>

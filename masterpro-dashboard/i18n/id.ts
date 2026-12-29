@@ -54,6 +54,7 @@ const messages = {
     title: "Dashboard MasterPro",
     loginTitle: "Masuk ke Dashboard",
     loginPanelTitle: "Kelola listing properti Anda dengan mudah",
+    loginLogoLink: "Buka website MasterPro",
     email: "Email",
     password: "Password",
     showPassword: "Tampilkan password",
@@ -772,7 +773,6 @@ const messages = {
     noRecentUpdates: "Belum ada riwayat pembaruan properti.",
     loginPortalBadge: "Portal Manajemen Properti & Keagenan",
     loginSubtitle: "Masuk ke portal internal MasterPro Real Estate",
-    loginBackToWeb: "Kembali ke Beranda Utama",
     loginFeature1Title: "Manajemen Katalog Real-Time",
     loginFeature1Desc:
       "Publikasi, pembaruan harga, dan galeri foto langsung tersinkronisasi ke portal publik.",
@@ -782,7 +782,6 @@ const messages = {
     loginFeature3Desc: "Kontrol terpusat untuk Super Admin, Admin Operasional, dan Mitra Agen.",
     emailPlaceholder: "nama@masterpro.co.id",
     passwordPlaceholder: "Masukkan kata sandi akun Anda",
-    loginSecurityNote: "Dilindungi enkripsi sesi HTTP-Only & kebijakan kompleksitas kata sandi MasterPro.",
     serviceAreaLockedHint: "Saat ini MasterPro hanya melayani listing di {city}.",
     mapPickTitle: "Titik Lokasi di Peta",
     mapPickHint:
