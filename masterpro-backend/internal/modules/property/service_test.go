@@ -549,6 +549,40 @@ func TestCreate_TypeRestrictions(t *testing.T) {
 	}
 }
 
+func TestCreate_FloorLevelFollowsApartmentRules(t *testing.T) {
+	repo := newMockRepo()
+	repo.types[4] = &models.PropertyType{ID: 4, Slug: "soho", NameID: "SOHO", AllowSale: true, AllowRent: true}
+	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")
+
+	agentUserID, agentID := uuid.New(), uuid.New()
+	repo.agentMap[agentUserID] = agentID
+	principal := middleware.Principal{UserID: agentUserID, Role: models.RoleAgent}
+
+	level := int16(15)
+	newReq := func(typeID int16) CreatePropertyRequest {
+		return CreatePropertyRequest{
+			ListingType: models.ListingSale, MarketType: models.MarketSecondary, PropertyTypeID: typeID,
+			Title: "Unit Lantai Lima Belas", Price: 900_000_000, ProvinceID: 21, CityID: 2171, FloorLevel: &level,
+		}
+	}
+
+	for _, typeID := range []int16{2, 4} {
+		detail, err := svc.Create(context.Background(), principal, newReq(typeID))
+		if err != nil {
+			t.Fatalf("type %d: floor_level harus diterima, got %v", typeID, err)
+		}
+		if detail.FloorLevel == nil || *detail.FloorLevel != level {
+			t.Errorf("type %d: floor_level = %v, want %d", typeID, detail.FloorLevel, level)
+		}
+	}
+
+	_, err := svc.Create(context.Background(), principal, newReq(1))
+	var appErr *apperror.Error
+	if !errors.As(err, &appErr) || appErr.Code != "not_allowed_for_type" {
+		t.Fatalf("rumah dengan floor_level harus ditolak not_allowed_for_type, got %v", err)
+	}
+}
+
 func TestRoleScoping_AgentIsolation(t *testing.T) {
 	repo := newMockRepo()
 	svc := NewService(repo, nil, nil, "https://media.test", "https://masterpro.test")

@@ -266,8 +266,9 @@ func (s *service) Create(ctx context.Context, principal middleware.Principal, re
 	if pt.Slug == "tanah" && (req.Bedrooms != nil || req.Bathrooms != nil || req.BuildingArea != nil || req.Floors != nil || req.FloorLevel != nil) {
 		return nil, apperror.New(http.StatusUnprocessableEntity, "not_allowed_for_type", "Spesifikasi bangunan tidak diizinkan untuk tipe tanah")
 	}
-	if pt.Slug != "apartemen" && req.FloorLevel != nil {
-		return nil, apperror.New(http.StatusUnprocessableEntity, "not_allowed_for_type", "Lantai unit (floor_level) hanya untuk tipe apartemen")
+	// Soho memakai aturan field apartemen (PRD §7.1, §7.4).
+	if pt.Slug != "apartemen" && pt.Slug != "soho" && req.FloorLevel != nil {
+		return nil, apperror.New(http.StatusUnprocessableEntity, "not_allowed_for_type", "Lantai unit (floor_level) hanya untuk tipe apartemen dan soho")
 	}
 
 	prop := models.Property{
