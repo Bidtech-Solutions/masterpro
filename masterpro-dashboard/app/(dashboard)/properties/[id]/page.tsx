@@ -290,7 +290,7 @@ export default function PropertyDetailsPage() {
           </header>
           {isAdmin && (
             <PropertySale
-              key={listing.id}
+              key={`sale-${listing.id}`}
               listing={listing}
               onConfirmed={(sale) => {
                 setProperty((current) =>
@@ -331,7 +331,7 @@ export default function PropertyDetailsPage() {
           {tab === "info" &&
             (canEdit ? (
               <PropertyEditor
-                key={listing.id}
+                key={`editor-${listing.id}`}
                 listing={listing}
                 locked={locked}
                 onSaved={(detail) => setProperty((current) => (current?.id === detail.id ? detail : current))}
@@ -345,9 +345,9 @@ export default function PropertyDetailsPage() {
               </p>
             ))}
           {tab === "commission" && isAdmin && (
-            <CommissionSchemeTab key={listing.id} listing={listing} locked={locked} />
+            <CommissionSchemeTab key={`commission-${listing.id}`} listing={listing} locked={locked} />
           )}
-          {tab === "audit" && isAdmin && <PropertyAuditTab key={listing.id} propertyId={listing.id} />}
+          {tab === "audit" && isAdmin && <PropertyAuditTab key={`audit-${listing.id}`} propertyId={listing.id} />}
           {pending && (
             <ConfirmDialog
               text={confirmText(pending)}
