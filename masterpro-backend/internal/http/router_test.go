@@ -15,6 +15,7 @@ import (
 	"github.com/bidtech-solutions/masterpro/backend/internal/config"
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/modules/leader"
+	"github.com/bidtech-solutions/masterpro/backend/internal/modules/property"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/security"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/validation"
 	"github.com/bidtech-solutions/masterpro/backend/internal/storage"
@@ -180,6 +181,22 @@ func TestAPIIntegration(t *testing.T) {
 		}
 		if card.Agent.PhotoURL == nil || !strings.HasSuffix(*card.Agent.PhotoURL, "avatars/budi-uji.webp") {
 			t.Fatalf("kartu harus memuat foto profil agen: %v", card.Agent.PhotoURL)
+		}
+		// Backfill watermark (PRP-19): foto lama terdaftar, diganti tepat sekali.
+		backfill := property.NewPhotoBackfillRepository(db)
+		old, err := backfill.ListUnwatermarked(t.Context())
+		if err != nil || len(old) != 6 {
+			t.Fatalf("foto tanpa watermark = %d, err %v", len(old), err)
+		}
+		next := old[0]
+		next.ObjectKey, next.Width = "properties/kartu-uji/baru.webp", 2400
+		for i, want := range []bool{true, false} {
+			if ok, err := backfill.ReplaceObject(t.Context(), old[0].ObjectKey, next); err != nil || ok != want {
+				t.Fatalf("ganti objek ke-%d = %v (want %v), err %v", i+1, ok, want, err)
+			}
+		}
+		if old, err = backfill.ListUnwatermarked(t.Context()); err != nil || len(old) != 5 {
+			t.Fatalf("sisa foto tanpa watermark = %d, err %v", len(old), err)
 		}
 		// Bersihkan agar subtest berikutnya melihat data awal.
 		if err := db.Exec("DELETE FROM property_images WHERE object_key LIKE 'properties/kartu-uji/%'").Error; err != nil {

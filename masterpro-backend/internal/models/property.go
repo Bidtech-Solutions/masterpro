@@ -199,5 +199,7 @@ type PropertyImage struct {
 	SizeBytes  int32
 	SortOrder  int16
 	IsCover    bool
-	CreatedAt  time.Time
+	// Watermarked: sudah melalui pipeline foto (PRP-19); false = foto lama yang belum diproses.
+	Watermarked bool
+	CreatedAt   time.Time
 }

@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/bidtech-solutions/masterpro/backend/internal/config"
+	"github.com/bidtech-solutions/masterpro/backend/internal/imaging"
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/security"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/slug"
@@ -149,11 +150,16 @@ func createDemoListing(ctx context.Context, tx *gorm.DB, store *storage.Client, 
 	if err != nil {
 		return err
 	}
+	photo, err := imaging.ProcessPropertyPhoto(data)
+	if err != nil {
+		return err
+	}
 	key := fmt.Sprintf("properties/%s/%s.webp", p.ID, uuid.Must(uuid.NewV7()))
-	if err := store.Put(ctx, key, "image/webp", bytes.NewReader(data), int64(len(data))); err != nil {
+	if err := store.Put(ctx, key, imaging.ContentType, bytes.NewReader(photo.Data), int64(len(photo.Data))); err != nil {
 		return err
 	}
 	img := models.PropertyImage{ID: uuid.Must(uuid.NewV7()), PropertyID: p.ID, ObjectKey: key,
-		Width: d.width, Height: d.height, SizeBytes: int32(len(data)), IsCover: true, CreatedAt: published} //nolint:gosec // ukuran file kecil
+		Width: int32(photo.Width), Height: int32(photo.Height), SizeBytes: int32(len(photo.Data)), //nolint:gosec // foto demo kecil
+		IsCover: true, Watermarked: true, CreatedAt: published}
 	return tx.Create(&img).Error
 }

@@ -29,6 +29,13 @@ func SetupLogger(level string) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: l})))
 }
 
+func newStorage(cfg config.Config) (*storage.Client, error) {
+	return storage.New(storage.Config{
+		Endpoint: cfg.S3.Endpoint, AccessKey: cfg.S3.AccessKey, SecretKey: cfg.S3.SecretKey,
+		Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, UseSSL: cfg.S3.UseSSL, PublicURL: storage.PublicPath,
+	})
+}
+
 // Run menjalankan API sampai menerima SIGINT/SIGTERM.
 func Run(cfg config.Config, version string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -50,10 +57,7 @@ func Run(cfg config.Config, version string) error {
 		defer sqlDB.Close()
 	}
 
-	store, err := storage.New(storage.Config{
-		Endpoint: cfg.S3.Endpoint, AccessKey: cfg.S3.AccessKey, SecretKey: cfg.S3.SecretKey,
-		Bucket: cfg.S3.Bucket, Region: cfg.S3.Region, UseSSL: cfg.S3.UseSSL, PublicURL: storage.PublicPath,
-	})
+	store, err := newStorage(cfg)
 	if err != nil {
 		return err
 	}

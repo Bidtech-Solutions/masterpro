@@ -1,6 +1,7 @@
 // Command api menjalankan REST API MasterPro.
 //
 // Subcommand `healthcheck` dipakai HEALTHCHECK Docker (image distroless tanpa curl/wget).
+// Subcommand `watermark-photos [--dry-run]` memberi watermark ke foto properti lama (PRD §17.5).
 package main
 
 import (
@@ -9,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"time"
 
@@ -29,6 +31,13 @@ func main() {
 		os.Exit(1)
 	}
 	app.SetupLogger(cfg.LogLevel)
+	if len(os.Args) > 1 && os.Args[1] == "watermark-photos" {
+		if err := app.WatermarkPhotos(cfg, slices.Contains(os.Args[2:], "--dry-run")); err != nil {
+			fmt.Fprintln(os.Stderr, "watermark-photos gagal:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := app.Run(cfg, version); err != nil {
 		slog.Error("API berhenti dengan error", "error", err)
 		os.Exit(1)

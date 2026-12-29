@@ -291,6 +291,7 @@ URL lama `/dashboard/login` dan `/dashboard/{modul}` di subdomain dialihkan 301 
 | PRP-16 | Admin | **Toggle Publik/Privat** per field informasi properti (§7.11). |
 | PRP-17 | Admin | **Audit Trail**: modul daftar dengan pencarian/filter (§7.12) dan tab per properti. |
 | PRP-18 | Admin, Agen | **Fasilitas tambahan per listing** di kartu *Fasilitas Unit*: bila daftar fasilitas tetap kurang, pengguna mengetik fasilitas lain (maks. 20 item, masing-masing ≤ 40 karakter) yang bisa **ditambah, diubah, dan dihapus**. Hanya berlaku untuk listing tersebut (daftar `facilities` tidak berubah); spasi dipangkas dan duplikat (tanpa membedakan huruf besar/kecil) dibuang. Tampil di halaman detail website bersama fasilitas lain (WEB-D-05) dan ikut tersembunyi bila field *Fasilitas* privat (§7.11). |
+| PRP-19 | Sistem | **Watermark foto properti**: setiap foto listing yang diunggah otomatis diberi logo MasterPro transparan di tengah foto (lebar 30% foto; 45% untuk foto potret), menyatu dengan file (§10.6). Foto lama diproses sekali dengan perintah §17.5. Foto profil agen tidak diberi watermark. |
 
 ### 6.6 Spesifikasi Ekspor Excel **[KETETAPAN]**
 
@@ -705,14 +706,14 @@ Route handler `masterpro-web/app/internal/revalidate/route.ts` memverifikasi sec
 ### 10.6 Pipeline Unggah Foto
 
 1. `POST /api/v1/properties/{id}/images` (multipart, `files[]`), batas body 60 MB per request, maks 10 MB per file.
-2. Validasi tipe dari *magic bytes* (JPEG, PNG, WebP); tolak lainnya (415). Dimensi minimal 600 px sisi terpendek.
-3. Decode → auto-orientasi EXIF → resize sisi terpanjang maks 2400 px (Lanczos) → encode **WebP kualitas 82** → metadata dibuang.
-4. Simpan ke RustFS: `properties/{property_id}/{uuidv7}.webp`, `Content-Type: image/webp`, `Cache-Control: public, max-age=31536000, immutable`.
-5. Simpan baris `property_images` (key, width, height, size). Foto pertama otomatis menjadi cover.
-6. Avatar: `avatars/{user_id}/{uuidv7}.webp`, crop persegi 512 px.
+2. Validasi tipe dari *magic bytes* (JPEG, PNG, WebP); tolak lainnya (415). Maksimal 50 megapiksel (dicek dari header sebelum decode). Dimensi minimal 600 px sisi terpendek **ditunda** (belum diberlakukan).
+3. Decode → resize sisi terpanjang maks 2400 px (Lanczos) → orientasi EXIF → **watermark MasterPro** (PRP-19) → encode **WebP kualitas 82** → metadata (termasuk lokasi GPS) dibuang. Foto diolah satu per satu dan diperkecil sebelum diputar karena memori backend dibatasi (512 MB, `GOMEMLIMIT=400MiB` di compose produksi). File asli tidak disimpan.
+4. Simpan ke RustFS: `properties/{property_id}/{uuid}.webp`, `Content-Type: image/webp`, `Cache-Control: public, max-age=31536000, immutable`.
+5. Simpan baris `property_images` (key, width, height, size, `watermarked`). Foto pertama otomatis menjadi cover.
+6. Avatar (**belum diimplementasi**, file masih disimpan apa adanya): `avatars/{user_id}/{uuidv7}.webp`, crop persegi 512 px.
 7. Hapus foto → hapus objek dari RustFS + baris DB.
 
-Library: `github.com/disintegration/imaging` (resize/orientasi), `golang.org/x/image/webp` (decode), `github.com/gen2brain/webp` (encode WebP tanpa cgo).
+Library: `github.com/disintegration/imaging` (resize/rotasi/overlay), `github.com/gen2brain/webp` (decode + encode WebP tanpa cgo).
 
 ### 10.7 Object Storage (RustFS)
 
@@ -856,7 +857,7 @@ masterpro-dashboard/
 ```
 masterpro-backend/
 ├── cmd/
-│   ├── api/main.go                 # entrypoint server (+ subcommand `healthcheck`)
+│   ├── api/main.go                 # entrypoint server (+ subcommand `healthcheck`, `watermark-photos`)
 │   └── seed/                       # main.go: admin pertama (SEED_ADMIN_*); demo.go + demo/*.webp: data demo lokal
 ├── internal/
 │   ├── app/app.go                  # wiring dependency & lifecycle (graceful shutdown)
@@ -881,7 +882,7 @@ masterpro-backend/
 │   │   ├── report/                 # ekspor Excel properti + laporan komisi perusahaan (B8)
 │   │   └── dashboard/              # ringkasan statistik
 │   ├── models/                     # struct GORM (cermin skema §13), enum bertipe
-│   ├── storage/s3.go · imaging/webp.go · revalidate/client.go · audit/audit.go · testutil/
+│   ├── storage/s3.go · imaging/ (webp.go, orientation.go, watermark.png) · revalidate/client.go · audit/audit.go · testutil/
 │   └── pkg/                        # apperror/, response/, pagination/, validation/, security/, slug/, money/ (helper integer rupiah)
 ├── migrations/                     # embed.go, 000001_… 000002_… (sudah ada), 000003_… dst. (lihat §13.7), data/
 ├── testdata/init-test-db.sql
@@ -1147,6 +1148,7 @@ CREATE TABLE property_images (
   size_bytes  INTEGER  NOT NULL,
   sort_order  SMALLINT NOT NULL DEFAULT 0,
   is_cover    BOOLEAN  NOT NULL DEFAULT false,
+  watermarked BOOLEAN  NOT NULL DEFAULT false,   -- sudah diolah + watermark (000011, PRP-19)
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_property_images_property ON property_images (property_id, sort_order);
@@ -1230,6 +1232,7 @@ Tiap file memiliki pasangan `.up/.down`, backward-compatible satu versi (§17.2:
 | `000008_agent_slug` | `agents.slug VARCHAR(70) NOT NULL UNIQUE` untuk URL profil agen publik `/agen/{slug}` (§5.5.1). Trigger `BEFORE INSERT` mengisi slug dari `users.name` (huruf kecil, selain huruf/angka → `-`, maks 60 karakter, kosong → `agen`); nama kembar diberi akhiran `-2`, `-3`, …; `masterpro` dicadangkan untuk profil kantor. Slug **tidak berubah** saat nama diedit. Backfill agen lama urut `created_at`. | 24 Des 2026 |
 | `000009_rename_tanah_to_lahan` | Nama tampilan tipe `tanah` diganti **Lahan** (`property_types.name_id`; `name_en` tetap *Land*). Slug `tanah` dan URL `?type=tanah` tidak berubah agar tautan lama tetap berlaku. Istilah ukuran *Luas Tanah* (LT) tetap. | 28 Des 2026 |
 | `000010_property_custom_facilities` | `properties.custom_facilities JSONB NOT NULL DEFAULT '[]'`: daftar teks fasilitas tambahan khusus listing (PRP-18), di luar daftar tetap `facilities`. | 28 Des 2026 |
+| `000011_property_image_watermarked` | `property_images.watermarked BOOLEAN NOT NULL DEFAULT false`: penanda foto yang sudah diolah dan diberi watermark (PRP-19). Foto lama `false` sampai §17.5 dijalankan. | 29 Des 2026 |
 | `000007_property_lifecycle` | **v1.2.** `properties`: `visibility`, `availability`, `private_fields`, `commission_gross_bps`/`commission_listing_side_bps`/`commission_agent_bps`, kolom data primary developer; `status` menjadi turunan (trigger); kolom wajib dilonggarkan untuk draf (CHECK bersyarat saat Publish); jenis properti `soho`/`gudang`/`villa`; indeks `audit_logs` (aksi, entitas). Backfill dari `status` lama. | v1.2 |
 | `0000NN_drop_property_agent_id` | **contract:** hapus `properties.agent_id` setelah satu rilis stabil | setelah B1 |
 
@@ -1279,7 +1282,7 @@ Sejak repo di-scaffold (28 Okt 2026), **file berikut adalah sumber kebenaran** �
 | File                        | Isi                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `masterpro-web/Dockerfile` & `masterpro-dashboard/Dockerfile` (sebelum A1: `frontend/Dockerfile`) | Multi-stage `base → deps → dev / builder → runner`. Runner: `node:24-alpine`, output standalone, user non-root `nextjs` (1001), folder `.next/cache` dimiliki `nextjs` agar volume `frontend_cache` dapat ditulis, `HEALTHCHECK` ke `/robots.txt` (berlaku untuk kedua Dockerfile Next.js; folder `.next/cache` volume `web_cache` dan `dashboard_cache`). `NEXT_PUBLIC_*` sebagai build-arg.                                                                        |
-| `masterpro-backend/Dockerfile` (sebelum A1: `backend/Dockerfile`) | `base → dev (air) / builder → runner`. Runner: `gcr.io/distroless/static-debian12:nonroot`, binary `/app/api` & `/app/seed`, `-X main.version=${GIT_SHA}`, `HEALTHCHECK ["/app/api","healthcheck"]`.                                                                                                                                                                     |
+| `masterpro-backend/Dockerfile` (sebelum A1: `backend/Dockerfile`) | `base → dev (air) / builder → runner`. Build memakai `-tags nodynamic` (wajib: tanpa itu library WebP membuat binary butuh glibc dan gagal start di distroless static). Runner: `gcr.io/distroless/static-debian12:nonroot`, binary `/app/api` & `/app/seed`, `-X main.version=${GIT_SHA}`, `HEALTHCHECK ["/app/api","healthcheck"]`.                                                                                                                                                                     |
 | `docker-compose.prod.yml` | Satu file untuk seluruh produksi: `mp-web`, `mp-dashboard`, `mp-backend`, `mp-postgres`, `mp-rustfs-perms` (chown sekali jalan), `mp-rustfs`. Tanpa Traefik sendiri: bergabung ke network eksternal `traefik-network` milik Traefik di VPS (entrypoint `websecure`, certresolver `letsencrypt`). Awalan `mp-` mencegah bentrok nama dengan project lain di network bersama itu. |
 | `docker-compose.yml`      | Development lokal (target `dev`, hot reload, port debug di `127.0.0.1`).                                                                                                                                                                                                                                                                                                           |
 
@@ -1393,6 +1396,14 @@ Di VPS: ubah `IMAGE_TAG` di `/opt/masterpro/.env` ke SHA sebelumnya (atau `cp .e
 ### 17.4 Pemantauan
 
 Uptime monitor eksternal untuk `/api/v1/health`, `/`, dan `https://agen.masterpro.co.id/`; alarm disk > 80%; `docker stats` berkala.
+
+### 17.5 Watermark foto lama (sekali jalan, PRP-19)
+
+1. Backup dulu DB **dan** bucket `masterpro-media` (§17.3): foto asli dihapus setelah penggantinya tersimpan dan tidak bisa dikembalikan tanpa backup.
+2. Hitung tanpa mengubah: `docker compose -f docker-compose.prod.yml exec mp-backend /app/api watermark-photos --dry-run`.
+3. Jalankan: perintah yang sama tanpa `--dry-run`. Foto yang gagal dibiarkan apa adanya dan dicatat di log; perintah aman diulang.
+
+Lokal: `docker compose exec backend go run ./cmd/api watermark-photos [--dry-run]`.
 
 ---
 

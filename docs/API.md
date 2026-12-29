@@ -187,7 +187,7 @@ Melebihi batas → `429 RATE_LIMITED` + header `Retry-After` (detik).
 | 422 | `VALIDATION_ERROR` | Validasi field gagal |
 | 422 | `PUBLISH_REQUIREMENTS_NOT_MET` | Menayangkan listing tanpa foto/field wajib (`details` berisi yang kurang) |
 | 422 | `IMAGE_LIMIT_EXCEEDED` | Total foto > 20 |
-| 422 | `IMAGE_TOO_SMALL` | Sisi terpendek < 600 px |
+| 422 | `IMAGE_TOO_SMALL` | Sisi terpendek < 600 px (ditunda, belum diberlakukan) |
 | 422 | `CANNOT_DEACTIVATE_SELF` | Admin menonaktifkan dirinya sendiri |
 | 422 | `LISTING_NOT_FOR_SALE` | Menandai terjual listing `rent` (sewa tidak menghasilkan komisi) |
 | 422 | `SALE_STATUS_NOT_ALLOWED` | Mengubah status ke `sold` lewat `PATCH /properties/{id}/status` (harus lewat §14) |
@@ -979,6 +979,10 @@ Status listing dipecah menjadi tiga sumbu (PRD §7.2). Gunakan `POST /properties
 ```
 
 Foto pertama pada listing tanpa cover otomatis menjadi cover. Total melebihi 20 → `422 IMAGE_LIMIT_EXCEEDED` (tidak ada yang diunggah).
+
+Foto diolah di server (PRD §10.6, PRP-19): jenis file dicek dari isinya, sisi terpanjang diperkecil ke maks 2400 px, diputar sesuai EXIF, diberi watermark MasterPro, lalu disimpan sebagai WebP tanpa metadata. `width`/`height` adalah ukuran hasil olahan.
+
+Kode per file di `failed`: `UNSUPPORTED_MEDIA_TYPE`, `FILE_TOO_LARGE` (> 10 MB), `IMAGE_TOO_LARGE` (> 50 megapiksel), `INVALID_IMAGE` (rusak), `OPEN_FAILED`, `PROCESSING_FAILED`, `STORAGE_FAILED`.
 
 ### 12.8 `PATCH /properties/{id}/images` 🔐
 

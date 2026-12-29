@@ -1,16 +1,12 @@
 package property
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"image"
-	_ "image/jpeg"
-	_ "image/png"
-	"math"
 	"mime/multipart"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -20,6 +16,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/bidtech-solutions/masterpro/backend/internal/http/middleware"
+	"github.com/bidtech-solutions/masterpro/backend/internal/imaging"
 	"github.com/bidtech-solutions/masterpro/backend/internal/models"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/apperror"
 	"github.com/bidtech-solutions/masterpro/backend/internal/pkg/pagination"
@@ -673,25 +670,7 @@ func (s *service) UploadImages(ctx context.Context, principal middleware.Princip
 
 	var newImages []models.PropertyImage
 	for _, fh := range files {
-		ext := strings.ToLower(filepath.Ext(fh.Filename))
-		var contentType string
-		switch ext {
-		case ".jpg", ".jpeg":
-			contentType = "image/jpeg"
-		case ".png":
-			contentType = "image/png"
-		case ".webp":
-			contentType = "image/webp"
-		default:
-			result.Failed = append(result.Failed, FailedUploadItem{
-				Filename: fh.Filename,
-				Code:     "UNSUPPORTED_MEDIA_TYPE",
-				Message:  "Format harus JPG, PNG, atau WebP",
-			})
-			continue
-		}
-
-		if fh.Size > 10*1024*1024 {
+		if fh.Size > maxImageFileBytes {
 			result.Failed = append(result.Failed, FailedUploadItem{
 				Filename: fh.Filename,
 				Code:     "FILE_TOO_LARGE",
@@ -700,7 +679,7 @@ func (s *service) UploadImages(ctx context.Context, principal middleware.Princip
 			continue
 		}
 
-		f, err := fh.Open()
+		data, err := readUpload(fh)
 		if err != nil {
 			result.Failed = append(result.Failed, FailedUploadItem{
 				Filename: fh.Filename, Code: "OPEN_FAILED", Message: "Gagal membaca file",
@@ -708,44 +687,31 @@ func (s *service) UploadImages(ctx context.Context, principal middleware.Princip
 			continue
 		}
 
-		cfg, _, err := image.DecodeConfig(f)
-		width, height := int32(1200), int32(800)
-		if err == nil && cfg.Width > 0 && cfg.Height > 0 && cfg.Width <= math.MaxInt32 && cfg.Height <= math.MaxInt32 {
-			width = int32(cfg.Width)
-			height = int32(cfg.Height)
-		}
-		_ = f.Close()
-
-		f2, err := fh.Open()
+		// Pipeline PRD §10.6: jenis file dari magic bytes, resize, watermark, WebP (PRP-19).
+		photo, err := imaging.ProcessPropertyPhoto(data)
 		if err != nil {
+			result.Failed = append(result.Failed, imageFailure(fh.Filename, err))
 			continue
 		}
-		imageID := uuid.New()
-		key := fmt.Sprintf("properties/%s/%s%s", propertyID, imageID, ext)
 
-		if err := s.storage.Put(ctx, key, contentType, f2, fh.Size); err != nil {
-			_ = f2.Close()
+		imageID := uuid.New()
+		key := fmt.Sprintf("properties/%s/%s.webp", propertyID, imageID)
+		if err := s.storage.Put(ctx, key, imaging.ContentType, bytes.NewReader(photo.Data), int64(len(photo.Data))); err != nil {
 			result.Failed = append(result.Failed, FailedUploadItem{
 				Filename: fh.Filename, Code: "STORAGE_FAILED", Message: "Gagal menyimpan ke penyimpanan objek",
 			})
 			continue
 		}
-		_ = f2.Close()
 
-		var sizeBytes int32
-		if fh.Size >= 0 && fh.Size <= math.MaxInt32 {
-			sizeBytes = int32(fh.Size)
-		}
-
-		newImg := models.PropertyImage{
-			ID:         imageID,
-			PropertyID: propertyID,
-			ObjectKey:  key,
-			Width:      width,
-			Height:     height,
-			SizeBytes:  sizeBytes,
-		}
-		newImages = append(newImages, newImg)
+		newImages = append(newImages, models.PropertyImage{
+			ID:          imageID,
+			PropertyID:  propertyID,
+			ObjectKey:   key,
+			Width:       clampInt32(photo.Width),
+			Height:      clampInt32(photo.Height),
+			SizeBytes:   clampInt32(len(photo.Data)),
+			Watermarked: true,
+		})
 	}
 
 	if len(newImages) > 0 {

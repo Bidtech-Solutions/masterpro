@@ -94,6 +94,20 @@ func (c *Client) Put(ctx context.Context, key, contentType string, r io.Reader, 
 	return nil
 }
 
+// Get membaca seluruh isi objek.
+func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
+	obj, err := c.mc.GetObject(ctx, c.bucket, key, minio.GetObjectOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("get %s: %w", key, err)
+	}
+	defer obj.Close()
+	data, err := io.ReadAll(obj)
+	if err != nil {
+		return nil, fmt.Errorf("get %s: %w", key, err)
+	}
+	return data, nil
+}
+
 // Delete menghapus objek. Objek yang tidak ada tidak dianggap error.
 func (c *Client) Delete(ctx context.Context, key string) error {
 	if err := c.mc.RemoveObject(ctx, c.bucket, key, minio.RemoveObjectOptions{}); err != nil {

@@ -14,9 +14,11 @@ CMD ["air", "-c", ".air.toml"]
 FROM base AS builder
 ARG GIT_SHA=dev
 COPY . .
+# -tags nodynamic: tanpa ini gen2brain/webp (purego) membuat binary butuh loader glibc, yang tidak ada
+# di distroless/static, sehingga container gagal start ("no such file or directory").
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.version=${GIT_SHA}" -o /out/api ./cmd/api \
- && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
+    CGO_ENABLED=0 GOOS=linux go build -tags nodynamic -trimpath -ldflags="-s -w -X main.version=${GIT_SHA}" -o /out/api ./cmd/api \
+ && CGO_ENABLED=0 GOOS=linux go build -tags nodynamic -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
 
 FROM gcr.io/distroless/static-debian12:nonroot AS runner
 WORKDIR /app
