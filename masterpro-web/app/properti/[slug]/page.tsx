@@ -233,13 +233,22 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
     .join(", ");
   const typeName = p.property_type.name_id;
   const isLand = p.property_type.slug === "tanah";
+  // Soho mengikuti aturan field apartemen (PRD §7.1, §7.4).
+  const isUnit = p.property_type.slug === "apartemen" || p.property_type.slug === "soho";
+  const isKos = p.property_type.slug === "kos";
+  // Data lama: form dashboard dulu menyimpan lantai unit apartemen di `floors` dan jumlah kamar kos di `bedrooms`.
+  const floorLevel = isUnit ? (p.floor_level ?? p.floors) : null;
+  const totalRooms = isKos ? (p.total_rooms ?? p.bedrooms) : null;
   // Nilai aktual dari database; null = tidak diisi/privat sehingga barisnya disembunyikan.
   const landAreaVal = p.land_area != null && p.land_area > 0 ? t("landArea", { area: p.land_area }) : null;
   const buildingAreaVal =
     !isLand && p.building_area != null && p.building_area > 0
       ? t("buildingArea", { area: p.building_area })
       : null;
-  const floorsVal = !isLand && p.floors != null && p.floors > 0 ? t("floors", { n: p.floors }) : null;
+  const floorsVal =
+    !isLand && !isUnit && p.floors != null && p.floors > 0 ? t("floors", { n: p.floors }) : null;
+  const floorLevelVal = floorLevel != null && floorLevel > 0 ? t("floorLevel", { n: floorLevel }) : null;
+  const totalRoomsVal = totalRooms != null && totalRooms > 0 ? t("totalRooms", { n: totalRooms }) : null;
   const electricityVal =
     !isLand && p.electricity_va != null && p.electricity_va > 0
       ? t("electricity", { va: p.electricity_va.toLocaleString("id-ID") })
@@ -258,6 +267,7 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
       : p.facing
     : null;
   const parkingVal = !isLand && p.carports != null && p.carports > 0 ? t("cars", { n: p.carports }) : null;
+  const garageVal = !isLand && p.garages != null && p.garages > 0 ? t("cars", { n: p.garages }) : null;
   const waterVal = !isLand && p.water_source ? p.water_source : null;
   const yearVal = !isLand && p.year_built != null && p.year_built > 0 ? String(p.year_built) : null;
   const maidVal =
@@ -272,12 +282,18 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
     { key: "electricity", label: t("electricityLabel"), value: electricityVal },
     { key: "water", label: t("specWater"), value: waterVal },
     { key: "carport", label: t("specCarport"), value: parkingVal },
+    { key: "garage", label: t("specGarage"), value: garageVal },
     { key: "floors", label: t("floorsLabel"), value: floorsVal },
+    { key: "floorLevel", label: t("floorLevelLabel"), value: floorLevelVal },
+    { key: "totalRooms", label: t("totalRoomsLabel"), value: totalRoomsVal },
     { key: "maidBedrooms", label: t("specMaidBedrooms"), value: maidVal },
     { key: "yearBuilt", label: t("specYear"), value: yearVal },
   ].filter((row): row is { key: string; label: string; value: string } => row.value !== null);
   const quickBadges = [
-    !isLand && p.bedrooms != null && p.bedrooms > 0
+    totalRoomsVal
+      ? { key: "totalRooms", icon: LuBedDouble, value: totalRoomsVal, label: t("totalRoomsLabel") }
+      : null,
+    !isLand && !isKos && p.bedrooms != null && p.bedrooms > 0
       ? {
           key: "bedrooms",
           icon: LuBedDouble,
@@ -309,13 +325,9 @@ function PropertySpecs({ property: p }: PropertySpecsProps) {
           label: t("buildingAreaLabel"),
         }
       : null,
-    !isLand && p.floors != null && p.floors > 0
-      ? {
-          key: "floors",
-          icon: LuLayers,
-          value: t("floors", { n: p.floors }),
-          label: t("floorsLabel"),
-        }
+    floorsVal ? { key: "floors", icon: LuLayers, value: floorsVal, label: t("floorsLabel") } : null,
+    floorLevelVal
+      ? { key: "floorLevel", icon: LuLayers, value: floorLevelVal, label: t("floorLevelLabel") }
       : null,
     !isLand && p.electricity_va != null && p.electricity_va > 0
       ? {

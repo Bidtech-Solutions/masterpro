@@ -285,6 +285,8 @@ function Specs({ p }: { p: PropertyCardData }) {
     p.building_area != null && { label: t("buildingArea"), value: formatArea(p.building_area) },
     p.bedrooms != null && { label: t("bedrooms"), value: String(p.bedrooms) },
     p.bathrooms != null && { label: t("bathrooms"), value: String(p.bathrooms) },
+    // Jumlah kamar hanya diisi untuk tipe kos (PRD §7.4).
+    p.total_rooms != null && { label: t("totalRooms"), value: String(p.total_rooms) },
   ].filter(Boolean) as { label: string; value: string }[];
   if (items.length === 0) return null;
   return (
