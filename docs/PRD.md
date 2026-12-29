@@ -769,7 +769,8 @@ Struktur di bawah **baku**. Tidak boleh menambah folder level atas, memindahkan,
 .
 ├── .github/
 │   └── workflows/
-│       └── masterpro.yml          # satu-satunya workflow CI/CD (tiga image)
+│       ├── masterpro.yml          # satu-satunya workflow CI/CD (tiga image)
+│       └── watermark-foto-lama.yml # operasional, manual: watermark foto lama (§17.5)
 ├── masterpro-web/                  # Next.js — website katalog (masterpro.co.id)
 ├── masterpro-dashboard/            # Next.js — landing program agen + dashboard (agen.masterpro.co.id)
 ├── masterpro-backend/              # Go API (mesin komisi)
@@ -1399,9 +1400,19 @@ Uptime monitor eksternal untuk `/api/v1/health`, `/`, dan `https://agen.masterpr
 
 ### 17.5 Watermark foto lama (sekali jalan, PRP-19)
 
-1. Backup dulu DB **dan** bucket `masterpro-media` (§17.3): foto asli dihapus setelah penggantinya tersimpan dan tidak bisa dikembalikan tanpa backup.
-2. Hitung tanpa mengubah: `docker compose -f docker-compose.prod.yml exec mp-backend /app/api watermark-photos --dry-run`.
-3. Jalankan: perintah yang sama tanpa `--dry-run`. Foto yang gagal dibiarkan apa adanya dan dicatat di log; perintah aman diulang.
+Foto asli dihapus setelah penggantinya tersimpan dan tidak bisa dikembalikan tanpa backup, jadi backup DB **dan** bucket `masterpro-media` wajib lebih dulu.
+
+**Lewat GitHub (disarankan):** Actions → *Watermark foto lama* → *Run workflow* (`.github/workflows/watermark-foto-lama.yml`, antre dengan deploy).
+
+1. Mode `cek`: hanya menghitung foto yang belum diberi watermark.
+2. Mode `jalankan`: cek ruang disk → backup ke `/opt/masterpro/backups/watermark-<waktu UTC>/` (`db.dump` + folder `foto/`) → periksa backup → beri watermark → segarkan cache website. Backup gagal = berhenti sebelum foto disentuh. Log lengkap ada di `watermark.log` dalam folder backup; log Actions menyamarkan alamat foto.
+3. Folder backup tidak dihapus otomatis. Hapus manual setelah hasilnya disetujui.
+
+**Langsung di VPS:** backup manual, lalu `docker compose -f docker-compose.prod.yml exec mp-backend /app/api watermark-photos --dry-run`, kemudian perintah yang sama tanpa `--dry-run`.
+
+Foto yang gagal dibiarkan apa adanya dan dicatat di log; perintah aman diulang.
+
+**Mengembalikan foto asli:** salin `foto/` kembali ke bucket (`rclone copy`), pulihkan tabel `property_images` dari `db.dump` ke database sementara, lalu kembalikan `object_key`, `width`, `height`, `size_bytes`, dan `watermarked` per `id`. Jangan me-restore seluruh DB karena data setelah backup akan hilang.
 
 Lokal: `docker compose exec backend go run ./cmd/api watermark-photos [--dry-run]`.
 

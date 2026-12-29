@@ -1,0 +1,108 @@
+# Watermark foto properti lama (PRD PRP-19, §17.5). Dijalankan manual: Actions → Watermark foto lama → Run workflow.
+#   cek       = hanya menghitung foto yang belum diberi watermark, tidak mengubah apa pun
+#   jalankan  = backup DB + bucket foto, periksa backup, lalu beri watermark. Backup gagal = berhenti.
+# Aman diulang: foto yang sudah selesai dilewati. Memakai Secrets VPS yang sama dengan masterpro.yml.
+name: Watermark foto lama
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "cek = hitung saja, jalankan = backup lalu beri watermark"
+        type: choice
+        options: [ cek, jalankan ]
+        default: cek
+
+concurrency:
+  group: masterpro-${{ github.ref }}   # antre dengan deploy, tidak pernah berjalan bersamaan
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  watermark:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - name: Siapkan SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName ${{ secrets.VPS_HOST }}
+            Port ${{ secrets.VPS_PORT }}
+            User ${{ secrets.VPS_USER }}
+            IdentityFile ~/.ssh/id_deploy
+            ServerAliveInterval 30
+          EOF
+
+      - name: Cek atau jalankan watermark
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          # shellcheck disable=SC2029  # MODE hanya cek/jalankan (input choice)
+          ssh vps "MODE='$MODE' bash -s" <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          umask 077
+          cd /opt/masterpro
+          DC="docker compose -f docker-compose.prod.yml --env-file .env"
+          RCLONE_IMAGE=rclone/rclone:1.76.1
+
+          env_value() { sed -n "s/^$1=//p" .env | tail -n 1; }
+          count_old() { $DC exec -T mp-backend /app/api watermark-photos --dry-run 2>/dev/null | sed -n 's/^Dry-run: \([0-9]*\) foto.*/\1/p'; }
+          rclone() {
+            docker run --rm --network masterpro_internal --user "$(id -u):$(id -g)" -v "$PWD/$backup/foto:/foto" \
+              -e RCLONE_CONFIG=/dev/null -e RCLONE_CONFIG_S3_TYPE -e RCLONE_CONFIG_S3_PROVIDER -e RCLONE_CONFIG_S3_ENDPOINT \
+              -e RCLONE_CONFIG_S3_REGION -e RCLONE_CONFIG_S3_ACCESS_KEY_ID -e RCLONE_CONFIG_S3_SECRET_ACCESS_KEY \
+              "$RCLONE_IMAGE" "$@"
+          }
+
+          main() {
+            total=$(count_old) || true
+            [ -n "$total" ] || { echo "GAGAL: jumlah foto tidak terbaca. Tidak ada yang diubah."; exit 1; }
+            echo "Foto yang belum ada watermark: $total"
+            if [ "$MODE" != jalankan ]; then echo "Mode cek: tidak ada yang diubah."; return; fi
+            if [ "$total" -eq 0 ]; then echo "Semua foto sudah ada watermark."; return; fi
+
+            export RCLONE_CONFIG_S3_TYPE=s3 RCLONE_CONFIG_S3_PROVIDER=Other RCLONE_CONFIG_S3_ENDPOINT=http://mp-rustfs:9000
+            export RCLONE_CONFIG_S3_REGION RCLONE_CONFIG_S3_ACCESS_KEY_ID RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+            RCLONE_CONFIG_S3_REGION=$(env_value S3_REGION)
+            RCLONE_CONFIG_S3_ACCESS_KEY_ID=$(env_value S3_ACCESS_KEY)
+            RCLONE_CONFIG_S3_SECRET_ACCESS_KEY=$(env_value S3_SECRET_KEY)
+            bucket=s3:$(env_value S3_BUCKET)
+            backup=backups/watermark-$(date -u +%Y%m%d-%H%M%S)
+            mkdir -p "$backup/foto"
+
+            # Ruang disk: salinan backup + foto baru, ditambah cadangan 1 GB.
+            bytes=$(rclone size --json "$bucket" 2>/dev/null | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p') || true
+            free=$(( $(df -Pk . | awk 'NR==2 {print $4}') * 1024 ))
+            if [ -z "$bytes" ] || [ "$free" -lt $(( bytes * 2 + 1073741824 )) ]; then
+              echo "GAGAL: ukuran foto tidak terbaca atau ruang disk kurang. Tidak ada yang diubah."; exit 1
+            fi
+
+            $DC exec -T mp-postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup/db.dump"
+            $DC exec -T mp-postgres pg_restore -l < "$backup/db.dump" | grep 'TABLE DATA public property_images' > /dev/null
+            rclone copy -q "$bucket" /foto
+            rclone check -q --one-way "$bucket" /foto
+            echo "Backup selesai dan sudah diperiksa: /opt/masterpro/$backup ($(find "$backup/foto" -type f | wc -l) file)"
+
+            # Log lengkap disimpan di server; log Actions bisa dibaca umum, jadi alamat foto disamarkan.
+            status=0
+            $DC exec -T mp-backend /app/api watermark-photos > "$backup/watermark.log" 2>&1 || status=$?
+            sed -E 's#properties/[^" ]+#properties/***#g' "$backup/watermark.log" | tail -n 20
+
+            $DC exec -T mp-web node -e '
+              fetch("http://127.0.0.1:3000/internal/revalidate", { method: "POST",
+                headers: { "content-type": "application/json", "x-revalidate-secret": process.env.REVALIDATE_SECRET },
+                body: JSON.stringify({ all: true, tags: ["properties:list"] }) })
+              .then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))' || echo "Cache website belum disegarkan; tampil sendiri dalam beberapa menit."
+            echo "Sisa foto tanpa watermark: $(count_old)"
+            exit "$status"
+          }
+          main < /dev/null
+          EOF

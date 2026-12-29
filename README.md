@@ -127,6 +127,7 @@ Rollback: ubah `IMAGE_TAG` di `/opt/masterpro/.env` ke SHA sebelumnya (atau `cp 
 
 ```
 .github/workflows/masterpro.yml   CI/CD
+.github/workflows/watermark-foto-lama.yml   manual: watermark foto lama (PRD §17.5)
 masterpro-web/                    Next.js — website katalog (masterpro.co.id)
 masterpro-dashboard/              Next.js — landing program agen + dashboard (agen.masterpro.co.id)
 masterpro-backend/                Go API
