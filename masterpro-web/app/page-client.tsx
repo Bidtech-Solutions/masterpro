@@ -24,8 +24,6 @@ import useEmblaCarousel from "embla-carousel-react";
 import { useTranslations } from "next-intl";
 import {
   Children,
-  cloneElement,
-  isValidElement,
   useCallback,
   useEffect,
   useRef,
@@ -95,24 +93,13 @@ const mobileArrow =
 function PropertyCarousel({ heading, seeAllHref, children, variant = "light" }: PropertyCarouselProps) {
   const t = useTranslations("common");
   const [ref, api] = useEmblaCarousel({ align: "start", slidesToScroll: 1, loop: true });
-  const [canPrev, setCanPrev] = useState(true);
-  const [canNext, setCanNext] = useState(true);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
   const [selected, setSelected] = useState(0);
-  const rawSlides = Children.toArray(children);
-  const count = rawSlides.length;
-  // Jika kartu listing ada 2 atau 3 (misal data demo sewa), gandakan kartu agar Embla memiliki
-  // slide yang cukup (4 atau 6) untuk melakukan looping scroll tanpa batas.
-  const slides =
-    count > 1 && count <= 3
-      ? [
-          ...rawSlides,
-          ...rawSlides.map((child, i) =>
-            isValidElement(child)
-              ? cloneElement(child, { key: `dup-${i}` } as Record<string, unknown>)
-              : child,
-          ),
-        ]
-      : rawSlides;
+  // Embla otomatis berhenti berputar bila kartu tidak cukup mengisi lebar; kartu tidak digandakan
+  // agar listing yang sama tidak tampil dua kali.
+  const slides = Children.toArray(children);
+  const count = slides.length;
   const update = useCallback(() => {
     if (!api) return;
     setCanPrev(api.canScrollPrev());
@@ -158,6 +145,7 @@ function PropertyCarousel({ heading, seeAllHref, children, variant = "light" }: 
             className={cn(
               "absolute top-1/2 -left-3 z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-navy-900 shadow-lg transition-all duration-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-95 sm:-left-5 sm:flex",
               !canPrev && "pointer-events-none opacity-40",
+              !canPrev && !canNext && "sm:hidden",
             )}
             onClick={() => api?.scrollPrev()}
             disabled={!canPrev}
@@ -189,6 +177,7 @@ function PropertyCarousel({ heading, seeAllHref, children, variant = "light" }: 
             className={cn(
               "absolute top-1/2 -right-3 z-20 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-navy-900 shadow-lg transition-all duration-200 hover:border-blue-600 hover:bg-blue-600 hover:text-white active:scale-95 sm:-right-5 sm:flex",
               !canNext && "pointer-events-none opacity-40",
+              !canPrev && !canNext && "sm:hidden",
             )}
             onClick={() => api?.scrollNext()}
             disabled={!canNext}
@@ -211,8 +200,8 @@ function PropertyCarousel({ heading, seeAllHref, children, variant = "light" }: 
               <LuChevronLeft className="size-5" aria-hidden />
             </button>
             <div className="flex items-center gap-1.5">
-              {rawSlides.map((_, i) => {
-                const active = selected % count === i;
+              {slides.map((_, i) => {
+                const active = selected === i;
                 return (
                   <button
                     key={i}
