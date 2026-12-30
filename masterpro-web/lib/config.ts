@@ -112,7 +112,7 @@ export const serviceCity = {
     { value: "Lubuk Baja", label: "Lubuk Baja (Nagoya, Windsor)" },
     { value: "Batu Ampar", label: "Batu Ampar (Harbour Bay, Jodoh)" },
     { value: "Bengkong", label: "Bengkong (Golden Prawn, Harapan Indah)" },
-    { value: "Sekupang", label: "Sekupang (Tibang, Tanjung Pinggir)" },
+    { value: "Sekupang", label: "Sekupang (Tiban, Tanjung Pinggir)" },
     { value: "Nongsa", label: "Nongsa (Kabil, Resort, Bandara Hang Nadim)" },
     { value: "Batu Aji", label: "Batu Aji (Mitra Raya 2, Tanjung Uncang)" },
     { value: "Sagulung", label: "Sagulung (Tunas Regency, Tembesi)" },
