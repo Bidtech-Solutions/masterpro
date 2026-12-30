@@ -232,6 +232,17 @@ func TestAPIIntegration(t *testing.T) {
 
 		expect(do("GET", "/api/v1/auth/me", "", nil, false), 401, "UNAUTHENTICATED")
 		expect(do("GET", "/api/v1/auth/me", "", cookies, false), 200, `"email":"admin@masterpro.co.id"`)
+		// Tombol akun header website (API.md §8.5): identitas ringkas saja, tanpa email.
+		if w := do("GET", "/api/v1/auth/session", "", cookies, false); w.Code != 200 ||
+			!strings.Contains(w.Body.String(), `"role":"admin"`) || strings.Contains(w.Body.String(), "email") {
+			t.Fatalf("session saat login = %d %s", w.Code, w.Body.String())
+		}
+		expect(do("GET", "/api/v1/auth/session", "", nil, false), 200, `{"user":null,"can_refresh":false}`)
+		for _, c := range cookies {
+			if c.Name == "mp_refresh" {
+				expect(do("GET", "/api/v1/auth/session", "", []*http.Cookie{c}, false), 200, `{"user":null,"can_refresh":true}`)
+			}
+		}
 		expect(do("POST", "/api/v1/auth/login", `{"email":"budi@x.id","password":"Rahasia123"}`, cookies, false), 409, "ALREADY_AUTHENTICATED")
 		expect(do("POST", "/api/v1/auth/refresh", "", cookies, false), 403, "CSRF_HEADER_MISSING")
 
@@ -241,6 +252,7 @@ func TestAPIIntegration(t *testing.T) {
 
 		expect(do("POST", "/api/v1/auth/logout", "", fresh, true), 204, "")
 		expect(do("GET", "/api/v1/auth/me", "", fresh, false), 401, "UNAUTHENTICATED")
+		expect(do("GET", "/api/v1/auth/session", "", fresh, false), 401, "UNAUTHENTICATED")
 	})
 
 	t.Run("pendaftaran agen dengan sponsor sampai login", func(t *testing.T) {

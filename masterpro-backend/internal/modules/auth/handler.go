@@ -97,6 +97,27 @@ func (h *Handler) Me(c *gin.Context) {
 	response.OK(c, user.ToResponse(u, h.mediaURL))
 }
 
+// SessionStatus GET /auth/session tanpa cookie access: 200 dengan user null, bukan 401 (API.md §8.5).
+func (h *Handler) SessionStatus(c *gin.Context) {
+	if access, _ := c.Cookie(middleware.CookieAccess); access != "" {
+		return // lanjut ke middleware auth lalu SessionUser
+	}
+	refresh, _ := c.Cookie(middleware.CookieRefresh)
+	response.OK(c, SessionResponse{CanRefresh: refresh != ""})
+	c.Abort()
+}
+
+// SessionUser GET /auth/session untuk sesi yang masih berlaku.
+func (h *Handler) SessionUser(c *gin.Context) {
+	u, err := h.svc.Me(c.Request.Context(), middleware.CurrentPrincipal(c).UserID)
+	if err != nil {
+		response.Error(c, err)
+		return
+	}
+	r := user.ToResponse(u, h.mediaURL)
+	response.OK(c, SessionResponse{User: &SessionUser{Name: r.Name, Role: string(r.Role), AvatarURL: r.AvatarURL}})
+}
+
 func (h *Handler) setCookies(c *gin.Context, s *Session) {
 	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(middleware.CookieAccess, s.AccessToken, maxAge(s.AccessExpiresAt), "/", "", h.cookieSecure, true)

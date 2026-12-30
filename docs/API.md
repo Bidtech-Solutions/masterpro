@@ -38,7 +38,7 @@ Konteks produk, aturan bisnis, dan skema database: lihat [`PRD.md`](./PRD.md) (�
 | Item | Ketetapan |
 |---|---|
 | Base URL produksi | `https://masterpro.co.id/api/v1` (dipakai `masterpro-web`) dan `https://agen.masterpro.co.id/api/v1` (dipakai `masterpro-dashboard`, same-origin; backend yang sama, PRD §10.1) |
-| Base URL lokal | `http://localhost/api/v1` dan `http://agen.localhost/api/v1` (via Traefik) · internal Docker: `http://mp-backend:8080/api/v1` |
+| Base URL lokal | `http://localhost/api/v1` dan `http://agen.localhost/api/v1` (via Traefik; juga `masterpro.localhost` dan `agen.masterpro.localhost`) · internal Docker: `http://mp-backend:8080/api/v1` |
 | Versi | Prefix path `/api/v1`. Perubahan *breaking* → `/api/v2`. Penambahan field opsional bukan breaking. |
 | Format | `application/json; charset=utf-8`, kecuali upload (`multipart/form-data`) dan ekspor (`.xlsx`). |
 | Penamaan field | `snake_case` |
@@ -716,6 +716,17 @@ Body kosong. **200** → cookie baru; `data: { "access_expires_at": "..." }`. **
 ### 8.4 `GET /auth/me` 🔐
 
 **200** → `data: User`.
+
+### 8.5 `GET /auth/session` 🌐 (cookie `mp_access`/`mp_refresh` bila ada)
+
+Status login untuk tombol akun di header website (PRD WEB-G-01), dipanggil dari `masterpro.co.id` ke host dashboard dengan `credentials: 'include'`. Pengunjung tanpa sesi mendapat **200**, bukan 401.
+
+```json
+{ "success": true, "data": { "user": { "name": "Budi Santoso", "role": "agent", "avatar_url": "/media/avatars/…webp" }, "can_refresh": false } }
+```
+
+- Tanpa cookie access: `user: null`; `can_refresh: true` bila cookie refresh masih ada → klien memanggil `POST /auth/refresh` sekali lalu mengulang.
+- Cookie access tidak berlaku lagi: error sama dengan §8.4 (`401`/`403`); klien menganggap belum login.
 
 ---
 

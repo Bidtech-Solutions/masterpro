@@ -43,6 +43,9 @@ export const site = {
 /** Tujuan tombol "Masuk" di website (halaman login dashboard). */
 export const dashboardLoginUrl = `${site.dashboardUrl}/login`;
 
+/** Tujuan menu "Dashboard" pada foto profil di header. */
+export const dashboardHomeUrl = `${site.dashboardUrl}/home`;
+
 // ───── navigation ─────
 
 /** Path halaman publik (PRD §5.0). Tanpa prefix bahasa. */

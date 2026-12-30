@@ -7,15 +7,15 @@ import { Inter, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { type IconType } from "react-icons";
 import { FaFacebookF, FaInstagram, FaTiktok, FaWhatsapp } from "react-icons/fa6";
-import { LuArrowRight, LuLogIn, LuMail, LuMapPin, LuPhone } from "react-icons/lu";
+import { LuArrowRight, LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 
 import "@/styles/globals.css";
 
 import { JsonLd } from "@/components/json-ld";
 import { NavigationTracker } from "@/components/navigation-tracker";
-import { MobileMenu, NavLinks } from "@/components/mobile-menu";
+import { HeaderAccount } from "@/components/header-account";
+import { NavLinks } from "@/components/mobile-menu";
 import {
-  dashboardLoginUrl,
   footerPropertyLinks,
   paths,
   popularDistricts,
@@ -45,26 +45,6 @@ gtag('config', ${JSON.stringify(id)});`}
   );
 }
 
-/**
- * Tombol ikon "Masuk" di header website (PRD WEB-G-01): label untuk pembaca layar + tooltip.
- * Sejak v1.1 dashboard berada di subdomain sendiri dan cookie sesi bersifat host-only, sehingga website
- * tidak pernah mengetahui status login: tombol ini selalu menuju halaman login dashboard (PRD §10.1, §12.2).
- */
-export async function HeaderAuthButton() {
-  const t = await getTranslations("nav");
-  return (
-    <a
-      href={dashboardLoginUrl}
-      rel="noopener"
-      aria-label={t("login")}
-      title={t("login")}
-      className="inline-flex size-10 items-center justify-center rounded-md bg-blue-600 text-white shadow-card transition-all hover:bg-blue-700 hover:shadow-card-hover active:scale-95"
-    >
-      <LuLogIn className="size-5" aria-hidden />
-    </a>
-  );
-}
-
 /** Header website (PRD WEB-G-01, DESIGN.md §0). */
 export async function SiteHeader() {
   const t = await getTranslations("nav");
@@ -90,10 +70,7 @@ export async function SiteHeader() {
         <nav className="hidden md:block" aria-label={t("mainNav")}>
           <NavLinks />
         </nav>
-        <div className="flex items-center gap-3 md:gap-4">
-          <HeaderAuthButton />
-          <MobileMenu />
-        </div>
+        <HeaderAccount />
       </div>
     </header>
   );

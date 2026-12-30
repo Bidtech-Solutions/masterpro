@@ -12,7 +12,7 @@ import { PropertyCard } from "@/components/property-card";
 import { getPublicAgentProfile, listPublicProperties } from "@/lib/api-server";
 import { agentListingPageSize, paths, serviceCity, site } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
-import { whatsappUrl } from "@/lib/utils";
+import { initials, whatsappUrl } from "@/lib/utils";
 import type { PublicAgentProfile } from "@/types/property";
 
 // Profil dan listing dibaca langsung dari API (tanpa cache), sama seperti halaman Agen dan katalog.
@@ -102,15 +102,6 @@ export default async function AgentProfilePage({ params, searchParams }: PagePro
       </section>
     </>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 /** Pita profil: foto, nama & peran, kotak Listing/Jual/Sewa, dan tombol WhatsApp. */

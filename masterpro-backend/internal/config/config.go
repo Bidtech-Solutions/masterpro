@@ -65,7 +65,7 @@ func Load() (Config, error) {
 	env := r.str("APP_ENV", "development")
 	defaultCORSOrigins := ""
 	if env == "development" {
-		defaultCORSOrigins = "http://localhost,http://agen.localhost"
+		defaultCORSOrigins = "http://localhost,http://masterpro.localhost,http://agen.localhost"
 	}
 	c := Config{
 		Env:      env,

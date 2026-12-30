@@ -2,7 +2,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 
 import { site } from "@/lib/config";
-import { cn } from "@/lib/utils";
+import { cn, initials } from "@/lib/utils";
 import type { PropertyDetailAgent } from "@/types/property";
 
 /**
@@ -15,15 +15,6 @@ function agentContact(agent: PropertyDetailAgent | null | undefined) {
     name: agent?.name || "MasterPro",
     whatsappNumber: agent?.whatsapp_number || site.contact.whatsappAdmin,
   };
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 /**

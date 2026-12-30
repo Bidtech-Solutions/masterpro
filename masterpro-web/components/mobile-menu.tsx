@@ -1,6 +1,6 @@
 "use client";
 
-import { LuLogIn, LuMenu, LuX } from "react-icons/lu";
+import { LuLayoutDashboard, LuLogIn, LuLogOut, LuMenu, LuX } from "react-icons/lu";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Suspense, useEffect, useState } from "react";
 
-import { dashboardLoginUrl, headerNav, paths, site } from "@/lib/config";
+import { dashboardHomeUrl, dashboardLoginUrl, headerNav, paths, site } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
 interface NavLinksProps {
@@ -70,8 +70,8 @@ function NavList({ orientation = "horizontal", onNavigate, activeType }: NavLink
   );
 }
 
-/** Menu hamburger untuk layar < md (PRD WEB-G-01). Tombol Masuk menuju dashboard di subdomain agen. */
-export function MobileMenu() {
+/** Menu hamburger untuk layar < md (PRD WEB-G-01): Masuk, atau Dashboard + Keluar bila sedang login. */
+export function MobileMenu({ loggedIn, onLogout }: { loggedIn: boolean; onLogout: () => Promise<void> }) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
 
@@ -131,16 +131,30 @@ export function MobileMenu() {
               <NavLinks orientation="vertical" onNavigate={() => setOpen(false)} />
             </nav>
 
-            <div className="mt-auto border-t border-slate-100 pt-5">
+            <div className="mt-auto flex flex-col gap-3 border-t border-slate-100 pt-5">
               <a
-                href={dashboardLoginUrl}
+                href={loggedIn ? dashboardHomeUrl : dashboardLoginUrl}
                 rel="noopener"
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 font-display text-body-sm font-bold text-white shadow-card transition-all hover:bg-blue-700 active:scale-95"
               >
-                <LuLogIn className="size-4" aria-hidden />
-                {t("login")}
+                {loggedIn ? (
+                  <LuLayoutDashboard className="size-4" aria-hidden />
+                ) : (
+                  <LuLogIn className="size-4" aria-hidden />
+                )}
+                {t(loggedIn ? "dashboard" : "login")}
               </a>
+              {loggedIn ? (
+                <button
+                  type="button"
+                  onClick={() => void onLogout().then(() => setOpen(false))}
+                  className="flex items-center justify-center gap-2 rounded-md border border-slate-300 px-4 py-2.5 font-display text-body-sm font-bold text-red-600 transition-colors hover:bg-red-50"
+                >
+                  <LuLogOut className="size-4" aria-hidden />
+                  {t("logout")}
+                </button>
+              ) : null}
             </div>
           </div>
         </div>

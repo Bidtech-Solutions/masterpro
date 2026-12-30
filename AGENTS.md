@@ -46,7 +46,7 @@ make test-integration                                # + test Postgres (DB maste
 make migrate-new name=add_xxx                        # membuat pasangan file migrasi baru
 ```
 
-URL lokal: `http://localhost` · `http://agen.localhost` (landing agen) · `http://agen.localhost/home` (`http://localhost/dashboard` dialihkan 301) · `http://localhost/api/v1/health` (API juga di `http://agen.localhost/api/v1`) · `http://localhost/media/...`.
+URL lokal (pasangan `http://masterpro.localhost` + `http://agen.masterpro.localhost` juga aktif dan diperlukan untuk menguji foto profil di header website): `http://localhost` · `http://agen.localhost` (landing agen) · `http://agen.localhost/home` (`http://localhost/dashboard` dialihkan 301) · `http://localhost/api/v1/health` (API juga di `http://agen.localhost/api/v1`) · `http://localhost/media/...`.
 
 Pola acuan saat membuat modul baru: backend `internal/modules/auth` (lengkap dengan test) dan `internal/modules/property` (query publik); frontend `app/page.tsx` (Server Component + `lib/api-server.ts`) dan `app/login/page-client.tsx` (Client Component + `lib/api/client.ts`). Status tiap modul backend tertulis di `doc.go`-nya.
 

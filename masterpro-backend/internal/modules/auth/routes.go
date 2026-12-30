@@ -15,4 +15,5 @@ func RegisterRoutes(v1 *gin.RouterGroup, h *Handler, authed gin.HandlerFunc) {
 	g.POST("/refresh", middleware.RateLimitByIP(middleware.NewLimiter(30, time.Minute, 30)), h.Refresh)
 	g.POST("/logout", authed, h.Logout)
 	g.GET("/me", authed, h.Me)
+	g.GET("/session", h.SessionStatus, authed, h.SessionUser)
 }

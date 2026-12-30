@@ -19,6 +19,19 @@ type LoginResponse struct {
 	AccessExpiresAt time.Time     `json:"access_expires_at"`
 }
 
+// SessionUser identitas ringkas untuk tombol akun di header website.
+type SessionUser struct {
+	Name      string  `json:"name"`
+	Role      string  `json:"role"`
+	AvatarURL *string `json:"avatar_url"`
+}
+
+// SessionResponse data GET /auth/session. User nil berarti belum login.
+type SessionResponse struct {
+	User       *SessionUser `json:"user"`
+	CanRefresh bool         `json:"can_refresh"`
+}
+
 // RefreshResponse data POST /auth/refresh.
 type RefreshResponse struct {
 	AccessExpiresAt time.Time `json:"access_expires_at"`

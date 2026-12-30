@@ -41,6 +41,8 @@ Login admin awal memakai `SEED_ADMIN_EMAIL` dan `SEED_ADMIN_PASSWORD` di `.env`.
 
 Web, dashboard, dan backend berjalan dengan hot reload (`next dev`, `air`). Setelah mengubah `package.json`/`go.mod`: `docker compose up -d --build web dashboard backend`.
 
+> Untuk menguji foto profil di header website, buka `http://masterpro.localhost` dan login di `http://agen.masterpro.localhost` (isi `NEXT_PUBLIC_DASHBOARD_URL` seperti `.env.example`). Pasangan `localhost`/`agen.localhost` dianggap dua situs berbeda oleh browser sehingga status login tidak terbaca.
+>
 > `*.localhost` otomatis mengarah ke 127.0.0.1 di Chrome, Edge, Firefox, dan curl. Bila browser Anda tidak, tambahkan `127.0.0.1 agen.localhost` ke file hosts.
 
 ## Perintah harian

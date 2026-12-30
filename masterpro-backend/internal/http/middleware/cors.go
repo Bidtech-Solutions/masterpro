@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// CORS hanya relevan di development (produksi same-origin lewat Traefik).
+// CORS mengizinkan origin terdaftar; di produksi dipakai tombol akun header website (PRD §10.1).
 func CORS(allowed []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		origin := c.GetHeader("Origin")

@@ -18,7 +18,7 @@ func TestLoadCORSOrigins(t *testing.T) {
 		name, env, origins string
 		want               []string
 	}{
-		{"default lokal", "development", "", []string{"http://localhost", "http://agen.localhost"}},
+		{"default lokal", "development", "", []string{"http://localhost", "http://masterpro.localhost", "http://agen.localhost"}},
 		{"override lokal", "development", "http://localhost:3000", []string{"http://localhost:3000"}},
 		{"produksi tanpa konfigurasi", "production", "", nil},
 		{"produksi terkonfigurasi", "production", "https://masterpro.co.id", []string{"https://masterpro.co.id"}},

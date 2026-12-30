@@ -9,7 +9,7 @@ import { LuHouse } from "react-icons/lu";
 import { getPublicAgents } from "@/lib/api-server";
 import { companyAgentSlug, paths, site } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
-import { whatsappUrl } from "@/lib/utils";
+import { initials, whatsappUrl } from "@/lib/utils";
 
 // Data agen dan jumlah listing dibaca langsung dari API (tanpa cache), sama seperti katalog.
 export const dynamic = "force-dynamic";
@@ -62,15 +62,6 @@ export default async function AgentsPage() {
 }
 
 type AgentPhoto = { kind: "logo" } | { kind: "photo"; url: string } | { kind: "initials" };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 /** Kartu agen (DESIGN.md §7.1 Agen): foto, nama, jumlah listing tayang, WhatsApp, dan Lihat info agen. */
 function AgentCard({

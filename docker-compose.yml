@@ -39,7 +39,7 @@ services:
     depends_on: [backend]
     labels:
       - traefik.enable=true
-      - traefik.http.routers.mp-web.rule=Host(`localhost`) || Host(`127.0.0.1`)
+      - traefik.http.routers.mp-web.rule=Host(`localhost`) || Host(`masterpro.localhost`) || Host(`127.0.0.1`)
       - traefik.http.routers.mp-web.entrypoints=web
       - traefik.http.routers.mp-web.priority=10
       - traefik.http.services.mp-web.loadbalancer.server.port=3000
@@ -47,7 +47,7 @@ services:
       - traefik.http.middlewares.mp-old-dash.redirectregex.regex=^https?://[^/]+/dashboard(.*)
       - traefik.http.middlewares.mp-old-dash.redirectregex.replacement=http://${DASHBOARD_DOMAIN}/dashboard$${1}
       - traefik.http.middlewares.mp-old-dash.redirectregex.permanent=true
-      - traefik.http.routers.mp-old-dash.rule=(Host(`localhost`) || Host(`127.0.0.1`)) && PathPrefix(`/dashboard`)
+      - traefik.http.routers.mp-old-dash.rule=(Host(`localhost`) || Host(`masterpro.localhost`) || Host(`127.0.0.1`)) && PathPrefix(`/dashboard`)
       - traefik.http.routers.mp-old-dash.entrypoints=web
       - traefik.http.routers.mp-old-dash.priority=80
       - traefik.http.routers.mp-old-dash.middlewares=mp-old-dash
@@ -66,7 +66,7 @@ services:
     depends_on: [backend]
     labels:
       - traefik.enable=true
-      - traefik.http.routers.mp-dash.rule=Host(`${DASHBOARD_DOMAIN}`)
+      - traefik.http.routers.mp-dash.rule=Host(`${DASHBOARD_DOMAIN}`) || Host(`agen.masterpro.localhost`)
       - traefik.http.routers.mp-dash.entrypoints=web
       - traefik.http.routers.mp-dash.priority=10
       - traefik.http.services.mp-dash.loadbalancer.server.port=3000
@@ -90,11 +90,11 @@ services:
     labels:
       - traefik.enable=true
       # API dapat dipanggil dari kedua host (same-origin untuk web dan dashboard, PRD §10.1)
-      - traefik.http.routers.mp-api.rule=(Host(`localhost`) || Host(`127.0.0.1`)) && PathPrefix(`/api`)
+      - traefik.http.routers.mp-api.rule=(Host(`localhost`) || Host(`masterpro.localhost`) || Host(`127.0.0.1`)) && PathPrefix(`/api`)
       - traefik.http.routers.mp-api.entrypoints=web
       - traefik.http.routers.mp-api.priority=50
       - traefik.http.routers.mp-api.service=mp-api
-      - traefik.http.routers.mp-dash-api.rule=Host(`${DASHBOARD_DOMAIN}`) && PathPrefix(`/api`)
+      - traefik.http.routers.mp-dash-api.rule=(Host(`${DASHBOARD_DOMAIN}`) || Host(`agen.masterpro.localhost`)) && PathPrefix(`/api`)
       - traefik.http.routers.mp-dash-api.entrypoints=web
       - traefik.http.routers.mp-dash-api.priority=50
       - traefik.http.routers.mp-dash-api.service=mp-api
@@ -145,7 +145,7 @@ services:
       - traefik.http.middlewares.mp-media-headers.headers.customrequestheaders.Authorization=
       - traefik.http.middlewares.mp-media-headers.headers.contenttypenosniff=true
       - traefik.http.middlewares.mp-media-headers.headers.contentsecuritypolicy=sandbox
-      - traefik.http.routers.mp-media.rule=(Host(`localhost`) || Host(`127.0.0.1`) || Host(`${DASHBOARD_DOMAIN}`)) && (PathPrefix(`/media/properties/`) || PathPrefix(`/media/avatars/`)) && (Method(`GET`) || Method(`HEAD`))
+      - traefik.http.routers.mp-media.rule=(Host(`localhost`) || Host(`masterpro.localhost`) || Host(`127.0.0.1`) || Host(`${DASHBOARD_DOMAIN}`) || Host(`agen.masterpro.localhost`)) && (PathPrefix(`/media/properties/`) || PathPrefix(`/media/avatars/`)) && (Method(`GET`) || Method(`HEAD`))
       - traefik.http.routers.mp-media.priority=50
       - traefik.http.routers.mp-media.middlewares=mp-media-headers,mp-media-strip,mp-media-bucket
       - traefik.http.routers.mp-media.service=mp-media
