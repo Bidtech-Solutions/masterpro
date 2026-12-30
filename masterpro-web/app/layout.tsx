@@ -6,8 +6,8 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Inter, Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { type IconType } from "react-icons";
-import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa6";
-import { LuLogIn, LuMail, LuMapPin, LuPhone } from "react-icons/lu";
+import { FaFacebookF, FaInstagram, FaTiktok, FaWhatsapp } from "react-icons/fa6";
+import { LuArrowRight, LuLogIn, LuMail, LuMapPin, LuPhone } from "react-icons/lu";
 
 import "@/styles/globals.css";
 
@@ -23,6 +23,7 @@ import {
   site,
 } from "@/lib/config";
 import { organizationJsonLd } from "@/lib/seo";
+import { whatsappUrl } from "@/lib/utils";
 
 /** Google Analytics 4 (gtag.js). Hanya website publik; nonaktif bila NEXT_PUBLIC_GA_ID kosong. */
 export function GoogleAnalytics() {
@@ -95,6 +96,81 @@ export async function SiteHeader() {
         </div>
       </div>
     </header>
+  );
+}
+
+/** Banner ajakan di atas footer semua halaman (PRD WEB-G-07, DESIGN.md §0). */
+async function CtaBanner() {
+  const t = await getTranslations("ctaBanner");
+  const button =
+    "inline-flex h-[54px] items-center justify-center gap-2.5 rounded-md px-6 font-display text-base font-bold transition-all active:scale-95";
+  return (
+    <section aria-labelledby="cta-banner-title" className="bg-white py-10 md:py-14 lg:py-18">
+      <div className="container-page relative">
+        <div className="relative h-60 overflow-hidden rounded-t-[20px] sm:h-96 lg:absolute lg:inset-y-0 lg:right-8 lg:h-auto lg:w-[65%] lg:rounded-l-none lg:rounded-r-3xl">
+          <Image
+            src="/images/cta-serah-kunci.jpg"
+            alt={t("imageAlt")}
+            fill
+            sizes="(max-width: 1024px) 100vw, 800px"
+            className="object-cover"
+          />
+          {/* Foto memudar ke putih: ke bawah di layar kecil, ke kiri di desktop. */}
+          <div className="absolute -inset-px bg-[linear-gradient(180deg,transparent_68%,rgb(255_255_255/0.6)_88%,white_97%)] lg:bg-[linear-gradient(90deg,white,rgb(255_255_255/0.92)_9%,rgb(255_255_255/0.45)_20%,transparent_33%)]" />
+          <svg
+            viewBox="0 0 220 270"
+            className="absolute right-[22px] bottom-6 hidden h-[130px] w-[106px] lg:block"
+            aria-hidden
+          >
+            <defs>
+              <linearGradient id="cta-pin" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" className="[stop-color:var(--color-sky-300)]" />
+                <stop offset="1" className="[stop-color:var(--color-blue-600)]" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#cta-pin)"
+              fillRule="evenodd"
+              d="M110 0C49 0 0 49 0 110C0 176 62 214 110 270C158 214 220 176 220 110C220 49 171 0 110 0ZM110 54A56 56 0 1 1 110 166A56 56 0 1 1 110 54Z"
+            />
+          </svg>
+        </div>
+        <div className="relative pt-3 lg:flex lg:min-h-[420px] lg:flex-col lg:items-start lg:justify-center lg:pt-0 xl:min-h-[480px]">
+          <h2
+            id="cta-banner-title"
+            className="font-display text-[2.125rem] leading-[1.2] font-extrabold tracking-tight text-navy-900 lg:text-[2.5rem] xl:text-[3.25rem] xl:leading-[1.15]"
+          >
+            <span className="block">{t("titleLine1")}</span>
+            <span className="block">{t("titleLine2")}</span>
+            <span className="block font-accent text-[1.12em] font-normal text-blue-600 italic">
+              {t("titleAccent")}
+            </span>
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 lg:max-w-[300px] xl:mt-5 xl:max-w-[390px] xl:text-lg">
+            {t("description")}
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-8">
+            <a
+              href={whatsappUrl(site.contact.whatsappAdmin, t("whatsappMessage"))}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${button} bg-blue-600 text-white shadow-card hover:bg-blue-700 hover:shadow-card-hover`}
+            >
+              <FaWhatsapp className="size-5" aria-hidden />
+              {t("whatsapp")}
+            </a>
+            <a
+              href={site.dashboardUrl}
+              rel="noopener"
+              className={`${button} border border-slate-300 bg-white text-blue-700 hover:border-blue-600 hover:bg-blue-50`}
+            >
+              {t("joinAgent")}
+              <LuArrowRight className="size-[18px]" aria-hidden />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -344,6 +420,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main id="konten" className="flex-1">
             {children}
           </main>
+          <CtaBanner />
           <SiteFooter />
         </NextIntlClientProvider>
         <JsonLd data={organizationJsonLd()} />

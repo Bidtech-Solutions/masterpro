@@ -79,6 +79,18 @@ const messages = {
     social: "Media sosial MasterPro di {name}",
     popularAreas: "Area Populer {city}",
   },
+  ctaBanner: {
+    titleLine1: "Jual atau sewakan",
+    titleLine2: "properti Anda",
+    titleAccent: "bersama MasterPro",
+    description:
+      "Rumah, apartemen, ruko, gudang, dan lahan di Batam. Ceritakan propertinya, tim kantor bantu pasarkan.",
+    whatsapp: "Titip lewat WhatsApp",
+    whatsappMessage:
+      "Halo Admin MasterPro, saya ingin titip properti untuk dijual/disewakan. Tipe properti: … Lokasi: …",
+    joinAgent: "Jadi agen",
+    imageAlt: "Jabat tangan di depan miniatur rumah sambil menyerahkan kunci",
+  },
   home: {
     heroTitle: "Tanyakan Properti Impianmu ke",
     heroTitleSuffix: "Properti",
@@ -103,9 +115,6 @@ const messages = {
     landAccent: "Lahan",
     partnersTitle: "Mitra",
     partnersAccent: "Kami",
-    popularTitle: "Jelajahi Properti Paling Banyak Dilihat Pekan Ini",
-    popularSubtitle: "Dapatkan referensi hunian dan investasi terbaik di lokasi yang paling berkembang.",
-    popularCta: "Lihat Properti Populer",
     heroImageAlt: "Rumah modern dua lantai dengan jendela kaca besar dan halaman rumput saat senja",
   },
   properties: {
@@ -243,10 +252,6 @@ const messages = {
     similarTitle: "Properti Serupa di {city}",
     similarSubtitle: "Pilihan rekomendasi properti lain di area dan rentang harga sejenis",
     similarSeeAll: "Lihat Semua Properti",
-    popularBannerTitle: "Jelajahi Properti Paling Banyak Dilihat Pekan Ini",
-    popularBannerDesc:
-      "Rekomendasi pilihan properti primadona di Batam dengan lokasi strategis dan nilai investasi terbaik.",
-    popularBannerCta: "Lihat Properti Populer",
     photoCountOverlay: "+{count} Foto",
     viewAllPhotos: "Lihat Semua Foto",
     photoModalTitle: "Galeri Foto Properti",
