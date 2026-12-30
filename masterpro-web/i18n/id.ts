@@ -152,7 +152,6 @@ const messages = {
     title: "Agen",
     titleAccent: "MasterPro",
     subtitle: "Kenali agen properti MasterPro di Batam dan lihat listing yang mereka pasarkan.",
-    listingCount: "{count, plural, =0 {Belum ada listing tayang} other {# listing tayang}}",
     officeRole: "Kantor MasterPro Batam",
     agentRole: "Agen Properti",
     seeAgentInfo: "Lihat info agen",

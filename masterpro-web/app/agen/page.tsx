@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { FaWhatsapp } from "react-icons/fa6";
-import { LuHouse } from "react-icons/lu";
 
 import { getPublicAgents } from "@/lib/api-server";
 import { companyAgentSlug, paths, site } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
 import { initials, whatsappUrl } from "@/lib/utils";
 
-// Data agen dan jumlah listing dibaca langsung dari API (tanpa cache), sama seperti katalog.
+// Data agen dibaca langsung dari API (tanpa cache), sama seperti katalog.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: paths.agents, title: t("agentsTitle"), description: t("agentsDescription") });
 }
 
-/** Halaman Agen: direktori agen aktif + jumlah listing tayang (PRD §5.5.1, WEB-AG-01..03). */
+/** Halaman Agen: direktori agen aktif (PRD §5.5.1, WEB-AG-01..03). */
 export default async function AgentsPage() {
   const t = await getTranslations("agents");
   const directory = await getPublicAgents();
@@ -38,7 +37,6 @@ export default async function AgentsPage() {
               name={site.name}
               role={t("officeRole")}
               photo={{ kind: "logo" }}
-              listingCount={directory.company_listing_count}
               whatsappNumber={site.contact.whatsappAdmin}
               profileHref={paths.agent(companyAgentSlug)}
             />
@@ -49,7 +47,6 @@ export default async function AgentsPage() {
                 name={agent.name}
                 role={t("agentRole")}
                 photo={agent.photo_url ? { kind: "photo", url: agent.photo_url } : { kind: "initials" }}
-                listingCount={agent.public_listing_count}
                 whatsappNumber={agent.whatsapp_number}
                 profileHref={paths.agent(agent.slug)}
               />
@@ -63,19 +60,17 @@ export default async function AgentsPage() {
 
 type AgentPhoto = { kind: "logo" } | { kind: "photo"; url: string } | { kind: "initials" };
 
-/** Kartu agen (DESIGN.md §7.1 Agen): foto, nama, jumlah listing tayang, WhatsApp, dan Lihat info agen. */
+/** Kartu agen (DESIGN.md §7.1 Agen): foto, nama, WhatsApp, dan Lihat info agen. */
 function AgentCard({
   name,
   role,
   photo,
-  listingCount,
   whatsappNumber,
   profileHref,
 }: {
   name: string;
   role: string;
   photo: AgentPhoto;
-  listingCount: number;
   whatsappNumber: string;
   profileHref: string;
 }) {
@@ -101,10 +96,6 @@ function AgentCard({
       </span>
       <h2 className="font-display text-lg font-bold break-words text-navy-900">{name}</h2>
       <p className="text-sm text-slate-500">{role}</p>
-      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-        <LuHouse className="size-3.5" aria-hidden />
-        {t("listingCount", { count: listingCount })}
-      </p>
       <div className="mt-auto flex w-full flex-col gap-2 pt-6">
         <a
           href={whatsappUrl(whatsappNumber, t("whatsappMessage", { name }))}
