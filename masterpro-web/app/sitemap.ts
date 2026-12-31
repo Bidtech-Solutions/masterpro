@@ -6,7 +6,7 @@ import { absoluteUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
 
-const staticPages = [paths.home, paths.properties, paths.agents];
+const staticPages = [paths.home, paths.properties, paths.agents, paths.kpr];
 
 /** sitemap.xml: halaman statis, profil agen, dan semua listing tayang (PRD §9.5, WEB-AG-03). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

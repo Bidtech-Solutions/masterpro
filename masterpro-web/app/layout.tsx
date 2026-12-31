@@ -67,7 +67,7 @@ export async function SiteHeader() {
             className="h-11 w-auto object-contain sm:h-14"
           />
         </Link>
-        <nav className="hidden md:block" aria-label={t("mainNav")}>
+        <nav className="hidden lg:block" aria-label={t("mainNav")}>
           <NavLinks />
         </nav>
         <HeaderAccount />
@@ -273,6 +273,11 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link href={paths.kpr} className={linkClass}>
+                  {t("kprSimulation")}
+                </Link>
+              </li>
+              <li>
                 <Link href={paths.properties} className={linkClass}>
                   {t("aboutUs")}
                 </Link>
@@ -379,6 +384,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     nav: messages.nav,
     home: messages.home,
     agents: messages.agents,
+    kpr: messages.kpr,
     properties: messages.properties,
     propertyDetail: messages.propertyDetail,
   };

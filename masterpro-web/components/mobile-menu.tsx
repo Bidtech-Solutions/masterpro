@@ -38,7 +38,7 @@ function NavList({ orientation = "horizontal", onNavigate, activeType }: NavLink
   const t = useTranslations("nav");
   const pathname = usePathname();
   return (
-    <ul className={cn(orientation === "horizontal" ? "flex items-center gap-5 lg:gap-8" : "flex flex-col gap-1")}>
+    <ul className={cn(orientation === "horizontal" ? "flex items-center gap-8" : "flex flex-col gap-1")}>
       {headerNav.map((item) => {
         const active = item.type
           ? pathname === paths.properties && activeType === item.type
@@ -70,7 +70,7 @@ function NavList({ orientation = "horizontal", onNavigate, activeType }: NavLink
   );
 }
 
-/** Menu hamburger untuk layar < md (PRD WEB-G-01): Masuk, atau Dashboard + Keluar bila sedang login. */
+/** Menu hamburger untuk layar < lg (PRD WEB-G-01): Masuk, atau Dashboard + Keluar bila sedang login. */
 export function MobileMenu({ loggedIn, onLogout }: { loggedIn: boolean; onLogout: () => Promise<void> }) {
   const t = useTranslations("nav");
   const [open, setOpen] = useState(false);
@@ -87,7 +87,7 @@ export function MobileMenu({ loggedIn, onLogout }: { loggedIn: boolean; onLogout
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen(true)}

@@ -6,6 +6,7 @@
 
 - [Beranda](https://masterpro.co.id): pencarian properti berdasarkan lokasi, tipe, dan harga
 - [Katalog properti](https://masterpro.co.id/properti): daftar properti dijual & disewa dengan filter
+- [Simulasi KPR](https://masterpro.co.id/simulasi-kpr): hitung perkiraan cicilan KPR per bulan
 
 ## Detail lengkap
 

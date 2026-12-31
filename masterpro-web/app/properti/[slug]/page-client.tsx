@@ -1,6 +1,6 @@
 "use client";
 
-import { kprDefaults, partners } from "@/lib/config";
+import { kprDefaults, partners, paths } from "@/lib/config";
 import {
   LuArrowLeft,
   LuCalculator,
@@ -249,6 +249,13 @@ function KprCalculatorCard({ initialPrice }: KprCalculatorCardProps) {
           {partners.map((p) => p.name).join(" · ")}
         </p>
       </div>
+      <Link
+        href={{ pathname: paths.kpr, query: { harga: price } }}
+        className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline"
+      >
+        {t("kprOpenFull")}
+        <LuChevronRight className="size-4" aria-hidden />
+      </Link>
     </section>
   );
 }

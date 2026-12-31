@@ -55,6 +55,7 @@ export const paths = {
   property: (slug: string) => `/properti/${slug}`,
   agents: "/agen",
   agent: (slug: string) => `/agen/${slug}`,
+  kpr: "/simulasi-kpr",
 } as const;
 
 /** URL katalog dengan query (tanpa tanda tanya bila kosong). */
@@ -67,13 +68,14 @@ export function propertiesUrl(query: Record<string, string> = {}): string {
  * Menu header (PRD WEB-G-01). `label` = kunci di messages namespace "nav".
  * Item ber-`type` menuju katalog berfilter tipe dan aktif bila filter `type` katalog persis tipe itu.
  */
-export const headerNav: readonly { label: "home" | "house" | "apartment" | "warehouse" | "land" | "agents"; href: string; type?: string }[] = [
+export const headerNav: readonly { label: "home" | "house" | "apartment" | "warehouse" | "land" | "agents" | "kpr"; href: string; type?: string }[] = [
   { label: "home", href: paths.home },
   { label: "house", href: propertiesUrl({ type: "rumah" }), type: "rumah" },
   { label: "apartment", href: propertiesUrl({ type: "apartemen" }), type: "apartemen" },
   { label: "warehouse", href: propertiesUrl({ type: "gudang" }), type: "gudang" },
   { label: "land", href: propertiesUrl({ type: "tanah" }), type: "tanah" },
   { label: "agents", href: paths.agents },
+  { label: "kpr", href: paths.kpr },
 ];
 
 /** Tautan kolom "Tipe Properti" footer (PRD WEB-G-02). `label` = kunci namespace "footer". */
@@ -219,4 +221,10 @@ export const kprDefaults = {
   },
   /** Pilihan tenor (tahun) di kalkulator detail properti (WEB-D-07). */
   tenorOptions: [5, 10, 15, 20, 25, 30],
+  /** Harga awal dan pilihan cepat di halaman Simulasi KPR (WEB-K-01). */
+  pagePrice: 1_000_000_000,
+  maxPrice: 999_000_000_000,
+  quickPrices: [500_000_000, 750_000_000, 1_000_000_000, 1_500_000_000, 2_000_000_000],
+  /** Jumlah listing yang disarankan setelah dihitung (WEB-K-03). */
+  suggestedListings: 3,
 } as const;
