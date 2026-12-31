@@ -184,6 +184,7 @@ Dashboard: sidebar 264 px (collapsible jadi 72 px), topbar 64 px, konten padding
 - **Foto properti**: rasio kartu 4:3, hero detail 16:10; `object-fit: cover`; placeholder `slate-100` + ikon rumah saat memuat; overlay gradien gelap tipis di bawah hanya bila ada teks di atas foto.
 - **Hero**: foto arsitektur/hunian Indonesia yang terang (siang hari), dengan lengkung pita gradien brand di sisi kanan/bawah sebagai elemen khas.
 - **Ilustrasi** (halaman Daftar Agen, empty state): gaya flat-isometrik sederhana dengan palet brand, garis lembut — bukan 3D berlebihan.
+- **Layar HP**: halaman tidak boleh bergeser ke samping mulai lebar 320 px (`overflow-x: clip` di `html` dan `body`; tabel lebar digeser di dalam kotaknya). Huruf isian minimal 16 px di layar sentuh agar iPhone tidak memperbesar halaman.
 - **Gerak**: durasi 150–250 ms, `ease-out`. Hover kartu: naik 2 px + `card-hover`, foto zoom 1.03. Marquee partner 30–40 dtk per putaran. Semua animasi dimatikan pada `prefers-reduced-motion`.
 
 ---

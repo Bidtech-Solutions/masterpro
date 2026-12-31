@@ -383,7 +383,22 @@ html.lenis body {
   }
 }
 
+/* iPhone memperbesar halaman bila huruf isian < 16 px, lalu halaman bisa tergeser ke samping.
+   Isian angka besar (font-display) sudah di atas 16 px. */
+@media (pointer: coarse) {
+  input:not(.font-display),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
 @layer base {
+  /* Halaman tidak boleh bergeser ke samping; `clip` menjaga elemen sticky tetap bekerja. */
+  html,
+  body {
+    overflow-x: clip;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
