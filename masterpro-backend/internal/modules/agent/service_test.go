@@ -26,7 +26,7 @@ type mockRepo struct {
 	updateAvatarFn     func(ctx context.Context, userID uuid.UUID, avatarKey string) error
 	listOptionsFn      func(ctx context.Context, query string, status string) ([]AgentOptionResponse, error)
 	isEmailTakenFn     func(ctx context.Context, email string, excludeUserID *uuid.UUID) (bool, error)
-	listPublicFn       func(ctx context.Context) ([]PublicAgentRow, int64, error)
+	listPublicFn       func(ctx context.Context) ([]PublicAgentRow, error)
 	publicAgents       map[string]PublicAgentRow
 	publicCounts       map[uuid.UUID]PublicListingCounts
 	companyCounts      PublicListingCounts
@@ -104,11 +104,11 @@ func (m *mockRepo) IsEmailTaken(ctx context.Context, email string, excludeUserID
 	return false, nil
 }
 
-func (m *mockRepo) ListPublic(ctx context.Context) ([]PublicAgentRow, int64, error) {
+func (m *mockRepo) ListPublic(ctx context.Context) ([]PublicAgentRow, error) {
 	if m.listPublicFn != nil {
 		return m.listPublicFn(ctx)
 	}
-	return nil, 0, nil
+	return nil, nil
 }
 
 func (m *mockRepo) GetPublicBySlug(_ context.Context, slug string) (*PublicAgentRow, error) {
@@ -167,12 +167,13 @@ func TestAgentService_ListPublic_DirectoryWithoutPrivateData(t *testing.T) {
 	withPhoto, noPhoto := uuid.New(), uuid.New()
 	key, empty := "avatars/siti.webp", ""
 	repo := &mockRepo{
-		listPublicFn: func(context.Context) ([]PublicAgentRow, int64, error) {
+		listPublicFn: func(context.Context) ([]PublicAgentRow, error) {
 			return []PublicAgentRow{
-				{ID: withPhoto, Name: "Siti Rahma", AvatarKey: &key, WhatsappNumber: "6281200001111", PublicListingCount: 4},
+				{ID: withPhoto, Name: "Siti Rahma", AvatarKey: &key, WhatsappNumber: "6281200001111", ListingCounts: PublicListingCounts{Total: 4, Sale: 3, Rent: 1}},
 				{ID: noPhoto, Name: "Budi", AvatarKey: &empty, WhatsappNumber: "6281200002222"},
-			}, 3, nil
+			}, nil
 		},
+		companyCounts: PublicListingCounts{Total: 3, Sale: 1, Rent: 2},
 	}
 	svc := NewService(repo, nil, "/media", nil)
 
@@ -180,11 +181,11 @@ func TestAgentService_ListPublic_DirectoryWithoutPrivateData(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if dir.CompanyListingCount != 3 || len(dir.Agents) != 2 {
+	if dir.CompanyListingCounts != repo.companyCounts || len(dir.Agents) != 2 {
 		t.Fatalf("direktori tidak lengkap: %+v", dir)
 	}
 	first := dir.Agents[0]
-	if first.ID != withPhoto || first.PublicListingCount != 4 || first.WhatsappNumber != "6281200001111" {
+	if first.ID != withPhoto || first.ListingCounts != (PublicListingCounts{Total: 4, Sale: 3, Rent: 1}) || first.WhatsappNumber != "6281200001111" {
 		t.Errorf("urutan/isi agen pertama salah: %+v", first)
 	}
 	if first.PhotoURL == nil || *first.PhotoURL != "/media/avatars/siti.webp" {
@@ -195,7 +196,7 @@ func TestAgentService_ListPublic_DirectoryWithoutPrivateData(t *testing.T) {
 	}
 
 	// Kosong tetap array (bukan null) agar website tidak perlu menangani null.
-	repo.listPublicFn = func(context.Context) ([]PublicAgentRow, int64, error) { return nil, 0, nil }
+	repo.listPublicFn = func(context.Context) ([]PublicAgentRow, error) { return nil, nil }
 	dir, err = svc.ListPublic(context.Background())
 	if err != nil || dir.Agents == nil || len(dir.Agents) != 0 {
 		t.Errorf("direktori kosong: %+v, %v", dir, err)

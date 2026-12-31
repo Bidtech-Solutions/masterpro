@@ -406,10 +406,10 @@ func TestAPIIntegration(t *testing.T) {
 		}
 		var dir struct {
 			Data struct {
-				CompanyListingCount int64 `json:"company_listing_count"`
-				Agents              []struct {
-					ID                 string `json:"id"`
-					PublicListingCount int64  `json:"public_listing_count"`
+				CompanyListingCounts struct{ Total, Sale, Rent int64 } `json:"company_listing_counts"`
+				Agents               []struct {
+					ID            string                            `json:"id"`
+					ListingCounts struct{ Total, Sale, Rent int64 } `json:"listing_counts"`
 				} `json:"agents"`
 			}
 		}
@@ -434,19 +434,23 @@ func TestAPIIntegration(t *testing.T) {
 			}
 			return res.Meta.Total
 		}
-		if dir.Data.CompanyListingCount < 1 || catalogTotal("company") != dir.Data.CompanyListingCount {
-			t.Fatalf("jumlah listing perusahaan tidak sama dengan katalog: %d", dir.Data.CompanyListingCount)
+		if dir.Data.CompanyListingCounts.Total < 1 || catalogTotal("company") != dir.Data.CompanyListingCounts.Total {
+			t.Fatalf("jumlah listing perusahaan tidak sama dengan katalog: %d", dir.Data.CompanyListingCounts.Total)
 		}
 		foundOwner := false
 		for i, a := range dir.Data.Agents {
-			if i > 0 && a.PublicListingCount > dir.Data.Agents[i-1].PublicListingCount {
+			if i > 0 && a.ListingCounts.Total > dir.Data.Agents[i-1].ListingCounts.Total {
 				t.Fatal("direktori harus urut jumlah listing tayang terbanyak")
 			}
-			if got := catalogTotal(a.ID); got != a.PublicListingCount {
-				t.Fatalf("agen %s: direktori %d, katalog %d", a.ID, a.PublicListingCount, got)
+			for query, want := range map[string]int64{
+				a.ID: a.ListingCounts.Total, a.ID + "&listing_type=sale": a.ListingCounts.Sale, a.ID + "&listing_type=rent": a.ListingCounts.Rent,
+			} {
+				if got := catalogTotal(query); got != want {
+					t.Fatalf("agen %s: direktori %d, katalog %d", query, want, got)
+				}
 			}
 			if a.ID == active.ListingAgentID.String() {
-				foundOwner = a.PublicListingCount >= 1
+				foundOwner = a.ListingCounts.Total >= 1
 			}
 		}
 		if !foundOwner {
@@ -482,7 +486,7 @@ func TestAPIIntegration(t *testing.T) {
 		}
 		companyProfile := do("GET", "/api/v1/public/agents/masterpro", "", nil, false)
 		expect(companyProfile, 200, `"kind":"company"`)
-		expect(companyProfile, 200, `"total":`+strconv.FormatInt(dir.Data.CompanyListingCount, 10))
+		expect(companyProfile, 200, `"total":`+strconv.FormatInt(dir.Data.CompanyListingCounts.Total, 10))
 		expect(do("GET", "/api/v1/public/agents/tidak-ada-agen", "", nil, false), 404, "NOT_FOUND")
 
 		// Aturan slug (migrasi 000008): normalisasi nama, slug cadangan, dan nama kembar.

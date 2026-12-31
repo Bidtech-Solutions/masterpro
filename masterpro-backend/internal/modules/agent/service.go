@@ -394,22 +394,26 @@ func (s *service) toResponse(ag *models.Agent, counts AgentListingCounts) *Agent
 
 // ListPublic direktori agen untuk halaman Agen website (PRD §5.5.1, API.md §7.11).
 func (s *service) ListPublic(ctx context.Context) (*PublicDirectory, error) {
-	rows, company, err := s.repo.ListPublic(ctx)
+	rows, err := s.repo.ListPublic(ctx)
+	if err != nil {
+		return nil, apperror.Internal(err)
+	}
+	company, err := s.repo.CountPublicListings(ctx, nil)
 	if err != nil {
 		return nil, apperror.Internal(err)
 	}
 	agents := make([]PublicAgent, len(rows))
 	for i, row := range rows {
 		agents[i] = PublicAgent{
-			ID:                 row.ID,
-			Slug:               row.Slug,
-			Name:               row.Name,
-			PhotoURL:           s.avatarURL(row.AvatarKey),
-			WhatsappNumber:     row.WhatsappNumber,
-			PublicListingCount: row.PublicListingCount,
+			ID:             row.ID,
+			Slug:           row.Slug,
+			Name:           row.Name,
+			PhotoURL:       s.avatarURL(row.AvatarKey),
+			WhatsappNumber: row.WhatsappNumber,
+			ListingCounts:  row.ListingCounts,
 		}
 	}
-	return &PublicDirectory{CompanyListingCount: company, Agents: agents}, nil
+	return &PublicDirectory{CompanyListingCounts: company, Agents: agents}, nil
 }
 
 // GetPublicProfile profil agen aktif atau kantor (slug "masterpro") untuk halaman /agen/{slug} (API.md §7.12).

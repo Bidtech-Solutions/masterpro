@@ -378,6 +378,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     common: messages.common,
     nav: messages.nav,
     home: messages.home,
+    agents: messages.agents,
     properties: messages.properties,
     propertyDetail: messages.propertyDetail,
   };

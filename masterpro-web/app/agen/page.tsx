@@ -9,6 +9,7 @@ import { getPublicAgents } from "@/lib/api-server";
 import { companyAgentSlug, paths, site } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
 import { initials, whatsappUrl } from "@/lib/utils";
+import type { ListingCounts } from "@/types/property";
 
 // Data agen dibaca langsung dari API (tanpa cache), sama seperti katalog.
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: paths.agents, title: t("agentsTitle"), description: t("agentsDescription") });
 }
 
-/** Halaman Agen: direktori agen aktif (PRD §5.5.1, WEB-AG-01..03). */
+/** Halaman Agen: direktori agen aktif + jumlah listing jual/sewa (PRD §5.5.1, WEB-AG-01..03). */
 export default async function AgentsPage() {
   const t = await getTranslations("agents");
   const directory = await getPublicAgents();
@@ -37,6 +38,7 @@ export default async function AgentsPage() {
               name={site.name}
               role={t("officeRole")}
               photo={{ kind: "logo" }}
+              counts={directory.company_listing_counts}
               whatsappNumber={site.contact.whatsappAdmin}
               profileHref={paths.agent(companyAgentSlug)}
             />
@@ -47,6 +49,7 @@ export default async function AgentsPage() {
                 name={agent.name}
                 role={t("agentRole")}
                 photo={agent.photo_url ? { kind: "photo", url: agent.photo_url } : { kind: "initials" }}
+                counts={agent.listing_counts}
                 whatsappNumber={agent.whatsapp_number}
                 profileHref={paths.agent(agent.slug)}
               />
@@ -60,17 +63,19 @@ export default async function AgentsPage() {
 
 type AgentPhoto = { kind: "logo" } | { kind: "photo"; url: string } | { kind: "initials" };
 
-/** Kartu agen (DESIGN.md §7.1 Agen): foto, nama, WhatsApp, dan Lihat info agen. */
+/** Kartu agen (DESIGN.md §7.1 Agen): foto, nama, jumlah listing jual/sewa, WhatsApp, dan Lihat info agen. */
 function AgentCard({
   name,
   role,
   photo,
+  counts,
   whatsappNumber,
   profileHref,
 }: {
   name: string;
   role: string;
   photo: AgentPhoto;
+  counts: ListingCounts;
   whatsappNumber: string;
   profileHref: string;
 }) {
@@ -96,6 +101,17 @@ function AgentCard({
       </span>
       <h2 className="font-display text-lg font-bold break-words text-navy-900">{name}</h2>
       <p className="text-sm text-slate-500">{role}</p>
+      <dl className="mt-4 grid w-full grid-cols-2 gap-2">
+        {[
+          { label: t("listingSale"), value: counts.sale },
+          { label: t("listingRent"), value: counts.rent },
+        ].map((c) => (
+          <div key={c.label} className="flex flex-col-reverse rounded-lg bg-blue-50 px-2 py-2.5">
+            <dt className="text-xs text-slate-600">{c.label}</dt>
+            <dd className="font-display text-xl font-extrabold text-navy-900">{c.value}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="mt-auto flex w-full flex-col gap-2 pt-6">
         <a
           href={whatsappUrl(whatsappNumber, t("whatsappMessage", { name }))}

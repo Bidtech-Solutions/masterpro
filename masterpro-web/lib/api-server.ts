@@ -131,7 +131,7 @@ export async function getPublicAgents(): Promise<PublicAgentDirectory> {
     revalidate: 0,
     tags: [cacheTags.propertiesList],
   });
-  return res?.data ?? { company_listing_count: 0, agents: [] };
+  return res?.data ?? { company_listing_counts: { total: 0, sale: 0, rent: 0 }, agents: [] };
 }
 
 /** Profil agen atau kantor (`masterpro`) (API.md §7.12); null bila tidak ada / agen tidak aktif. */

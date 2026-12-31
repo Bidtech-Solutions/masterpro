@@ -145,6 +145,13 @@ export interface PublicPropertyQuery {
   per_page?: number;
 }
 
+/** Jumlah listing tayang agen/kantor (docs/API.md §7.11, §7.12). */
+export interface ListingCounts {
+  total: number;
+  sale: number;
+  rent: number;
+}
+
 /** Agen di direktori publik (docs/API.md §7.11). */
 export interface PublicAgent {
   id: string;
@@ -152,12 +159,12 @@ export interface PublicAgent {
   name: string;
   photo_url: string | null;
   whatsapp_number: string;
-  public_listing_count: number;
+  listing_counts: ListingCounts;
 }
 
 /** Respons GET /public/agents (docs/API.md §7.11). */
 export interface PublicAgentDirectory {
-  company_listing_count: number;
+  company_listing_counts: ListingCounts;
   agents: PublicAgent[];
 }
 
@@ -230,5 +237,5 @@ export interface PublicAgentProfile {
   name: string;
   photo_url: string | null;
   whatsapp_number: string | null;
-  listing_counts: { total: number; sale: number; rent: number };
+  listing_counts: ListingCounts;
 }

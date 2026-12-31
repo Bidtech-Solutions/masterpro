@@ -30,7 +30,7 @@ type Repository interface {
 	UpdateAvatar(ctx context.Context, userID uuid.UUID, avatarKey string) error
 	ListOptions(ctx context.Context, query string, status string) ([]AgentOptionResponse, error)
 	IsEmailTaken(ctx context.Context, email string, excludeUserID *uuid.UUID) (bool, error)
-	ListPublic(ctx context.Context) ([]PublicAgentRow, int64, error)
+	ListPublic(ctx context.Context) ([]PublicAgentRow, error)
 	GetPublicBySlug(ctx context.Context, slug string) (*PublicAgentRow, error)
 	CountPublicListings(ctx context.Context, agentID *uuid.UUID) (PublicListingCounts, error)
 }
@@ -275,29 +275,23 @@ func (r *repository) IsEmailTaken(ctx context.Context, email string, excludeUser
 	return count > 0, err
 }
 
-// publicListingCountSQL menghitung listing tayang (PRD §7.2) milik agen beralias `ag`.
-const publicListingCountSQL = "SELECT COUNT(*) FROM properties p WHERE p.listing_agent_id = ag.id AND " + models.PublicVisibleSQL
+// publicCountColumns menghitung listing beralias `p` per jenis listing (PublicListingCounts).
+const publicCountColumns = "COUNT(*) AS total, COUNT(*) FILTER (WHERE p.listing_type = 'sale') AS sale, COUNT(*) FILTER (WHERE p.listing_type = 'rent') AS rent"
 
-// ListPublic mengembalikan agen aktif beserta jumlah listing tayang, dan jumlah listing tayang perusahaan (API.md §7.11).
-func (r *repository) ListPublic(ctx context.Context) ([]PublicAgentRow, int64, error) {
+// ListPublic mengembalikan agen aktif beserta jumlah listing tayangnya per jenis (API.md §7.11).
+func (r *repository) ListPublic(ctx context.Context) ([]PublicAgentRow, error) {
 	var rows []PublicAgentRow
 	err := r.db.WithContext(ctx).Table("agents ag").
-		Select("ag.id, ag.slug, us.name, us.avatar_key, ag.whatsapp_number, ("+publicListingCountSQL+") AS public_listing_count").
+		Select("ag.id, ag.slug, us.name, us.avatar_key, ag.whatsapp_number, lc.total, lc.sale, lc.rent").
 		Joins("JOIN users us ON us.id = ag.user_id").
+		Joins("CROSS JOIN LATERAL (SELECT "+publicCountColumns+" FROM properties p WHERE p.listing_agent_id = ag.id AND "+models.PublicVisibleSQL+") lc").
 		Where("ag.status = ? AND us.status = ?", models.AgentActive, models.UserActive).
-		Order("public_listing_count DESC, us.name ASC, ag.id ASC").
+		Order("lc.total DESC, us.name ASC, ag.id ASC").
 		Scan(&rows).Error
 	if err != nil {
-		return nil, 0, fmt.Errorf("list public agents: %w", err)
+		return nil, fmt.Errorf("list public agents: %w", err)
 	}
-	var company int64
-	err = r.db.WithContext(ctx).Table("properties p").
-		Where("p.listing_agent_id IS NULL").Where(models.PublicVisibleSQL).
-		Count(&company).Error
-	if err != nil {
-		return nil, 0, fmt.Errorf("count company listings: %w", err)
-	}
-	return rows, company, nil
+	return rows, nil
 }
 
 // GetPublicBySlug mengambil agen aktif berdasarkan slug profil; gorm.ErrRecordNotFound bila tidak ada/tidak aktif.
@@ -321,7 +315,7 @@ func (r *repository) GetPublicBySlug(ctx context.Context, slug string) (*PublicA
 func (r *repository) CountPublicListings(ctx context.Context, agentID *uuid.UUID) (PublicListingCounts, error) {
 	var c PublicListingCounts
 	db := r.db.WithContext(ctx).Table("properties p").
-		Select("COUNT(*) AS total, COUNT(*) FILTER (WHERE p.listing_type = 'sale') AS sale, COUNT(*) FILTER (WHERE p.listing_type = 'rent') AS rent").
+		Select(publicCountColumns).
 		Where(models.PublicVisibleSQL)
 	if agentID == nil {
 		db = db.Where("p.listing_agent_id IS NULL")

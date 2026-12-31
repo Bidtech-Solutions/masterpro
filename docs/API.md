@@ -644,7 +644,7 @@ Direktori agen untuk halaman Agen website (PRD §5.5, WEB-AG-01). Tanpa query da
 ```json
 {
   "data": {
-    "company_listing_count": 3,
+    "company_listing_counts": { "total": 3, "sale": 2, "rent": 1 },
     "agents": [
       {
         "id": "0f8b2c1e-3d4a-4b5c-9e6f-7a8b9c0d1e2f",
@@ -652,15 +652,15 @@ Direktori agen untuk halaman Agen website (PRD §5.5, WEB-AG-01). Tanpa query da
         "name": "Siti Rahmawati",
         "photo_url": "/media/avatars/....webp",
         "whatsapp_number": "6281234567890",
-        "public_listing_count": 5
+        "listing_counts": { "total": 5, "sale": 4, "rent": 1 }
       }
     ]
   }
 }
 ```
 
-- `agents` hanya berisi agen yang **akun dan status agennya aktif** (`users.status = active` dan `agents.status = active`), urut `public_listing_count DESC, name ASC`. Agen tanpa listing tayang tetap muncul dengan `public_listing_count = 0`.
-- `public_listing_count` dan `company_listing_count` menghitung listing yang memenuhi visibilitas publik (PRD §7.2); `company_listing_count` = listing tanpa agen listing.
+- `agents` hanya berisi agen yang **akun dan status agennya aktif** (`users.status = active` dan `agents.status = active`), urut `listing_counts.total DESC, name ASC`. Agen tanpa listing tayang tetap muncul dengan hitungan `0`.
+- `listing_counts` dan `company_listing_counts` menghitung listing yang memenuhi visibilitas publik (PRD §7.2), `total = sale + rent`; `company_listing_counts` = listing tanpa agen listing.
 - `photo_url` `null` bila agen belum mengunggah foto. Email, kode agen, leader, dan data komisi **tidak** dikirim.
 - `id` adalah id agen yang dipakai filter `agent` pada §7.1; `slug` dipakai URL profil `/agen/{slug}` (§7.12).
 
@@ -684,7 +684,7 @@ Profil agen untuk halaman `/agen/{slug}` website (PRD WEB-AG-02). Slug `masterpr
 
 - `kind`: `agent` | `company`. Untuk `company`: `id`, `photo_url`, dan `whatsapp_number` bernilai `null`, `name` = `"MasterPro"`; website memakai logo dan WhatsApp admin dari `lib/config.ts`.
 - `listing_counts` menghitung listing tayang (PRD §7.2): `total = sale + rent`.
-- Daftar listingnya diambil dari §7.1 dengan `agent={id}` (atau `agent=company`).
+- Daftar listingnya diambil dari §7.1 dengan `agent={id}` (atau `agent=company`), ditambah `q` dan `sort` dari pencarian di halaman profil.
 - **404** bila slug tidak dikenal atau agen tidak aktif (akun/status agen bukan `active`). Email, kode agen, leader, dan data komisi tidak dikirim.
 
 ---

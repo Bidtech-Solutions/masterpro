@@ -5,15 +5,17 @@ import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { FaWhatsapp } from "react-icons/fa6";
-import { LuBuilding2, LuHouse } from "react-icons/lu";
+import { LuBuilding2, LuHouse, LuSearchX } from "react-icons/lu";
 
 import { Pagination } from "@/components/pagination";
 import { PropertyCard } from "@/components/property-card";
-import { getPublicAgentProfile, listPublicProperties } from "@/lib/api-server";
+import { getPublicAgentProfile, listPublicProperties, webQueryToApi } from "@/lib/api-server";
 import { agentListingPageSize, paths, serviceCity, site } from "@/lib/config";
 import { buildMetadata } from "@/lib/seo";
 import { initials, whatsappUrl } from "@/lib/utils";
 import type { PublicAgentProfile } from "@/types/property";
+
+import { AgentListingToolbar } from "./page-client";
 
 // Profil dan listing dibaca langsung dari API (tanpa cache), sama seperti halaman Agen dan katalog.
 export const dynamic = "force-dynamic";
@@ -49,9 +51,13 @@ export default async function AgentProfilePage({ params, searchParams }: PagePro
   if (!profile) notFound();
 
   const page = Number([sp.page].flat()[0]);
+  const { q: rawQ, sort } = webQueryToApi(sp);
+  const q = rawQ?.trim().slice(0, 100) || undefined;
   const listings = await listPublicProperties({
     agent: profile.kind === "company" ? "company" : (profile.id ?? undefined),
     city: serviceCity.slug,
+    q,
+    sort,
     page: Number.isInteger(page) && page > 1 ? page : undefined,
     per_page: agentListingPageSize,
   });
@@ -65,11 +71,14 @@ export default async function AgentProfilePage({ params, searchParams }: PagePro
     <>
       <ProfileHeader profile={profile} />
       <section className="container-page py-12 md:py-16">
+        {items.length > 0 || q ? (
+          <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <h2 className="font-display text-2xl font-extrabold text-navy-900">{t("propertiesBy", { name })}</h2>
+            <AgentListingToolbar pathname={paths.agent(profile.slug)} q={q ?? ""} sort={sort ?? "newest"} />
+          </div>
+        ) : null}
         {items.length > 0 ? (
           <>
-            <h2 className="mb-8 font-display text-2xl font-extrabold text-navy-900">
-              {t("propertiesBy", { name })}
-            </h2>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {items.map((p, i) => (
                 <PropertyCard key={p.id} property={p} priority={i < 3} />
@@ -85,6 +94,19 @@ export default async function AgentProfilePage({ params, searchParams }: PagePro
               />
             ) : null}
           </>
+        ) : q ? (
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <LuSearchX className="mb-5 size-14 text-slate-400" aria-hidden />
+            <p className="mb-2 font-display text-2xl font-bold text-navy-900">{t("noMatchTitle")}</p>
+            <p className="mb-6 max-w-full break-words text-slate-500">{t("noMatchHint", { q })}</p>
+            <Link
+              href={paths.agent(profile.slug)}
+              scroll={false}
+              className="inline-flex rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-600 hover:text-blue-600"
+            >
+              {t("resetSearch")}
+            </Link>
+          </div>
         ) : (
           <div className="flex flex-col items-center px-6 py-12 text-center">
             <LuBuilding2 className="mb-5 size-14 text-slate-400" aria-hidden />
