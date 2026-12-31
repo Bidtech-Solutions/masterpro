@@ -326,9 +326,9 @@ export default function EditAgentProfilePage() {
                 </select>
               </div>
 
-              <div className="flex items-center justify-between pt-1 text-slate-500">
-                <span>Email Akun Login</span>
-                <span className="font-semibold text-slate-800">{agent.user.email}</span>
+              <div className="flex items-center justify-between gap-3 pt-1 text-slate-500">
+                <span className="shrink-0">Email Akun Login</span>
+                <span className="min-w-0 text-right font-semibold break-all text-slate-800">{agent.user.email}</span>
               </div>
               <div className="flex items-center justify-between text-slate-500">
                 <span>Total Listing Aktif</span>

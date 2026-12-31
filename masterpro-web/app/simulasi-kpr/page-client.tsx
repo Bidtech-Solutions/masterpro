@@ -66,7 +66,7 @@ export function KprCalculator({ input, calculated }: { input: KprInput; calculat
           </label>
           <div
             className={cn(
-              "mt-2.5 flex h-14 items-center gap-2.5 rounded-md border bg-white px-4.5 focus-within:ring-2",
+              "mt-2.5 flex h-14 items-center gap-2.5 rounded-md border bg-white px-3.5 focus-within:ring-2 min-[360px]:px-4.5",
               priceError
                 ? "border-red-600 focus-within:ring-red-600/20"
                 : "border-slate-300 focus-within:border-blue-600 focus-within:ring-blue-600/20",
@@ -87,7 +87,7 @@ export function KprCalculator({ input, calculated }: { input: KprInput; calculat
               }}
               aria-invalid={priceError}
               aria-describedby={priceError ? "kpr-harga-error" : undefined}
-              className="w-full min-w-0 bg-transparent font-display text-[1.375rem] font-bold tracking-tight text-navy-900 outline-none"
+              className="w-full min-w-0 bg-transparent font-display text-lg font-bold tracking-tight text-navy-900 outline-none min-[360px]:text-[1.375rem]"
             />
           </div>
           {priceError ? (
@@ -109,7 +109,7 @@ export function KprCalculator({ input, calculated }: { input: KprInput; calculat
                   setPriceError(false);
                   set({ price: v });
                 }}
-                className={cn(chip(form.price === v), "h-9 text-[0.8125rem] whitespace-nowrap sm:px-3.5 sm:text-sm")}
+                className={cn(chip(form.price === v), "h-9 text-xs whitespace-nowrap min-[360px]:text-[0.8125rem] sm:px-3.5 sm:text-sm")}
               >
                 {formatPriceShort(v).replace("Rp ", "")}
               </button>
@@ -189,7 +189,7 @@ function Result({ input, stale }: { input: KprInput | null; stale: boolean }) {
       <p className="text-[0.9375rem] font-medium text-slate-300">{t("monthly")}</p>
       <p
         className={cn(
-          "mt-2 font-display text-4xl leading-tight font-extrabold tracking-tight whitespace-nowrap transition-opacity sm:text-[2.75rem]",
+          "mt-2 font-display text-[1.75rem] leading-tight font-extrabold tracking-tight whitespace-nowrap transition-opacity min-[375px]:text-4xl sm:text-[2.75rem]",
           outdated && "opacity-40",
         )}
       >
@@ -252,7 +252,7 @@ function Slider({ id, label, value, text, range, onChange }: SliderProps) {
   const filled = ((value - range.min) / (range.max - range.min)) * 100;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3 text-[0.9375rem] text-navy-900">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.9375rem] text-navy-900">
         <label htmlFor={id} className="font-semibold">
           {label}
         </label>

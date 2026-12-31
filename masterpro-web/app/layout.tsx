@@ -201,15 +201,18 @@ export async function SiteFooter() {
                   {site.contact.phone}
                 </a>
               </p>
-              <p className="flex items-center gap-2.5">
-                <LuMail className="size-4 shrink-0 text-blue-500" aria-hidden />
-                <a href={`mailto:${site.contact.email}`} className="transition-colors hover:text-white">
-                  {site.contact.email}
-                </a>
-                <span className="text-slate-500">/</span>
-                <a href={`mailto:${site.contact.careerEmail}`} className="transition-colors hover:text-white">
-                  {site.contact.careerEmail}
-                </a>
+              <p className="flex items-start gap-2.5">
+                <LuMail className="mt-0.5 size-4 shrink-0 text-blue-500" aria-hidden />
+                {/* Dua email bertumpuk di HP kecil agar halaman tidak melebar melebihi layar */}
+                <span className="flex min-w-0 flex-col gap-1 min-[390px]:flex-row min-[390px]:gap-2.5">
+                  <a href={`mailto:${site.contact.email}`} className="transition-colors hover:text-white">
+                    {site.contact.email}
+                  </a>
+                  <span className="hidden text-slate-500 min-[390px]:inline">/</span>
+                  <a href={`mailto:${site.contact.careerEmail}`} className="transition-colors hover:text-white">
+                    {site.contact.careerEmail}
+                  </a>
+                </span>
               </p>
             </address>
 

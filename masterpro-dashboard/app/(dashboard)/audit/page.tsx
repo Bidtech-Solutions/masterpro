@@ -49,7 +49,7 @@ export default function AuditPage() {
   if (!user) return null;
   if (!isAdmin) return <p role="alert">{t("commissionAdminOnly")}</p>;
   const fieldClass =
-    "rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:outline-hidden";
+    "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-500 focus:outline-hidden";
   const entityLabel = {
     property: "auditEntityProperty",
     user: "auditEntityUser",
@@ -63,7 +63,7 @@ export default function AuditPage() {
         <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">{t("auditTitle")}</h1>
         <p className="mt-1 text-sm text-slate-600">{t("auditSubtitle")}</p>
       </div>
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
         <input
           type="search"
           value={q}
@@ -104,7 +104,7 @@ export default function AuditPage() {
             </option>
           ))}
         </select>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 min-[390px]:flex-row">
           <input
             type="date"
             value={from}

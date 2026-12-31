@@ -311,7 +311,7 @@ function AgentDetailContent() {
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display text-xl font-black text-slate-900 sm:text-2xl">
                   {agent.user.name}
@@ -342,9 +342,9 @@ function AgentDetailContent() {
                   <FaPhone className="size-3.5 text-slate-400" aria-hidden />
                   <span>{agent.user.phone || `+${agent.whatsapp_number}`}</span>
                 </div>
-                <div className="flex items-center gap-1.5 font-medium text-slate-500">
-                  <FaEnvelope className="size-3.5 text-slate-400" aria-hidden />
-                  <span>{agent.user.email}</span>
+                <div className="flex min-w-0 items-center gap-1.5 font-medium text-slate-500">
+                  <FaEnvelope className="size-3.5 shrink-0 text-slate-400" aria-hidden />
+                  <span className="min-w-0 break-all">{agent.user.email}</span>
                 </div>
               </div>
 

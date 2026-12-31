@@ -179,7 +179,7 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
       ) : (
         <form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
           <fieldset disabled={saving} className="min-w-0 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <AgentDirectorySelect
                   value={agentId}
@@ -189,7 +189,7 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
                   }}
                 />
               </div>
-              <label className="grid gap-1 text-xs font-semibold text-slate-700">
+              <label className="grid grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
                 {t("commissions.kind")}
                 <select
                   className={fieldClass}
@@ -266,7 +266,7 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
                     {t("payouts.sharingRemaining", { amount: formatRupiah(network.remaining_to_threshold) })}
                   </p>
                 )}
-                <label className="grid gap-1 text-xs font-semibold text-slate-700">
+                <label className="grid grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
                   {t("payouts.sharingAmount")}
                   <input
                     className={fieldClass}
@@ -282,8 +282,8 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
                 )}
               </section>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 text-xs font-semibold text-slate-700">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="grid grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
                 {t("payouts.paidAt")}
                 <input
                   className={fieldClass}
@@ -294,7 +294,7 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
                   onChange={(event) => setPaidAt(event.target.value)}
                 />
               </label>
-              <label className="grid gap-1 text-xs font-semibold text-slate-700">
+              <label className="grid grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
                 {t("payouts.method")}
                 <input
                   className={fieldClass}
@@ -305,7 +305,7 @@ function AdminPayoutForm({ initialAgentId }: { initialAgentId: string }) {
                 />
               </label>
             </div>
-            <label className="grid gap-1 text-xs font-semibold text-slate-700">
+            <label className="grid grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
               {t("payouts.note")}
               <textarea
                 className={fieldClass}
@@ -368,10 +368,10 @@ function AgentDirectorySelect({
 
   return (
     <>
-      <label className="grid w-full max-w-sm gap-1 text-xs font-semibold text-slate-700">
+      <label className="grid w-full max-w-sm grid-cols-1 gap-1 text-xs font-semibold text-slate-700">
         {t("label")}
         <select
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+          className={fieldClass}
           value={value}
           disabled={!agents?.length}
           onChange={(event) => onChange(event.target.value)}

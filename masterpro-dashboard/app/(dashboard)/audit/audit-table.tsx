@@ -86,21 +86,21 @@ export function AuditTable({
           </tbody>
         </table>
       </div>
-      <div className="flex items-center justify-between gap-3 text-sm">
+      <div className="flex items-center justify-between gap-2 text-xs sm:gap-3 sm:text-sm">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => setPage(page - 1)}
-          className="rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="rounded-xl border border-slate-200 px-2.5 py-1.5 font-semibold sm:px-3 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           {t("auditPrev")}
         </button>
-        <span className="text-slate-600">{t("auditPage", { page, total: state.totalPages })}</span>
+        <span className="text-center text-slate-600">{t("auditPage", { page, total: state.totalPages })}</span>
         <button
           type="button"
           disabled={page >= state.totalPages}
           onClick={() => setPage(page + 1)}
-          className="rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          className="rounded-xl border border-slate-200 px-2.5 py-1.5 font-semibold sm:px-3 text-slate-700 hover:bg-slate-50 disabled:opacity-40"
         >
           {t("auditNext")}
         </button>

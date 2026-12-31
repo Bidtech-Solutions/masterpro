@@ -94,27 +94,29 @@ const sectionTitle = "font-display text-[1.625rem] leading-tight font-extrabold 
 /** Tabel banding cicilan untuk semua pilihan jangka waktu (WEB-K-03). */
 function TenorTable({ input }: { input: KprInput }) {
   const t = useTranslations("kpr");
-  const cell = "px-3 py-4 text-right whitespace-nowrap sm:px-6";
+  // Judul kolom boleh turun baris di layar sempit agar semua kolom muat tanpa digeser
+  const head = "px-1.5 py-4 text-right font-semibold min-[340px]:px-2 min-[390px]:px-3 sm:px-6 lg:px-3 xl:px-6 xl:whitespace-nowrap";
+  const cell = "px-1.5 py-4 text-right whitespace-nowrap min-[340px]:px-2 min-[390px]:px-3 sm:px-6 lg:px-3 xl:px-6";
   return (
     <section className="container-page grid items-start gap-6 py-12 md:py-20 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:gap-16">
       <div>
         <h2 className={sectionTitle}>{t("compareTitle")}</h2>
         <p className="mt-2.5 leading-relaxed text-slate-600">{t("compareHint")}</p>
       </div>
-      <div className="overflow-hidden rounded-lg border border-slate-200">
-        <table className="w-full text-sm text-slate-700 sm:text-[0.9375rem]">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full text-[0.8125rem] text-slate-700 min-[390px]:text-sm sm:text-[0.9375rem]">
           <thead className="bg-slate-50 text-xs text-slate-600 sm:text-[0.8125rem]">
             <tr>
-              <th scope="col" className={cn(cell, "text-left font-semibold")}>
+              <th scope="col" className={cn(head, "text-left")}>
                 {t("compareTenor")}
               </th>
-              <th scope="col" className={cn(cell, "font-semibold")}>
+              <th scope="col" className={head}>
                 {t("compareMonthly")}
               </th>
-              <th scope="col" className={cn(cell, "font-semibold")}>
+              <th scope="col" className={head}>
                 {t("totalInterest")}
               </th>
-              <th scope="col" className={cn(cell, "hidden font-semibold sm:table-cell")}>
+              <th scope="col" className={cn(head, "hidden md:table-cell")}>
                 {t("compareIncome")}
               </th>
             </tr>
@@ -131,7 +133,7 @@ function TenorTable({ input }: { input: KprInput }) {
                   </th>
                   <td className={cn(cell, strong)}>{formatPriceFull(r.monthlyInstallment)}</td>
                   <td className={cell}>{formatPriceShort(r.totalPayment - r.loanAmount)}</td>
-                  <td className={cn(cell, "hidden sm:table-cell")}>{formatPriceShort(r.minimumIncome)}</td>
+                  <td className={cn(cell, "hidden md:table-cell")}>{formatPriceShort(r.minimumIncome)}</td>
                 </tr>
               );
             })}
